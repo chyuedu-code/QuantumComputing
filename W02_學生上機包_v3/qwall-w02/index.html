@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>第 2 章　兩個五十｜量子量測與模擬器的存檔驗證 · W02 v8.38.3</title>
+<link href="reader.css" rel="stylesheet"/>
+<style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body class="book">
+<header id="bar">
+<nav aria-label="閱讀工具">
+<a class="brand" href="#begin">W02　兩個五十</a>
+<a href="#contents">目錄</a><a href="#notes">筆記</a><a href="#handoff">交接</a>
+<button aria-label="放大正文" aria-pressed="false" id="size" type="button">字＋</button>
+</nav>
+<div aria-hidden="true" class="meter"><i id="fill"></i></div>
+</header>
+<main>
+
+<section class="cover" id="begin">
+<div class="eyebrow">JavaScript 量子運算模擬與網頁視覺化實務　／　W02</div>
+<div class="hero">
+<div><div class="edition">第 2 章　·　互動教科書</div>
+<h1>兩個五十</h1>
+<p class="subtitle">量子量測與模擬器的存檔驗證</p>
+</div>
+<div aria-hidden="true" class="jacket" id="jacket"></div>
+</div>
+<div class="line"><span>從兩份光牆紀錄，追查一次存檔故障</span><span>v8.38.3</span></div>
+</section>
+<div class="opening">案例　／　中斷後的第一批實驗</div>
+<p>你接手一個用 JavaScript 寫的模擬器。畫面上有一百盞燈，每盞記錄一回實驗的最後結果。程式讀到 0，這盞燈就暗著。讀到 1，燈就亮起來。</p>
+<p>同事交給你兩份測試紀錄。第一份從頭跑到尾，一百盞燈全暗。第二份用同樣的起點，在運算途中存檔，讀回以後再繼續，竟然有五十盞燈亮了。</p>
+<p>先記住畫面上那個「五十」的單位。它是這一批一百回裡亮了五十次。就算同事再送來另一張也亮五十格的牆，也可能是不同的五十格。若只能多留一項資料，你會留下總數、逐格的結果，還是執行順序？讀完本章，你要能說明每一種紀錄能回答什麼。</p>
+<p>先把你手上的兩份紀錄放在一起。唯一刻意改變的條件，是第二份多了存檔與讀回的過程。這是本章要追查的故障。接下來，你會用一筆筆紀錄找出差異，請人工智慧（Artificial Intelligence，簡稱 AI）協助修改程式，再交給另一個人重做測試。你只需要會算比例、平方、平方根和帶正負號的加減法。所有實驗都在電腦上模擬，採用沒有雜訊的理想模型。</p>
+<section id="contents">
+<div class="minor">本章目錄　／　依序閱讀，點選節名可跳讀</div>
+<div class="toc"><a href="#l07"><span>2.1</span><b>比對兩個五十</b><small>L07</small></a>
+<a href="#l08"><span>2.2</span><b>重現取樣順序</b><small>L08</small></a>
+<a href="#l09"><span>2.3</span><b>讀回六個欄位</b><small>L09</small></a>
+<a href="#l10"><span>2.4</span><b>按分支估計機率</b><small>L10</small></a>
+<a href="#l11"><span>2.5</span><b>驗證存檔修復</b><small>L11</small></a>
+<a href="#l12"><span>2.6</span><b>篩選與交接</b><small>L12</small></a>
+<a href="#closing"><span>結語</span><b>查核與交接</b><small>實測</small></a></div>
+<div class="sidebook">隨節詳讀　
+    <a href="08-measure.html" rel="noopener" target="_blank">量測篇全文</a>　
+    <a href="records.html#start" rel="noopener" target="_blank">報表篇全文</a>　
+    <a href="09-mixture.html" rel="noopener" target="_blank">混合態篇全文</a>　
+    <a href="repair.html#fix" rel="noopener" target="_blank">存檔篇全文</a>
+</div>
+<div class="sidebook">程式與實作　
+    <a href="workshop.html#open" rel="noopener" target="_blank">實作工作臺 ↗</a>　
+    <a href="#further">選讀與出處</a>
+</div>
+</section><section class="guide" id="guide">
+<h3>從第一格讀到一份能重開的作品</h3>
+<p>你可以先在這裡讀完六節。每節都有一筆改了條件的新資料，請先算再按「核對」。遇到不熟悉的步驟，跟著該節的詳讀連結看完整示範。圖卡、光牆、故障紀錄與練習是本課的教學設計。</p>
+<p>動手改程式時，用 Windows 檔案總管將 <code>W02_學生網站_v8.38.3.zip</code> 解壓縮到新的空資料夾。開啟 <code>qwall-w02</code>，用 Chrome 或 Edge 開 <code>index.html</code>。保留原始壓縮檔。若你已在解壓後的網站，從下面第一節繼續。</p>
+<p>用純文字編輯器開同一資料夾的 <code>model.js</code> 和 <code>patch.js</code>。Windows 記事本即可，存檔用 Ctrl+S，回瀏覽器按 Ctrl+F5 重讀。函式就像一個有名字的小工具，收到輸入，依規則交回結果。L07 至 L12 是本週六支接進網站的主題函式，E07 至 E12 是另寫的延伸驗算。數字是全課節次，譬如第 2.1 節對應全課第 7 節，所以兩項都用 07。L07 至 L12、E07 至 E12 都在 model.js。後一個檔案 patch.js 裡有四個要找出來的錯。每次只改這一節指定的函式。</p>
+<p>各節末的實作連結另開分頁。同一時間只留一個實作工作臺。新分頁不會取得別頁尚未下載的程式；若已開了兩頁，先在有改動的那一頁下載並備份程式與紀錄，再關閉舊頁，從同一份網站重新開啟。工作臺先填預測，再試跑候選程式。即使試跑通過，還要選實際的程式來源、寫採用理由，再按採用。採用區會顯示「待匯出」和題號，這表示程式已列入匯出，還沒寫進檔案。這時就可以下載 model.js 放回自己的副本，才可重整。請在同一份副本完成，換頁前先下載已採用的程式和紀錄，關閉該分頁就回到正文。單看「示範代算」可以接著學下一節，交件時還要補上自己的解法。沒有 AI 可用時，先用文中的示範回答練習找錯，在本人紀錄寫「AI 協作待驗」。</p>
+<details><summary>做完一節，要留下哪些東西？</summary>
+<p>主題和延伸各做一支。每節從工作臺的「看本節紀錄」進入同一個紀錄欄，留下預測、程式來源、實得、採用或退回的理由，再替延伸題換一筆自己的輸入，寫出你怎麼判斷結果。頁首「交接」可下載 <code>record.md</code>。換電腦前，把程式、網站和紀錄一起帶走。</p>
+<p>主題與延伸各有六支，兩種進度分開計數。第 8 至 11 節還要逐一修正 <code>patch.js</code> 的四支函式。第 12 節回到<a href="#deliver">章末交件清單</a>，確認另一個人能重開整個網站。</p>
+</details>
+<details><summary>閱讀筆記的保存與接續</summary>
+<p>換題答案與理由只留在目前的分頁。關閉或重整前，先按頁首「筆記」，下載 <code>W02-notes.json</code>。重新開啟本章，從「筆記」選取這個檔案讀回。讀回只補空欄。它是自學草稿，工作臺的正式紀錄還要另存為 record.md。不要填入帳號或私人資料。</p>
+</details>
+</section>
+<h2 id="l07"><span class="minor">第 2 章　／　2.1　 ·　 L07</span>比對實驗紀錄，分辨兩種存檔故障</h2>
+<h3>比對亮燈總數與位置，找出實驗紀錄的差異</h3>
+<p>先讀同事留下的操作紀錄。為了看懂每個動作，可以把模擬器想成一台有兩個按鈕的機器。「換」會改變機器內的狀態，螢幕上還看不到結果。「讀」才會取得一個 0 或 1。開啟硬碟上的檔案另外叫作「載入」，以免和按「讀」混淆。</p>
+<p>原本全暗的版本叫作 B。每回先準備好同一個起點，按兩次「換」，最後才按「讀」。我們把第一次按「換」叫作第一步，第二次叫作第二步。現在把存檔安排在兩步之間。若存檔和載入保留了原來的狀態，繼續做完第二步，結果也應該全暗。</p>
+<p>工程師寫了兩個版本重現故障。A 在載入後漏了第二步，直接按「讀」。C 有做完兩步，卻在存檔前多按了一次「讀」。請沿著每一列從左往右看，只有最後一欄的結果會記到牆上。</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>準備後</th>
+<th>兩步之間</th>
+<th>接下來</th>
+<th>最後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B 原流程</td>
+<td>換</td>
+<td>不中斷</td>
+<td>換</td>
+<td>讀</td>
+</tr>
+<tr>
+<td>A 漏一步</td>
+<td>換</td>
+<td>存檔、載入</td>
+<td>略過</td>
+<td>讀</td>
+</tr>
+<tr>
+<td>C 多讀一次</td>
+<td>換</td>
+<td>讀、存檔、載入</td>
+<td>換</td>
+<td>讀</td>
+</tr>
+</tbody>
+</table>
+<p>先看下圖的 B，再比較左右兩面牆。每面從左上角開始，一列十格，讀完一列再往下一列。第一格記第一回的最後結果，第二格記第二回，依此類推。淺色是暗，橘色是亮。</p>
+<p>先用四格練習。左列 1100，右列 1010。第 1 格都亮，第 4 格都暗，第 2 和第 3 格互換。兩列都亮兩次，仍有兩處不同。只知道兩面牆各亮五十格，能斷定它們完全重合嗎？先在紙上寫下判斷。接著按「看總數」，從第 1 格逐格對照 A、C。如果看到不同，記下第一個不同的格號和兩面牆各自的明暗。如果看完都一樣，寫下「一百格相同」。最後按「標示 A、C 不同的位置」核對。再按「看總數」可以收起說明、去掉框線，重新練習。</p>
+<figure id="wall">
+<figcaption>圖 1　同一批實驗的三份末次紀錄</figcaption>
+<button>看總數</button>
+<button>標示 A、C 不同的位置</button>
+<div class="walls"><div><b>A 漏一步</b><div class="wall" id="grid0"></div><span id="count0"></span></div>
+<div><b>B 原流程</b><div class="wall" id="grid1"></div><span id="count1"></span></div>
+<div><b>C 多讀一次</b><div class="wall" id="grid2"></div><span id="count2"></span></div></div>
+<output id="wallNote"></output>
+</figure>
+<p id="wallReason" hidden>這一批 A、C 都亮五十格。把兩張紀錄從頭對齊，有些位置只在 A 亮，另一些只在 C 亮。兩者恰好抵銷，加總就看不出差別。逐格比較能判斷兩份紀錄有沒有相同，卻還不能單憑位置差異認定哪一段程式錯了。即使用相同方法重新做一批，亮燈的位置也可能改變。</p>
+<p>少做一步會影響結果，很容易理解。C 只是中途讀了一次，卻也能讓原本全暗的牆亮起來。要查清這件事，先把注意力放到一盞燈上。</p>
+<h3>區分連續量測與重新準備</h3>
+<p>一個<strong><em>量子位元</em></strong> 是這個模擬器處理的基本單位。程式可以先把它準備成某種狀態，對它做運算，最後讀出 0 或 1。這個讀取動作叫作<strong><em>量測</em></strong> 。燈只顯示量測結果。</p>
+<p>假設準備完成後，直接量測有一半的機會亮。這表示依同樣方法重新準備、量測，做很多回以後，亮的比例通常會接近一半。單獨做兩回仍可能都亮。</p>
+<p>現在假設第一次量到 1。在這個理想模型中，量測後留下的狀態能保證用同樣的方法立刻再量時仍得到 1。兩次之間若不做其他操作，第二次亮的機率就是 100%。若先重新準備，便回到原來的起點，亮的機率又是 50%。</p>
+<figure id="repeat">
+<figcaption>圖 2　各種起點下的亮燈機率</figcaption>
+<button>第一次量測前</button>
+<button>量到 1 後再量</button>
+<button>重新準備</button>
+<button>量到 0 後再量</button>
+<div>下一次亮　<b id="repeatBar"></b><div class="track"><span></span></div></div>
+<output id="repeatNote"></output>
+</figure>
+<p>兩種做法都可能連著看到兩個 1。差別在於第二次量測前能做的預測。一種只可能是 1，另一種也可能是 0。因此除了一列 0 和 1，我們還要知道中間做了什麼。</p>
+<h3>用振幅記錄量測前的狀態</h3>
+<p>先看兩種準備方法，稱為甲和乙。兩者直接量測，暗和亮各有一半機會。現在把開頭紀錄上的「換」用在甲、乙上。這個按鈕每次都執行同一個運算。每次都重新準備，甲先換再量一定暗，乙先換再量一定亮。這是題目給的理想條件，一回暗或亮不足以證明「一定」。</p>
+<p>如果存檔只記下兩個 50%，甲、乙留下的資料完全相同，程式就沒辦法對它們算出兩種不同的預測。所缺的線索可以用高中的平方運算來理解。3 和 −3 的平方都是 9，單看 9 找不回原來的正負號。可是用 3 分別減去這兩個數，一個結果是 0，另一個是 6。</p>
+<p>先試著替接手的程式寫一條規則。它每次都只收到「暗 50%、亮 50%」，沒有甲乙標籤。如果你讓它一律預測換後必暗，就會把乙判錯。一律預測必亮，則會把甲判錯。即使把機率存到小數點後十位，兩筆仍相同。我們得在平方之前把那個能影響加減的方向留下來。</p>
+<p>現在只看第一回。牆上替這一回留了一個位置，等量測完再填 0 或 1。量測前，兩個結果都得列入考慮。請在紙上另畫一張預測卡，左欄寫「暗」，右欄寫「亮」。整張卡描述同一回、同一個量子位元。</p>
+<p>在左欄記一個數 a，右欄記一個數 b。這兩個數分別叫作暗和亮的<strong><em>振幅</em></strong> ，合寫成 (a, b)。下文的「暗格」和「亮格」都指卡上的欄位。卡上雖然有兩欄，做完這回實驗，牆上只會多一筆結果。</p>
+<p>本章先用帶正負號的實數來記振幅。把它畫成指針，正號向上，負號向下，長度取絕對值。用 (0.8, −0.6) 畫一張卡，就會得到下表。</p>
+<table>
+<thead>
+<tr>
+<th>同一回的預測卡</th>
+<th>暗格 a</th>
+<th>亮格 b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>振幅</td>
+<td>0.8</td>
+<td>−0.6</td>
+</tr>
+<tr>
+<td>指針方向</td>
+<td>左針向上</td>
+<td>右針向下</td>
+</tr>
+<tr>
+<td>指針長度</td>
+<td>0.8</td>
+<td>0.6</td>
+</tr>
+</tbody>
+</table>
+<p>先看右欄。從振幅 −0.6 往下讀，找到長度 0.6。量子力學給了我們一條從長度預測結果的規則。把 0.6 乘自己，就得到亮的機率 0.36，也就是 36%。換成 +0.6，指針改為向上，預測仍是 36%。再看左欄，0.8 × 0.8 = 0.64，暗的機率就是 64%。兩份加起來剛好是 100%。</p>
+<p>直接量測時，一個結果的機率等於它的<strong><em>振幅長度的平方</em></strong> 。這條物理規則稱為<strong><em>波恩規則</em></strong> （Born rule）。每一回一定得到暗或亮其中一個結果，不會同時得到兩個，所以這兩種結果的機率合計必須是 100%，也就是 1。把剛才的數字排成一行，暗的 0.64 加上亮的 0.36 正好等於 1。把它換成算式，就是 0.8² + (−0.6)² = 1。用 a 代替左格的 0.8，用 b 代替右格的 −0.6，暗的機率就是 a²，亮的機率就是 b²。因此 a² + b² = 1。反過來，光靠合計為 1，還推不出物理上該用平方計算機率。</p>
+<h3>從一半的機率求出指針長度</h3>
+<p>先看亮格。若把指針畫成 0.5 那麼長，預測會亮的機率就是 0.5 × 0.5 = 0.25，只有四分之一。試著把它加長到 0.7，這次 0.7 × 0.7 = 0.49，離一半還差 0.01。因此，長度要比 0.7 再多一點。</p>
+<p>我們要找一個正數，乘自己恰好是 ½。用 r 代表這個長度，r² = ½，取正平方根得到 r = √(½)，約為 0.7071。也可以把它寫成 1/√2。把 1/√2 乘自己，分子仍是 1，分母是 √2 × √2 = 2，正好得到 ½。</p>
+<p>暗的機率也是一半，暗格就用同樣的長度。甲的兩針同向，寫成 (r, r)。乙只把右針反過來，寫成 (r, −r)。直接量測時，r² 和 (−r)² 都是 ½。只看這次的亮燈機率，分不出甲乙。接下來把兩格放在一起算，方向就會影響結果。</p>
+<h3>從不可能出現的結果推回加法與減法</h3>
+<p>現在要替「換」寫運算規則，讓同方向的甲和反方向的乙能產生不同結果。「換」要產生一對新振幅。這道反推練習給了兩個候選算式，每格只能選 a + b 或 a − b。同一格一旦選定，對甲、乙都要照用。兩個算式都用原來的 a 和 b。算完還要一起除以同一個正數，這一步不會把非零的數變成零。</p>
+<p>如果某一格不可能出現，它的機率就是 0，對應的振幅也只能是 0。先根據燈號選出這一格，再試一個能讓它變成 0 的算式。</p>
+<p>把算到的兩格暫稱為草稿。從新卡往回走時，想像有一個還不知道的正除數 d。新亮格是「草稿亮格 ÷ d」。甲必暗，於是這一式等於 0。等號兩側同乘 d，草稿亮格便是 0 × d = 0。這樣一來，即使還不知道 d 是多少，也能先選草稿該用的算法。</p>
+<p>先選「歸零格」，再選運算。若算式仍是灰色，先想這盞燈一定亮時，不可能出現的是哪個結果。兩列都試過再展開下一段。</p>
+<figure id="infer">
+<figcaption>練習 1　驗算兩個應該歸零的格子</figcaption>
+<p>甲必暗　<label>歸零格 <select id="zeroA"><option value="">選一格</option><option value="0">暗格</option><option value="1">亮格</option></select></label> <label>算式 <select id="pickA"><option value="">選算式</option><option value="+">a + b</option><option value="-">a − b</option></select></label></p>
+<p>乙必亮　<label>歸零格 <select id="zeroB"><option value="">選一格</option><option value="0">暗格</option><option value="1">亮格</option></select></label> <label>算式 <select id="pickB"><option value="">選算式</option><option value="+">a + b</option><option value="-">a − b</option></select></label></p>
+<output id="inferNote"></output>
+</figure>
+<details id="explain"><summary>核對甲與乙各自決定的那一格</summary>
+<p>甲換過以後必暗，所以亮的機率必須是 0。只有長度為 0 的指針平方後才是 0。把甲的兩個 r 相加會得到 2r，相減才得到 0。因此亮格應該選減法。</p>
+<p>乙換過以後必亮，這次要讓暗格等於 0。把 r 和 −r 相加，正好抵銷。若用減法，r − (−r) 反而等於 r + r。因此暗格應該選加法。</p>
+<p>把剛才找到的算法用回兩張卡，甲得到 (2r, 0)，乙得到 (0, 2r)。每一格對兩張卡都用了同一個算式。這只是在指定的兩個選項內找出答案，燈號本身並不能決定所有可能的運算。</p>
+</details>
+
+
+<h3>用正規化把平方和調回 1</h3>
+<p>這兩個中間值還不能直接當作新的振幅。以甲為例，(2r)² = (2r) × (2r) = 4r² = 2。另一格是零，合起來是 2。如果把 2 當成機率，就變成不可能的 200%。</p>
+<p>暗與亮包含全部結果，兩格平方和應該是 1。我們要把兩個數一起縮小，保留它們的比例與方向。若每格都除以 2，平方後就各除以 4，原本的 2 只剩下 ½。要讓平方和減半，每格只需除以一個滿足 d × d = 2 的正數 d，也就是 √2。</p>
+<p>這樣把振幅的平方和調回 1，叫作<strong><em>正規化</em></strong> 。甲的暗格由 2r 變成 2r/√2 = 2/(√2 × √2) = 1，亮格仍是 0。乙的結果恰好相反，得到 (0, 1)。</p>
+<p>把前面的加減和縮放合起來，就是<strong><em>哈達瑪閘</em></strong> （Hadamard gate，簡寫 H）。一道閘代表一次運算。給定原來的 (a, b)，做一次 H，新的兩格依序是</p>
+<blockquote id="gate34">
+<div class="pair34"><span>暗格　</span>
+  <math xmlns="http://www.w3.org/1998/Math/MathML" class="print34" displaystyle="true" aria-label="(a + b) / √2" data-linear="(a + b) / √2">
+    <mfrac>
+      <mrow><mi mathvariant="italic">a</mi><mo>+</mo><mi mathvariant="italic">b</mi></mrow>
+      <msqrt><mn>2</mn></msqrt>
+    </mfrac>
+  </math>
+</div>
+<div class="pair34"><span>亮格　</span>
+  <math xmlns="http://www.w3.org/1998/Math/MathML" class="print34" displaystyle="true" aria-label="(a − b) / √2" data-linear="(a − b) / √2">
+    <mfrac>
+      <mrow><mi mathvariant="italic">a</mi><mo>−</mo><mi mathvariant="italic">b</mi></mrow>
+      <msqrt><mn>2</mn></msqrt>
+    </mfrac>
+  </math>
+</div>
+</blockquote>
+<p>換一對長度，除數仍然一樣。展開 (a + b)² + (a − b)²，中間的 +2ab 和 −2ab 互相抵銷，剩下 2(a² + b²)。起初的平方和是 1，所以中間值的平方和是 2。兩格各除以 √2 之後就回到 1。此時直接求新振幅的平方即可，不用再除一次。</p>
+<p>到這裡可以把開頭的「換」改叫 H。讀到 0 後若立即再讀必暗，暗和亮的機率為 1 與 0，可用 (1, 0) 表示。讀到 1 則相反，用 (0, 1)。接下來做 H 時，請用剛留下的兩格。若跳過量測，才沿用原本的兩格。</p>
+<h3>追查中途量測對最後結果的影響</h3>
+<p>現在回到三面光牆。每回都從必暗的 (1, 0) 開始。第一步做 H，和與差都是 1，各除以 √2 就得到 (r, r)，也就是甲。</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>第一步以後發生的事</th>
+<th>最後一次量測前</th>
+<th>亮的機率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>漏掉第二道 H</td>
+<td>仍是甲 (r, r)</td>
+<td>½</td>
+</tr>
+<tr>
+<td>B</td>
+<td>接著做第二道 H</td>
+<td>甲換成 (1, 0)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>C</td>
+<td>先量到 0，再做第二道 H</td>
+<td>從 (1, 0) 變成甲</td>
+<td>½</td>
+</tr>
+<tr>
+<td>C</td>
+<td>先量到 1，再做第二道 H</td>
+<td>從 (0, 1) 變成乙</td>
+<td>½</td>
+</tr>
+</tbody>
+</table>
+<p>請看上表最後兩列，第一欄都標著 C，因為是同一個版本。每回只會走其中一條路，中途量到 0 就走上一列，量到 1 就走下一列。程式依當時的值選擇接下來的路徑，這叫作分支。中途量到 1，留下 (0, 1)。下一道 H 讓它變成 ((0 + 1)/√2, (0 − 1)/√2)，也就是 (r, −r)。末次亮的機率是 (−r)² = ½。兩次量測之間做了 H，所以不再保證第二次也亮。</p>
+<p>B 的兩個相等振幅一直保留到第二道 H，亮格才有機會相減成零。振幅合在一起時會互相加強或抵銷，稱為<strong><em>干涉</em></strong> 。C 在中途量了一次，使其中一格振幅變成 0，原來的抵銷就無法發生了。</p>
+<p>我們已經能解釋 A 和 C 為何都可能亮五十格，還沒有分出哪一種故障。要找出能區分它們的測試，先得讓同事能重現眼前這一批。</p>
+<div class="read">
+<h3>量測篇　從針長、面積到交接紀錄</h3>
+<p>若把 −0.6 當成機率，請從第三節看針長如何變成方格面積。若不明白 C 為何不再全暗，請走第六節的兩條分支。第七節把同一張卡放上座標，第八節再用它驗算同事的建議。</p>
+<a href="08-measure.html" rel="noopener" target="_blank">閱讀量測篇全文 ↗</a>　
+<a href="08c-arrows.html" rel="noopener" target="_blank">單獨重做加減與正規化 ↗</a>
+<p>讀完回本節。請先遮住表格，說出「中途讀到 1」與「沒有中途讀」分別要把哪兩格送進第二道 H。</p>
+</div>
+<h3>把第一個測試寫成 AI 看得懂的需求</h3>
+<p>把亮格數叫作 ones，總回合數叫作 rounds。這兩個量都是非負整數，亮格數不會多於回合數。若 4 回亮了 3 格，亮格比例便是 3 ÷ 4 = 0.75。做過 4 回卻全暗，比例是 0。若連一回都沒做，分母是 0，當然無法計算比例。網站約定用 null 表示這種空缺。</p>
+<p>假設 AI 提議直接相除。你可以先拿上面後兩筆資料檢查。JavaScript 計算 0 ÷ 0 會得到 NaN（Not a Number），代表計算結果不是有效的數字。這和畫面等著接收的 null 不同。把這筆反例連同預期結果交給 AI，就能說明為什麼要退回它的第一版。</p>
+<blockquote>
+<p>學員　請寫一支 JavaScript 函式 L07(ones, rounds)，算出亮格比例。給你 3 和 4，應得到 0.75。</p>
+<p>AI 初稿　用 <code>return ones / rounds;</code> 就可以。</p>
+<p>學員　我試了 L07(0, 0)，得到 NaN。沒有回合時網站需要 null。請保留函式名稱及參數，修正這一點，並說明 L07(0, 4) 為什麼仍該回傳 0。</p>
+<p>AI 修正　先檢查回合數。只要做過實驗，就能用亮格數除以回合數。四回都暗，比例是 0 ÷ 4 = 0。</p>
+</blockquote>
+<p>這段對話是教學示範。第一次只列出普通輸入，AI 的回答能通過那一筆。第二次多了一個會讓它失敗的例子，也說清楚修正後應保留的行為。</p>
+<p>以下是可以離線閱讀的修正版。function 定義一個可以重複使用的函式。呼叫 L07(0, 4)，就是依序把 0 和 4 交給 ones 和 rounds。程式用 === 檢查數值和型別都相同，return 把結果交回網頁。</p>
+<pre><code class="language-javascript">function L07(ones, rounds) {
+  if (rounds === 0) return null;
+  return ones / rounds;
+}
+</code></pre>
+<p>先用手指沿著兩行走一次。回合數為 0，第一行就交回 null，函式到此結束。有做過實驗，才會走到第二行相除。下一步請改用兩組自己的輸入，保留一個可以揭露錯誤的例子。</p>
+
+<section class="try" id="firstCode">
+<div class="minor">跟做　／　用一筆反例修正程式</div>
+<h3>先選要檢查的數，再看哪一筆會失敗</h3>
+<p>第一版只做除法。先按「試跑三筆」，找出程式算不出數字的那筆。接著選「先查亮格數」，觀察四回全暗那一列。最後改成「先查回合數」。每次選擇都會改變下面的程式。</p>
+<label for="policy">相除前先做的事</label>
+<select id="policy"><option>直接相除</option><option>先查亮格數</option><option>先查回合數</option></select>
+<pre id="fnText"></pre>
+<button id="runFn" type="button">試跑三筆</button>
+<button disabled="" id="copyFn" type="button">複製通過的函式</button>
+<table><thead><tr><th>亮格數，回合數</th><th>手算預期</th><th>實得</th><th>比對</th></tr></thead>
+<tbody id="fnResult"></tbody></table>
+<output aria-live="polite" id="fnMsg"></output>
+<p>三筆都通過後，複製函式，進入下方的「L07 亮格比例」。先填預測，再將整支函式貼入候選程式欄，試跑其餘反例。若沿用書上的版本，來源選「教材示範」。你必須自己寫下哪一個反例讓你採用這一版。工作臺匯出的是整份 model.js，請勿拿單支函式覆蓋整份檔案。</p>
+</section>
+<section class="try" data-lesson="07" id="try07">
+<div class="minor">換題 07　／　自己驗算</div>
+<h3>兩張牆，哪一格不同</h3>
+<p>A 與 C 的總數相同。要比較的是同一回的兩盞燈。請從兩列的左端開始，一格一格往右移。</p>
+<label for="entry07">若 A 是 110010，C 是 011010，共有幾個位置不同？</label>
+<div class="entry">
+<input autocomplete="off" id="entry07" inputmode="numeric" maxlength="12" type="text"/>
+<span>格</span><button class="checkNew" type="button">核對</button>
+</div>
+<output aria-live="polite" id="reply07"></output>
+<details><summary>展開完整驗算</summary>
+<p>先圈出第 1 格，再看第 3 格。兩列都亮三次，只有這兩格互換。這能推翻「亮的一樣多就是同一份紀錄」，還不能指定哪個版本做錯。</p>
+</details>
+<label for="reason07">用一句話交代你的依據或反例</label>
+<textarea id="reason07" maxlength="4000" rows="2"></textarea>
+<a class="notelink" href="#notes">保存或讀回筆記</a>
+<small>　重整或關閉前先下載 <span style="white-space:nowrap">W02-notes.json</span>。重新開啟後，從「筆記」讀回。</small>
+</section><aside id="task07"><div class="minor">實作 07　／　位置差和第一組反例</div>
+<h3>先做第一個可驗證的修改</h3>
+<p>進「起始檔與署名」改 model.js 第一行引號裡的站名，儲存、重整，看自己的名字有沒有出現。按「第一輪 AI 示範」，在工作臺找到「示範 AI 提問、試跑與採用判斷」。在 L07 試跑亮格比例，另用 E07 比兩列。兩步都要保留。</p>
+<div class="sequence"><a href="workshop.html#open" rel="noopener" target="_blank">起始檔與署名 ↗</a>
+<a href="workshop.html#manual7" rel="noopener" target="_blank">第一輪 AI 示範 ↗</a>
+<a href="workshop.html#lab0" rel="noopener" target="_blank">L07 亮格比例 ↗</a>
+<a href="workshop.html#bench0" rel="noopener" target="_blank">E07 逐格比對 ↗</a></div>
+<p><strong><em>核對</em></strong> 先用四回全暗當對照，再試零回。若兩筆都得到 0，程式把沒有樣本當成了量過。</p>
+<details>
+<summary>核對 L07 和 E07 的一筆輸入與預期</summary>
+<p>箭頭左側是呼叫時交給函式的資料，右側是預期交回的結果。這兩行供閱讀，請勿當成整支程式貼入。</p>
+<pre>L07(0, 4) → 0
+diffCount("1100", "1010") → 2</pre>
+<p>雙引號把一排燈號當作一段文字，稱為字串。若第一格是 0，也要保留下來。從左往右，第 2、3 格不同。要在 E07 下方的「執行自己的函式」試這筆資料，輸入 <code>["1100","1010"]</code>。外層中括號把兩個參數放在一起。</p>
+</details></aside>
+<p class="outro">交給同事重做，還得說明這些燈是怎樣抽出來的。同一個程式，改了批次長度，前一百格也可能不同。</p>
+<a class="next" href="#l08">接著讀　重現取樣順序　→</a>
+<h2 id="l08"><span class="minor">第 2 章　／　2.2　 ·　 L08</span>用亂數種子與取樣順序重現實驗</h2>
+<h3>重播一批量測紀錄</h3>
+<p>同事把每面牆從一百格改成一千格，保留原設定，發現 C 的前一百格從亮五十格變成五十四格。先別急著改 H 的算式。這一次我們要追的是模擬器從哪裡取得每一回的結果。</p>
+<p>為了模擬各半的機率，程式取一個大於或等於 0、小於 1 的數，叫作 u。若 u 小於 0.5，就記為亮，否則記為暗。例如 0.49 算亮，0.50 算暗。這個規則只用在亮的機率為一半時。</p>
+<p>程式依照固定算法，從一個起始整數依序產生這些數。起始整數叫作<strong><em>亂數種子</em></strong> 。固定種子 42，可以重建同一串數。若想讀回同一個結果，還得知道當時已經用到第幾個數。</p>
+<p>每批從 A 開始，再跑 B，最後才跑 C。這台模擬器每做一次量測都預留一個位置，即使 B 一定暗也照樣保留。A、B 每格各量一次，C 每格先量中途，再量末次。</p>
+<figure id="slots">
+<figcaption>圖 3　每面牆的回合數與 C 的起點</figcaption>
+<button>各 100 回</button>
+<button>各 1,000 回</button>
+<p id="ranges"></p>
+<div>C 前百格的亮燈比例　<b id="slotBar"></b><div class="track"><span></span></div></div>
+<output id="slotsNote"></output>
+</figure>
+<p>當每面有 100 格，A、B 先占 200 個位置，C 的第一格取第 201、202 個數。每面改成 1,000 格，A、B 就先占了 2,000 個位置。種子相同，C 卻從第 2,001 個數開始。兩次比較的都是 C 的前一百格，樣本數一樣。亮格數由五十變成五十四，是因為抽用了不同位置的亂數。C 的理論機率仍是 ½。</p>
+<p>圖 3 的色條只看前一百格。按「各 1,000 回」，它顯示的 54% 是 54 ÷ 100。後面九百格未列入這條色條。按回「各 100 回」，換回原本的位置就會重現 50%。</p>
+<h3>記錄程式版本與資料來源</h3>
+<p>若同事和你看到的仍然不同，請比較網址、署名、版本、種子、回合數、A 到 C 的順序，以及每次量測占用的位置。網址若以 file:/// 開頭，開的是本機檔案。用 localhost 這個本機名稱，則是請這台電腦上的網站服務提供檔案。兩個地方可以各有一份同名的程式。</p>
+<p>交接資料存成 runs.csv。CSV（Comma-Separated Values）是以逗號分隔欄位的文字檔。先確認選到哪個檔案，讀取成功才替換畫面上的有效資料。取消選檔、空檔和超過 1,048,576 位元組的檔案都不應清掉上一批。這是本網站的輸入限制。</p>
+
+<section class="try" data-lesson="08" id="try08">
+<div class="minor">換題 08　／　自己驗算</div>
+<h3>先找數的位置，再看數的大小</h3>
+<p>這次每面牆只留 7 格。A 先取 7 個數，B 再取 7 個，C 每格要連取兩個。</p>
+<label for="entry08">C 第 3 格的末次量測用到第幾個數？</label>
+<div class="entry">
+<input autocomplete="off" id="entry08" inputmode="numeric" maxlength="12" type="text"/>
+<span>號</span><button class="checkNew" type="button">核對</button>
+</div>
+<output aria-live="polite" id="reply08"></output>
+<details><summary>展開完整驗算</summary>
+<p>前兩面共占 14 個。C 的前三對依序是 15、16，17、18，19、20。最後用第 20 個。一般寫法是每面 n 格，C 第 j 格用第 2n + 2j − 1 和第 2n + 2j 個數。</p>
+</details>
+<label for="reason08">用一句話交代你的依據或反例</label>
+<textarea id="reason08" maxlength="4000" rows="2"></textarea>
+<a class="notelink" href="#notes">保存或讀回筆記</a>
+<small>　重整或關閉前先下載 <span style="white-space:nowrap">W02-notes.json</span>。重新開啟後，從「筆記」讀回。</small>
+</section>
+<p>若想讓瀏覽器用網址取得網頁，會用到超文字傳輸協定（Hypertext Transfer Protocol，HTTP）。工作臺提供部署步驟。這一步只改取檔方式，同一份程式和相同條件應得到相同結果。</p>
+<aside id="task08"><div class="minor">實作 08　／　種子與兩個取樣位置</div>
+<h3>重播同一批並試空檔</h3>
+<p>先從 L08 和 E08 寫下門檻與位置。回報表篇的開頭，保留原始 patch.js，讀到 L08 的 acceptSize。用 0、1 和 1,048,577 位元組試。只改這支函式，存回同一份檔案再重整。</p>
+<div class="sequence"><a href="workshop.html#lab1" rel="noopener" target="_blank">L08 量測 ↗</a>
+<a href="workshop.html#bench1" rel="noopener" target="_blank">E08 位置 ↗</a>
+<a href="records.html#start" rel="noopener" target="_blank">報表篇起點 ↗</a>
+<a href="records.html#data" rel="noopener" target="_blank">L08 檔案大小 ↗</a>
+<a href="workshop.html#serverLab" rel="noopener" target="_blank">部署與離線路徑 ↗</a></div>
+<p><strong><em>核對</em></strong> 三筆依次應退、收、退。尚未部署時可在同一個離線副本繼續，將 HTTP 部署記為待驗。若要移站，先下載程式和筆記。</p>
+<details>
+<summary>核對 L08 和 E08 的一筆輸入與預期</summary>
+<p>箭頭左側是呼叫時交給函式的資料，右側是預期交回的結果。這兩行供閱讀，請勿當成整支程式貼入。</p>
+<pre>L08(0.5) → 0
+slotsFor(100, 2) → [203, 204]</pre>
+<p>100 表示每面幾格，2 表示要找 C 的第幾格。C 第一格先用 201 和 202，第二格接著用 203 和 204。</p>
+</details></aside>
+<p class="outro">同事照順序抽到了相同的結果，報表卻顯示不同的亮格數。先打開原文看看數字被讀進哪一欄。</p>
+<a class="next" href="#l09">接著讀　讀回六個欄位　→</a>
+<h2 id="l09"><span class="minor">第 2 章　／　2.3　 ·　 L09</span>正確分欄，保留紀錄中的名稱與方向</h2>
+<h3>從逗號的位置辨認欄位</h3>
+<p>你把 C 的名稱改成「續算,第 1 版」，同事讀回檔案時卻說亮格數變了。改名稱並沒有重新跑實驗，先看程式把哪一欄當成亮格數。這是種子 42 的第三筆紀錄。</p>
+<pre><code class="language-text">S03,"續算,第 1 版",42,100,50,45
+</code></pre>
+<p>從左到右應讀成實驗代號、名稱、種子、回合數、直接量測亮的次數、末次量測前再做一道 H 時亮的次數。最後兩欄各自跑一百回，合計不用等於一百。第六欄的讀法會在 L11 用來辨別故障。</p>
+<p>若程式每遇到逗號都切開，名稱會拆成兩欄。原來排第四的 100 就被推到第五欄，變成看似合理的亮格數。要知道能不能切開，程式得記住當下是不是還在一對雙引號裡。</p>
+<figure id="csv">
+<figcaption>練習 2　比較同一筆原文的兩種分欄結果</figcaption>
+<button>遇到逗號就切</button>
+<button>保留引號內的逗號</button>
+<p><code id="csvLine">S03,"續算,第 1 版",42,100,50,45</code></p>
+<p id="fields"></p>
+<output id="csvNote"></output>
+</figure>
+<p>名稱裡若有一個雙引號，檔案會連寫兩個雙引號來表示它。引號內的換行也屬於名稱。讀到結尾仍沒找到成對的引號，就要回報資料不完整。這是本課接受的 CSV 格式。</p>
+<h3>讀到哪個逗號才交出一欄</h3>
+<p>想像你拿著一支筆，把字抄到一個空格裡。讀到 S03 後面的逗號，把 S03 交出去，換一個空格。接著讀到雙引號，先在紙邊打勾，提醒自己還在名稱裡。看到「續算」後面的逗號，勾還在，就把逗號也抄進去。遇到名稱末尾的引號，擦掉勾。下一個逗號才把名稱交出去。</p>
+<p>程式把這個勾叫作 <code>quoted</code>，意思是正在引號內。勾著記為 <code>true</code>，沒勾記為 <code>false</code>。只寫 <code>text.split(',')</code> 會在每個逗號切開，沒有地方記住這個勾。請用上方的兩個按鈕核對分成七欄和六欄時的第五欄。</p>
+<h3>從正負號辨認量測後的分支</h3>
+<p>剛才的例子，原文還留著引號，讀對位置就能找回名稱。現在換看 C 的第五欄。即使讀對了 50，這個數也沒有記下每一格中途量到的是 0 還是 1。</p>
+<p>回到 C 的第二道 H 之後。中途是 0，現在兩個振幅同號，右針相對左針的方向記作 +1。中途是 1，兩個振幅異號，方向記作 −1。這裡的 +1 和 −1 只表示相對方向。右格真正的振幅是 +r 或 −r。</p>
+<p>若現在直接量，兩種情況都各半。若再做一道 H 才量，同號的甲必暗，異號的乙必亮。於是中途是哪一種分支，會影響換讀法後的預測。若同事只給你分支的比例，仍可先算整批的機率。</p>
+
+<section class="try" data-lesson="09" id="try09">
+<div class="minor">換題 09　／　自己驗算</div>
+<h3>名稱中的符號也算資料</h3>
+<p>同事把牆改名為「北區,晚場」。他存下的原文是 S03,"北區,晚場",43,100,52,48。引號把名稱的開頭和結尾標出來。</p>
+<label for="entry09">把名稱中的逗號保留下來，第五欄的值是多少？</label>
+<div class="entry">
+<input autocomplete="off" id="entry09" inputmode="numeric" maxlength="12" type="text"/>
+<span>格</span><button class="checkNew" type="button">核對</button>
+</div>
+<output aria-live="polite" id="reply09"></output>
+<details><summary>展開完整驗算</summary>
+<p>從左讀是 S03、北區,晚場、43、100、52、48。把名稱拆開才會把 100 誤當成直接亮格數。名稱能讀回來，中途的分支卻沒有存進這一列。</p>
+</details>
+<label for="reason09">用一句話交代你的依據或反例</label>
+<textarea id="reason09" maxlength="4000" rows="2"></textarea>
+<a class="notelink" href="#notes">保存或讀回筆記</a>
+<small>　重整或關閉前先下載 <span style="white-space:nowrap">W02-notes.json</span>。重新開啟後，從「筆記」讀回。</small>
+</section><aside id="task09"><div class="minor">實作 09　／　逐欄讀回的結果</div>
+<h3>分開處理名稱和方向</h3>
+<p>先開第一個連結，到報表篇 L09 讀「分欄程式」，用「下一步」走完兩欄練習。先看連在一起的兩個雙引號如何保留成一個。這一列唯一的逗號在引號外，用來分欄。再開第二個連結，到工作臺用「讀一字」走完四欄短例，找出哪個逗號被抄進名稱。短例省略種子和回合數，畫面顯示「已交出 4 欄」就完成了。回到原來的 <code>patch.js</code> 修改 <code>parseRow</code>。重開後另做 L09 和 E09，從中途讀值算方向。</p>
+<div class="sequence"><a href="records.html#row" rel="noopener" target="_blank">① 報表篇 L09　兩欄練習與分欄程式 ↗</a>
+<a href="workshop.html#trace35" rel="noopener" target="_blank">② 工作臺　按「讀一字」走完四欄短例 ↗</a>
+<a href="workshop.html#lab2" rel="noopener" target="_blank">L09 正負號 ↗</a>
+<a href="workshop.html#bench2" rel="noopener" target="_blank">E09 換讀法 ↗</a></div>
+<p><strong><em>核對</em></strong> 報表篇的引號練習有兩欄，工作臺的短例有四欄。修好 parseRow 後，含種子和回合數的完整報表每筆要得到六欄。位元 1 是數字，程式中的 "1" 則是一段文字。帶引號的 CSV 欄和傳進函式的型別要分開看。</p>
+<details>
+<summary>核對 L09 和 E09 的一筆輸入與預期</summary>
+<p>箭頭左側是呼叫時交給函式的資料，右側是預期交回的結果。這兩行供閱讀，請勿當成整支程式貼入。</p>
+<pre>L09(1) → −1
+xRead(-1) → 1</pre>
+<p>第一個 1 是中途量到的位元。−1 是右針相對左針的方向。再做一次 H，結果必亮。把方向當機率會得到負數，當場就能發現不對。</p>
+</details></aside>
+<p class="outro">沒有每一回的分支，仍能用已知的分支比例做預測。下一節把同一個問題縮成一盒四張卡。</p>
+<a class="next" href="#l10">接著讀　按分支估計機率　→</a>
+<h2 id="l10"><span class="minor">第 2 章　／　2.4　 ·　 L10</span>用分支比例預測結果，核對整批資料</h2>
+<h3>未知分支的加權機率</h3>
+<p>假設有一盒四張卡，三張甲、一張乙。每次抽出一張，照卡片準備量子位元，抽過就放回。現在固定使用「先做 H，再量」的讀法。抽到甲必暗，抽到乙必亮。若事先知道抽到乙，可以預測這回一定亮。若只知道盒子裡的比例，亮的機會只有四分之一。</p>
+<p>把甲占的比例乘上甲會亮的機率，再加上乙的那一份，得到 ¾ × 0 + ¼ × 1 = ¼。改成直接量，兩種準備都各半，亮的機率就成了 ¾ × ½ + ¼ × ½ = ½。</p>
+<p>上條代表直接量，下條代表先做 H 再量。如果把三甲一乙換成兩甲兩乙，哪一條會變長？先在紙上記下兩個預測值。接著把「甲的張數」滑桿向左移一格，核對兩條的百分比。移回三張甲就能重看原例。</p>
+<figure id="mix">
+<figcaption>圖 4　改變四張卡的組成</figcaption>
+<label>甲的張數　<input id="cards" max="4" min="0" type="range" value="3"/> <b id="cardsNow" style="display:inline-block;white-space:nowrap"></b></label><div>直接量，亮的機率　<b id="mixZ"></b><div class="track"><span></span></div></div>
+<div>先做 H 再量，亮的機率　<b id="mixX"></b><div class="track"><span></span></div></div>
+<output id="mixNote"></output>
+</figure>
+<p>這種隨機準備不同狀態、只知道各自比例的情況，可以用<strong><em>混合態</em></strong> 描述。剛才每一回只會用到其中一張卡，所以要按比例平均各分支的機率。在 B 裡，兩個振幅同時屬於一個量子位元，必須先按 H 的規則合併振幅，再平方。混用這兩種算法，會把 B 的全暗算成各半。</p>
+<details class="predict34" id="mixReview35"><summary>調成兩甲兩乙，再把預測和 C 的結果比一比</summary>
+<p>把這個例子放回 C。中途量到 0 與 1 的理論機率都是 ½，相當於把盒子換成兩甲兩乙。先做 H 再量，C 仍有一半機會亮。連做十次都暗也有可能發生。每回獨立重新準備，十次全暗的機率為 (½)¹⁰ = 1/1024。這是給定 C 時看到全暗的機率，不能倒過來當成看到全暗時程式正確的機率。</p>
+</details>
+<p>圖中調整的是甲的張數。寫 <code>L10(w, a, b)</code> 時，第一個參數 w 卻是乙的比例。此處 a 和 b 分別是甲、乙在選定讀法下的亮率，已經是機率，不要再平方。三甲一乙時，代入 (0.25, 0, 1)，得到 (1 − 0.25) × 0 + 0.25 × 1 = 0.25。若權重放反，會算成 0.75。</p>
+<p class="read"><a href="09-mixture.html" rel="noopener" target="_blank">混合態篇全文　比較四張卡與一張卡 ↗</a><br/>看完回到這裡。請說明把兩份機率平均，和把兩個振幅相加後再平方，差在哪一步。</p>
+<h3>分開檢查格式與重播結果</h3>
+<p>現在你已經知道怎樣讀六欄，還要判斷這份資料能否當作交接紀錄。空白代表漏填，0 代表確實量過卻沒有一格亮。先檢查原文，再把合格的整數文字轉成數字，才不會把空白誤認成 0。</p>
+<p>如果把 C 的 45 改成 44，欄位仍然齊全，數字也在 0 到 100 之間。這時必須以相同設定重新計算，不能拿原檔的數字當作正確答案。</p>
+<figure id="check">
+<figcaption>練習 3　測試最後一欄的五種輸入</figcaption>
+<button>原值 45</button>
+<button>改成 44</button>
+<button>留白</button>
+<button>填 0</button>
+<button>填 101</button>
+<pre id="raw"></pre>
+<output id="checkNote"></output>
+</figure>
+<p>按「留白」看格式檢查，再按「填 0」。後者能通過格式，仍與重播的 45 差 45 格。按「原值 45」還原。兩個都退回的輸入，理由可能完全不同。</p>
+<p>有效資料要等整批核對完成才能替換。一筆出錯，保留上一次有效批次，另指出錯在哪一筆、哪一欄、差多少。在這批資料上核對了重播數字，現在可以利用第二種讀法分辨 A 和 C。</p>
+
+<section class="try" data-lesson="10" id="try10">
+<div class="minor">換題 10　／　自己驗算</div>
+<h3>改變盒中張數</h3>
+<p>盒裡現在是一甲三乙。每回抽一張，照卡準備，先做 H 再量，最後把卡放回。</p>
+<label for="entry10">用這套讀法，亮的機率是百分之幾？請填 0 到 100 的整數。</label>
+<div class="entry">
+<input autocomplete="off" id="entry10" inputmode="numeric" maxlength="12" type="text"/>
+<span>%</span><button class="checkNew" type="button">核對</button>
+</div>
+<output aria-live="polite" id="reply10"></output>
+<details><summary>展開完整驗算</summary>
+<p>甲占 1/4，亮率是 0。乙占 3/4，亮率是 1。兩份相加為 1/4 × 0 + 3/4 × 1 = 3/4。若直接量，兩種卡都是各半，答案又回到 50%。</p>
+</details>
+<label for="reason10">用一句話交代你的依據或反例</label>
+<textarea id="reason10" maxlength="4000" rows="2"></textarea>
+<a class="notelink" href="#notes">保存或讀回筆記</a>
+<small>　重整或關閉前先下載 <span style="white-space:nowrap">W02-notes.json</span>。重新開啟後，從「筆記」讀回。</small>
+</section><aside id="task10"><div class="minor">實作 10　／　加權預測與重播差額</div>
+<h3>留住最後一次有效批次</h3>
+<p>先做 L10 和 E10。再進報表篇 L10，修正 patch.js 的 readCount。到完整重播區按「另一批 43」，看見 6/6 後，按「45 改 44」。這顆按鈕會另外載入種子 42 的錯誤範例，把 C 加 H 的 45 改成 44。不要直接改種子 43 的資料，因為那一批 C 加 H 是 48。最後按「還原有效批次」。</p>
+<div class="sequence"><a href="workshop.html#lab3" rel="noopener" target="_blank">L10 加權 ↗</a>
+<a href="workshop.html#bench3" rel="noopener" target="_blank">E10 全暗 ↗</a>
+<a href="records.html#count" rel="noopener" target="_blank">L10 空欄與整數 ↗</a>
+<a href="workshop.html#csvLab" rel="noopener" target="_blank">完整重播 ↗</a></div>
+<p><strong><em>核對</em></strong> 錯例應只通過 5 格，還原後仍是種子 43。記下錯誤欄與差額，最後切回原批 42，接手的人才有相同的起點。</p>
+<details>
+<summary>核對 L10 和 E10 的一筆輸入與預期</summary>
+<p>箭頭左側是呼叫時交給函式的資料，右側是預期交回的結果。這兩行供閱讀，請勿當成整支程式貼入。</p>
+<pre>L10(0.25, 0, 1) → 0.25
+noLight(0.5, 5) → 0.03125</pre>
+<p>後一式的第一個數是每回亮的機率。五回各自重新準備，全暗是五個 0.5 相乘，得到 1/32。</p>
+</details></aside>
+<p class="outro">改變讀法會放大甲和乙的差異。我們可以利用這一點，設計能分開兩種存檔故障的測試。</p>
+<a class="next" href="#l11">接著讀　驗證存檔修復　→</a>
+<h2 id="l11"><span class="minor">第 2 章　／　2.5　 ·　 L11</span>設計辨別故障的測試，修復模擬器存檔</h2>
+<h3>讓兩個故障產生不同的預測</h3>
+<p>末次量測前，A 一定是甲。C 則有一半機會是甲，另一半是乙。直接量測，兩者都可能亮五十格。即使把燈加到一萬盞，直接量測仍然無法分辨兩者。</p>
+<p>把實驗從頭重做，這次在末次量測前多做一道 H。甲必暗，乙必亮。A 只有甲，所以不會亮。C 有一半的機會是乙，因此仍有一半機會亮。在理想模型與這兩個候選故障之內，只要這一批有一格亮，就可以排除 A。若全暗，仍要考慮 C 剛好全暗的可能。</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>直接量測的理論機率</th>
+<th>先做 H 再量的理論機率</th>
+<th>種子 42，每種讀法各 100 回</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 漏做第二步</td>
+<td>½</td>
+<td>0</td>
+<td>50 格、0 格</td>
+</tr>
+<tr>
+<td>B 完整運算</td>
+<td>0</td>
+<td>½</td>
+<td>0 格、45 格</td>
+</tr>
+<tr>
+<td>C 多了一次量測</td>
+<td>½</td>
+<td>½</td>
+<td>50 格、45 格</td>
+</tr>
+</tbody>
+</table>
+<p>B 原本停在 (1, 0)，多做一道 H 才變成甲。B 和 C 在這種讀法下都各半，因此用來分辨 A、C 的測試，無法單獨分辨 B、C。挑選測試前，先寫清楚你要排除哪一種錯誤。</p>
+<h3>把測試結果和故障假說排在一起</h3>
+<p>先看 A 那一列。末次讀之前是甲，直接量的亮率是一半。重開一批，在最後多做一道 H，甲會變成 (1, 0)。讀第二欄時，要重新準備，不能拿上一欄量過的卡繼續做。</p>
+<table><caption>每一格都是理論亮率，兩欄各用一批重新準備的實驗</caption>
+<thead><tr><th>版本</th><th>照原流程讀</th><th>末次讀前多做 H</th></tr></thead>
+<tbody><tr><td>A 漏一步</td><td>½</td><td>0</td></tr>
+<tr><td>B 原流程</td><td>0</td><td>½</td></tr>
+<tr><td>C 多量一次</td><td>½</td><td>½</td></tr></tbody></table>
+<p>回查 S03 的 50 和 45。第一批已經亮過，可以排除 B。第二批也亮過，可以排除 A。若候選只有這三種，剩下的是 C。這項判斷依靠兩個零，並不要求每次恰好亮五十格。若允許別的程式錯誤，還要查實際做過哪些步驟。</p>
+<h3>用反例查出存檔遺失的資訊</h3>
+<p>有一份 AI 建議改成儲存兩個機率，避免中途量測。這能避開中途多量一次的錯誤，卻又漏掉相對方向。用一個不等長的例子就能看出來。</p>
+<p>取 (0.6, 0.8)，直接量得亮的機率是 0.8² = 0.64。先做 H，亮格振幅變成 <math class="print34 ratio37" aria-label="(0.6 − 0.8)/√2" data-linear="(0.6 − 0.8)/√2" displaystyle="true"><mfrac><mrow><mn>0.6</mn><mo>−</mo><mn>0.8</mn></mrow><msqrt><mn>2</mn></msqrt></mfrac></math> = <math class="print34 ratio37" aria-label="−0.2/√2" data-linear="−0.2/√2" displaystyle="true"><mfrac><mrow><mo>−</mo><mn>0.2</mn></mrow><msqrt><mn>2</mn></msqrt></mfrac></math>。平方後得到 0.04/2 = 0.02。現在只把右格改成 −0.8。請先寫下兩種讀法各自的預測，再用下圖核對。</p>
+<figure id="sign">
+<figcaption>圖 5　只改右格的正負號</figcaption>
+<button>同向 (0.6, 0.8)</button>
+<button>反向 (0.6, −0.8)</button>
+<div>直接量，亮的機率　<b id="direct"></b><div class="track"><span></span></div></div>
+<div>先做 H 再量，亮的機率　<b id="changed"></b><div class="track"><span></span></div></div>
+<output id="signNote"></output>
+</figure>
+<details class="predict34" id="signReview35"><summary>兩張卡都試過，再核對計算與相對相位</summary>
+<p>右格翻面後，長度仍是 0.8，直接量測仍有 64% 的機會亮。可是 0.6 − (−0.8) = 1.4，先做 H 再量，亮的機率變成 1.4²/2 = 98%。若存檔只保留 36% 和 64%，這兩份存檔就無從區分。更完整的模型允許兩支指針轉到其他角度，它們的角度差叫作<strong><em>相對相位</em></strong> 。本例的同向和反向分別對應 0° 與 180°。</p>
+</details>
+<h3>保存振幅、下一步與亂數位置</h3>
+<p>模擬器已經在記憶體裡持有兩個振幅，可以直接複製它們。若程式把「已做完第一道 H」也記下來，下一次便能從第二道接手。最後還要保存亂數產生器當時的狀態，才知道下次從哪裡取數。這是軟體模擬器能做的事，不能據此推論真實量子裝置可以任意讀出內部振幅。</p>
+<p>把兩條執行路徑放在一起比較。一條從頭做完，另一條在第一步後存檔，關掉頁面，從檔案恢復，再做剩下的運算。兩條路都要從相同的輸入與亂數位置出發。除核對末次燈號，也要在抽樣前比對振幅與理論機率。一次碰巧抽到相同的燈號，可能掩蓋錯誤。</p>
+
+<section class="try" data-lesson="11" id="try11">
+<div class="minor">換題 11　／　自己驗算</div>
+<h3>換一張卡重算</h3>
+<p>用 (0.8, 0.6) 作為對照，再把右格改成負的。兩次直接量的亮率都是 36%。現在兩張都先做 H。</p>
+<label for="entry11">對 (0.8, −0.6)，末次亮的機率是百分之幾？請填整數。</label>
+<div class="entry">
+<input autocomplete="off" id="entry11" inputmode="numeric" maxlength="12" type="text"/>
+<span>%</span><button class="checkNew" type="button">核對</button>
+</div>
+<output aria-live="polite" id="reply11"></output>
+<details><summary>展開完整驗算</summary>
+<p>0.8 − (−0.6) = 1.4。亮率是 1.4² ÷ 2 = 0.98。也可先求暗率 (0.8 − 0.6)² ÷ 2 = 0.02，再用 1 減掉它。對照卡只得 2%。兩次若同時把左右都變號，兩個答案都不變。</p>
+</details>
+<label for="reason11">用一句話交代你的依據或反例</label>
+<textarea id="reason11" maxlength="4000" rows="2"></textarea>
+<a class="notelink" href="#notes">保存或讀回筆記</a>
+<small>　重整或關閉前先下載 <span style="white-space:nowrap">W02-notes.json</span>。重新開啟後，從「筆記」讀回。</small>
+</section>
+<p>進度檔用 JavaScript 物件表示法（JavaScript Object Notation，JSON）把欄名與值一起寫進文字檔。看見 <code>step: 2</code>，意思是下一步要做第二道 H。<code>amps</code> 保留有方向的兩格，<code>cursor</code> 則保留亂數狀態。檔案裡的欄名會加雙引號。</p>
+<aside id="task11"><div class="minor">實作 11　／　帶方向的進度檔與反例</div>
+<h3>讓接手者從同一個位置繼續</h3>
+<p>先到 L11 計算 H，再看「比較兩條路」。開存檔篇，先讓原版失敗。只修改 patch.js 的 saveState，保留前三支報表函式。從反向卡與亂數狀態 42 下載 checkpoint.json，關頁重開後選回該檔。</p>
+<div class="sequence"><a href="workshop.html#lab4" rel="noopener" target="_blank">L11 計算 H ↗</a>
+<a href="workshop.html#part-2.5.6" rel="noopener" target="_blank">比較兩條路 ↗</a>
+<a href="repair.html#fix" rel="noopener" target="_blank">存檔篇全文與修復 ↗</a>
+<a href="workshop.html#bench4" rel="noopener" target="_blank">E11 角度驗算 ↗</a></div>
+<p><strong><em>核對</em></strong> 應讀回 [0.6, −0.8]、下一步 2、亂數狀態 42、亮率 98%。換一個角度再做 E11。若只有燈號相同，仍要查兩格及亂數位置。</p>
+<details>
+<summary>核對 L11 和 E11 的一筆輸入與預期</summary>
+<p>箭頭左側是呼叫時交給函式的資料，右側是預期交回的結果。這兩行供閱讀，請勿當成整支程式貼入。</p>
+<pre class="formula34">L11(1, 0) → [1/√2, 1/√2]
+probX(0.64, 180) → 0.98</pre>
+<p>前一式的輸出是新卡，網頁會顯示小數。後一式用的是另一張卡，直接亮率為 0.64，兩針相差 180 度。令左格為正，從 1 − 0.64 和 0.64 開根號，配上方向得到 (0.6, −0.8)。</p>
+</details></aside>
+<p class="outro">修好一份進度檔，接手者還得知道哪些測試列有資格一起計算。下一節先用四筆資料找出分母，再整理交件。</p>
+<a class="next" href="#l12">接著讀　篩選與交接　→</a>
+<h2 id="l12"><span class="minor">第 2 章　／　2.6　 ·　 L12</span>篩選有效紀錄，交付可重現的測試</h2>
+<h3>依準備與讀取方式決定保留哪一筆</h3>
+<p>在光牆上，兩種讀法能回答不同的問題。現在把這個差別用在一個只傳送 0 或 1 的練習。發送端和接收端各選一套方法。在這裡，區分兩種結果的一套標準叫作<strong><em>基底</em></strong> 。</p>
+<table>
+<thead>
+<tr>
+<th>代號</th>
+<th>發送 0 的準備</th>
+<th>發送 1 的準備</th>
+<th>接收端的讀法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Z</td>
+<td>(1, 0)</td>
+<td>(0, 1)</td>
+<td>直接量測</td>
+</tr>
+<tr>
+<td>X</td>
+<td>甲 (r, r)</td>
+<td>乙 (r, −r)</td>
+<td>先做 H 再量測</td>
+</tr>
+</tbody>
+</table>
+<p>在這份約定裡，Z 表示直接讀，X 表示先做 H 再讀。發送端用 Z 送 0 或 1，就準備 (1, 0) 或 (0, 1)。用 X 送 0 或 1，就準備甲或乙。這把先前比較兩張牆的兩種讀法，轉成同事之間約好的記號。</p>
+<p>例如發送端用 X 送 1，準備的是乙。接收端也選 X，先做 H，必定讀到 1。若改選 Z，仍可能碰巧讀到 1，機率卻只有一半。這次即使讀對了，雙方使用的基底不同，仍要捨棄這筆。</p>
+<p>發送的位元有兩種，準備和讀法又各有兩種，一共 2 × 2 × 2 = 8 種條件。每種各列一次，正好四列基底相同。隨機傳八次卻可以重複抽到同一種條件，保留的筆數未必是四。這個練習只示範篩選，還沒有產生可用的密鑰。</p>
+<h3>用正確的分母計算錯誤率</h3>
+<p>先檢查兩端代號都是 X 或 Z，再保留代號相同的列。只在保留列中比較發送和接收的位元。以下是為了測試程式而刻意加入一筆錯誤的資料。</p>
+<figure id="bits">
+<figcaption>練習 4　比較沒有錯誤和沒有樣本</figcaption>
+<button>原始四筆</button>
+<button>修正錯誤</button>
+<button>全部不同基底</button>
+<table><thead><tr><th>發送基底</th><th>接收基底</th><th>送出</th><th>收到</th><th>處理</th></tr></thead><tbody id="records"></tbody></table>
+<output id="bitsNote"></output>
+</figure>
+<p>請先看第二列。兩端雖然都是 0，方法不同，這一列不進分母。第三列用同一套方法卻收錯，才要計錯。按「修正錯誤」，再按「全部不同基底」，注意分母何時從 2 變成 0。按「原始四筆」重來。</p>
+<p>若四筆中保留兩筆，其中一筆錯，錯誤率就是 1/2。把保留列都刪掉後，錯誤筆數雖然是 0，卻沒有分母。回想第一節的光牆，一回都沒跑和跑完全暗必須分開。程式用 null 表示目前無法估計這個比例。</p>
+
+<section class="try" data-lesson="12" id="try12">
+<div class="minor">換題 12　／　自己驗算</div>
+<h3>先選樣本，再算錯誤率</h3>
+<p>六筆傳送裡，兩端基底有四筆相同，其中一筆收到錯誤位元。另外兩筆的基底不同，卻碰巧都收對了。</p>
+<label for="entry12">保留的列中，錯誤率是百分之幾？請填整數。</label>
+<div class="entry">
+<input autocomplete="off" id="entry12" inputmode="numeric" maxlength="12" type="text"/>
+<span>%</span><button class="checkNew" type="button">核對</button>
+</div>
+<output aria-live="polite" id="reply12"></output>
+<details><summary>展開完整驗算</summary>
+<p>可比較的只有四筆。分子是一筆錯誤，分母是四筆，得到 25%。兩筆碰巧收對的紀錄仍要排除。若一筆也沒保留，比例無法估計。</p>
+</details>
+<label for="reason12">用一句話交代你的依據或反例</label>
+<textarea id="reason12" maxlength="4000" rows="2"></textarea>
+<a class="notelink" href="#notes">保存或讀回筆記</a>
+<small>　重整或關閉前先下載 <span style="white-space:nowrap">W02-notes.json</span>。重新開啟後，從「筆記」讀回。</small>
+</section><aside id="task12"><div class="minor">實作 12　／　可重開的網站與交班說明</div>
+<h3>在另一份副本重做</h3>
+<p>用 L12 查基底，E12 查分母。把採用的兩支程式放回同一份 model.js，重整看兩組進度。保留原站的工作臺分頁，先複製整個網站。開副本核對署名、兩組進度與另一批 43，存下截圖。切回原站補寫重開結果，最後才下載原批 42 的 runs.csv 和 record.md。進存檔篇第二區讀回反向卡 42，在同一頁填五欄、下載 handoff.md。按章末清單把五份附件放到副本。</p>
+<div class="sequence"><a href="workshop.html#lab5" rel="noopener" target="_blank">L12 基底篩選 ↗</a>
+<a href="workshop.html#bench5" rel="noopener" target="_blank">E12 錯誤率 ↗</a>
+<a href="repair.html#evidence" rel="noopener" target="_blank">驗收紀錄 ↗</a>
+<a href="workshop.html#practice" rel="noopener" target="_blank">打包與重開 ↗</a></div>
+<p><strong><em>核對</em></strong> 先核對署名，再查本人函式、本人延伸實作、讀檔重播三個結果。沒有別人試過的項目請留作待驗。</p>
+<details>
+<summary>核對 L12 和 E12 的一筆輸入與預期</summary>
+<p>箭頭左側是呼叫時交給函式的資料，右側是預期交回的結果。這兩行供閱讀，請勿當成整支程式貼入。</p>
+<pre>L12("X", "Z") → false
+checkBits([["X","X",1,1],["Z","X",0,0]]) → [1, 0, 0]</pre>
+<p>內層每列依序為發送基底、接收基底、送出、收到。只留下第一列。結果依序是保留一筆、錯零筆、錯誤率零。先按約定檢查輸入，這個例子只用合法基底。</p>
+</details></aside>
+<p class="outro">把六節的判斷交給另一個人。最後一項檢查是對方拿到你的檔案後，能否從第一筆紀錄重現你的結論。</p>
+<a class="next" href="#closing">接著讀　章末查核與交接　→</a>
+<section id="closing">
+<h2><span class="minor">第 2 章　／　結語</span>用新紀錄驗證你的判斷</h2>
+<p>開頭只有「從頭做完是零、存檔後是五十」。現在你可以把總數、重播條件和故障原因分開。A 和 C 都可能給出五十。再換讀法，只有 C 仍有機會亮。若實際程式還有別種故障，要再查存進去的資料和讀出後做過的動作。</p>
+<figure id="incident">
+<figcaption>交班演練　／　一份缺了第二批的紀錄</figcaption>
+<p>同事把案號拿掉，只保留一批直接量的結果。每批 100 回，規格與三面牆相同。已知候選只有 A、B、C。種子暫時查不到。現在只能依三種版本的理論預測來判斷。下表只摘出同一面牆。</p>
+<table><thead><tr><th>直接量</th><th>末次讀前加 H</th><th>可查原件</th></tr></thead>
+<tbody><tr><td>52 次亮</td><td id="later">尚未調閱</td><td id="proof">第一批</td></tr></tbody>
+</table>
+<p>有人建議「直接量有亮，立刻修掉多餘的中途量測」。先用現在手上的證據判斷，能否照做。每次作答都要保留仍有可能的版本。</p>
+<label for="verdict">仍可能的版本</label>
+<select id="verdict">
+<option value="">請選擇</option><option>A</option><option>B</option><option>C</option><option>A 和 C</option><option>A、B 和 C</option>
+</select>
+<button id="decide" type="button">查核判斷</button>
+<button disabled="" id="retrieve" type="button">調閱另一批</button>
+<button id="again" type="button">重做本題</button>
+<output aria-live="polite" id="ruling">先判讀第一批。請只排除不可能產生這份紀錄的版本。</output>
+</figure>
+<details><summary>改一個條件，檢查結論還成不成立</summary>
+<p>若第二批只有十回，而且全暗，A 本來就會全暗，C 也有 1/1024 的機會全暗。這時不能說只剩 A。請追查第二道 H 有沒有執行、兩道 H 之間是否有讀取，以及同一次執行的存檔。另跑一批可以查現在的版本，不能補作當時不存在的紀錄。</p>
+</details>
+<h3>把修復要求寫成可驗算的委託</h3>
+<p>若只說「請修好五十盞燈」，把畫面寫死成零也會看似成功。先把對照組和要查的欄位寫進要求，留下 AI 第一版，再用你自己的數字驗算。下面是可以改寫的教學範例。</p>
+<pre id="brief33">你要協助修復一個 JavaScript 量子模擬器。
+第一步已完成，下一步是 H，最後才讀取。
+請只修改 patch.js 的 saveState(a, b, cursor)。
+a 和 b 依序是暗、亮格的實振幅。cursor 是現在的亂數狀態。
+回傳物件要有 amps、step、cursor 三欄。
+請勿中途量測、變動原輸入或指定固定燈號。
+請提出一組能區分「只存機率」和「保存原振幅」的對照，
+列出存檔內容、做 H 後的亮率，以及重開後要核對的欄位。
+最後說明只驗一次燈號可能漏掉什麼。</pre>
+<button id="copy33" type="button">複製委託範例</button>
+<output aria-live="polite" id="copyMsg"></output>
+<details><summary>離線示範　逐句退回一份有問題的答覆</summary>
+<p>示範回覆說「保留正負號並從第二步開始。同一組輸入只要重開後燈號相同，就不用保存亂數狀態。」</p>
+<p>前一句能用 (0.6, 0.8) 和 (0.6, −0.8) 檢查。後一句可用同一張反向卡，把亂數狀態從 42 換成 1000。約 0.252345 和 0.623620 都小於 0.98，這一次都亮，接下來取到的數卻不同。可以回覆「請保留傳入的 cursor，再比較重開前後的數值，不能只比燈號。」</p>
+<p>請把自己的換題、實測和取捨寫到存檔篇的驗收紀錄。沒有實際請 AI 作答時，這份教學範例只能作為練習。</p>
+</details>
+</section>
+<h3>交給另一人重播與判讀</h3>
+<p>交件前保留原始故障紀錄，另存修復後的結果。讓接手者先讀說明，解壓到空目錄，打開 index.html，再從「實作工作臺」核對署名、本人函式與有效批次。換成種子 43，直接讀應為 53、0、52，加 H 應為 0、44、48。若有一格不符，先指出版本、欄位和差額，再追查程式。</p>
+<p>請接手者另外從目錄打開「存檔篇全文」，載入你交出的進度檔並從第二步繼續。對方應能說出哪一項比較排除了哪個錯誤，還有哪些情況沒驗。若需要你口頭補充，把對方的原話記下來，補進說明後再試一次。尚未交給別人時，請把這一項留作待驗。</p>
+<aside id="handoff">
+<p>先保留原站，複製整個網站。副本用來重開、核對及截圖，原站用來補寫重開結果和下載紀錄。把下方清單的五份附件放到副本，只用補寫後最後一次下載的 record.md。壓縮後另解壓到空目錄，先讀 handoff.md。工作臺入口為 workshop.html，存檔驗證入口為 repair.html。</p>
+<a href="workshop.html#practice" target="_blank">交接指引及紀錄匯入 ↗</a>
+<a href="repair.html#evidence" target="_blank">交接說明與待驗項目 ↗</a>
+</aside>
+<section class="wrapup" id="deliver">
+<h3>從空資料夾確認交件</h3>
+<ol>
+<li>在自己的工作站保留原件。把最後編輯的整個 <code>qwall-w02</code> 複製到另一處，改名為 <code>W02_07</code>，07 換成座號。若已移站，請複製最後編輯的那個站。確認改過的 model.js 與 patch.js 在同一層。</li>
+<li>打開副本的 workshop.html。看署名、本人函式和本人延伸實作，兩組都應各有六支通過。切到「另一批 43」，用 Win+Shift+S 擷取署名及六個結果，存成 evidence.png，和 index.html 放在一起。</li>
+<li>回原工作臺的「交接」，把剛才的署名、兩組進度和六格結果補入重開紀錄。確認原站已做報表、雙引擎、存檔續算三項實驗，再下載原批 42 的 runs.csv 與 record.md。只將<strong><em>最後一次下載的紀錄</em></strong> 放到副本，保留先前備份。</li>
+<li>在原站的存檔篇第二區讀回反向卡 42 的 checkpoint.json，在同一個分頁核對五欄並下載 handoff.md。這兩檔也放到副本的 index.html 旁。</li>
+<li>若在新頁讀回 record.md，匯入只補八個文字欄。欄外的實驗摘要取決於該頁跑過什麼。若顯示「尚未執行」，請先保留舊檔，完成該頁的三項實驗再匯出，避免用空摘要蓋掉原紀錄。</li>
+<li>用下方工具檢查這個資料夾。試著先不放截圖，確認工具能指出缺哪個檔案，再補回。工具只在本機讀檔，不會送出、改檔或執行選取的程式。</li>
+<li>壓縮整個交件副本。將壓縮檔解壓到另一個全新的資料夾。先讀 handoff.md，再開 index.html。報表與存檔可以分開核對，兩邊都要完成。這裡依序在工作臺讀回 runs.csv、用「從上次紀錄補空欄」讀回 record.md，在存檔篇載入 checkpoint.json。看到重播 6/6，還要核對署名、本人兩組函式與每欄內容。第二次匯入同一份筆記應補 0 欄。</li>
+</ol>
+<div id="filecheck">
+<label for="folder"><strong><em>檢查交件副本</em></strong>　選擇放有 index.html 的單一網站資料夾，請勿選取上層磁碟或私人資料夾。</label>
+<input id="folder" multiple="" type="file" webkitdirectory=""/>
+<output aria-live="polite" id="filesMsg">尚未選取。若瀏覽器不支援資料夾選取，請照上方清單逐檔核對。</output>
+<ul id="resultFiles"></ul>
+<p>檢查的是網站檔案是否齊全、五份交件附件是否存在，以及進度檔有無保留指定值。也會提醒教師示範標記及待驗草稿。沒有標記仍須核對作者。還要實跑才能知道程式是否正確，並請接手者核實說明與結果。</p>
+</div>
+</section>
+<p>教學修訂 3 沿用 v8.38 的交件格式。交接說明請寫交件副本的實際入口，例如「進 W02_09，開 index.html」。<code>runs.csv</code> 保留原批 42，截圖使用另一批 43。兩份證據分開驗算。</p>
+<section id="notes">
+<h2>我的換題筆記</h2>
+<p>每節的答案和理由可一起帶走。頁面不會自動把筆記寫回網站檔案，關閉前請先下載。讀回舊檔只補空欄，原有答案保留。讀回後再按一次各節的「核對」。</p>
+<div id="noteLinks"></div>
+<button id="save33" type="button">下載六節筆記</button>
+<label for="load33">讀回 W02-notes.json</label>
+<input accept=".json" id="load33" type="file"/>
+<output aria-live="polite" id="msg33"></output>
+<a href="#begin">回章首</a>　<a href="#contents">回目錄</a>
+</section>
+<details id="further">
+<summary>延伸實驗、操作手冊與出處</summary>
+<p class="links">
+<a href="workshop.html#primer8">振幅圖與指令</a>
+<a href="workshop.html#toc">工作臺目錄</a>
+<a href="lab/index.html">電路實驗室</a>
+<a href="spheres.html">球圖</a>
+<a href="C-phase.html">相位</a>
+<a href="D-pairs.html">多位元</a>
+<a href="F-sparse.html">稀疏儲存</a>
+<a href="G-rules.html">規則儲存</a>
+<a href="H-chain.html">分段儲存</a>
+<a href="workshop.html#hardware">真機限制</a>
+</p>
+<p>光牆故障、甲乙反推、資料檢查與交接均為自編教學設計。量測與閘可查
+    <a href="https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information">IBM 量子資訊教材</a>，
+    混合態參考 <a href="https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information/density-matrices/convex-combinations">IBM 混合狀態說明</a>。
+    本站自訂可重播的亂數序列。<a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/random">Math.random()</a> 無法讓使用者指定同一個種子。
+    <a href="https://quantum.cloud.ibm.com/docs/en/guides/composer">IBM Composer 的預覽</a> 會忽略量測，不能單靠這種預覽核對 C。外部參考需連網。</p>
+</details>
+</main>
+<script src="reader.js"></script>
+</body>
+</html>

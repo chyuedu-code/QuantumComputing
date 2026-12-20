@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>從量子位元數推算儲存格數｜W02 v8.38.3</title>
+<link href="data:," rel="icon"/>
+<style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #132f43;
+      --dim: #425f69;
+      --sea: #006964;
+      --edge: #b5cecb;
+      --red: #a04514;
+    }
+    body {
+      margin: 0;
+      background: #fbfaf5;
+      color: var(--ink);
+      font: 18px/1.84 "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+    main, header, footer { width: min(900px, 92%); margin: auto; }
+    header, nav, .controls, .flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    header, footer { padding: 16px 0; border-top: 4px solid var(--ink); }
+    header { justify-content: space-between; }
+    nav, header, footer, small, figcaption { font-size: 16px; color: var(--dim); }
+    a { color: var(--sea); text-underline-offset: .2em; }
+    h1, h2, h3 { line-height: 1.38; text-wrap: balance; margin: .6em 0; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    h2 { font-size: 1.45em; margin-top: 1.4em; }
+    p { margin: .65em 0; }
+    .intro { font-size: 1.13em; }
+    .kicker, strong, output { color: var(--sea); font-weight: 800; font-style: italic; }
+    .kicker { letter-spacing: .06em; }
+    .lab, details, .quiz {
+      background: white;
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: clamp(14px, 2.3vw, 24px);
+      margin: 1em 0;
+      min-width: 0;
+    }
+    .lab { border-top: 4px solid var(--sea); }
+    .quiz { background: #fff6e6; border-color: #eccba1; }
+    .note { padding: 6px 16px; border-left: 4px solid var(--red); background: #fff2df; }
+    button, select {
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 650;
+      color: var(--sea);
+      background: white;
+      border: 1px solid var(--sea);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    button[aria-pressed=true], .go { background: var(--sea); color: white; }
+    button:disabled { opacity: .55; cursor: default; }
+    #full, #possible { font-size: 1.06em; font-variant-numeric: tabular-nums; }
+    #grid { margin-bottom: 14px; }
+    button:hover { box-shadow: inset 0 -4px #eca03d; }
+    :focus-visible { outline: 3px solid #be590b; outline-offset: 3px; }
+    input[type=range] { width: min(100%, 260px); accent-color: var(--sea); }
+    label, summary { font-weight: 700; }
+    summary { cursor: pointer; color: var(--sea); }
+    .flex > * { flex: 1 1 210px; min-width: 0; }
+    .panel { padding: 12px; background: #eff6f5; border-radius: 8px; }
+    output { display: block; font-size: 1.23em; overflow-wrap: anywhere; }
+    code, pre, .mono { font: 1em/1.6 Consolas, monospace; overflow-wrap: anywhere; }
+    pre { padding: 14px; background: #f1f5f5; white-space: pre-wrap; font-size: 16px; }
+    figure { margin: 1em 0; }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    th, td { border: 1px solid var(--edge); padding: 6px; text-align: center; overflow-wrap: anywhere; }
+    th { background: #eaf4f3; }
+    caption { margin: 8px 0; text-align: left; }
+    .matrix td { font: bold 1.05em/1.7 Consolas, monospace; }
+    .hit { color: #fff; background: #00736d; }
+    .miss { background: #ebf0f2; }
+    .half { background: #ffe5b4; color: #613608; }
+    .dial { width: 98px; display: block; margin: auto; }
+    .pointer { text-align: center; }
+    #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    #grid span { text-align: center; border: 1px solid var(--edge); padding: 5px; border-radius: 5px; }
+    .track { height: 12px; background: #dae6e4; border-radius: 7px; overflow: hidden; }
+    .track div { height: 100%; background: var(--sea); }
+    .quiz p[role=status]:empty { margin: 0; }
+    .quiz p[role=status] { font-weight: bold; }
+    .chain { text-align: center; font-size: 1.4em; letter-spacing: .08em; color: var(--sea); }
+    .links { padding: 18px 0; border-top: 1px solid var(--edge); margin-top: 2em; }
+    @media (max-width: 520px) {
+      body { font-size: 17px; }
+      th, td { padding: 4px 1px; font-size: 15px; }
+      #grid { grid-template-columns: repeat(2, 1fr); }
+      .flex > .pointer { flex: 1 1 110px; }
+      .chain { font-size: 1.15em; }
+    }
+  </style>
+<style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<header>
+<span>第 2 章　／　兩個五十　·　v8.38.3</span>
+<nav><a href="workshop.html#toc">章目錄</a><a href="spheres.html#proof">回圖 E</a>
+<a href="G-rules.html">G　改記規則</a>
+<a href="H-chain.html">H　從中間切開</a></nav>
+</header>
+<main>
+<article>
+<div class="kicker">選讀 F　／　大規模模擬　·　可單獨閱讀</div>
+<h1>從量子位元數推算儲存格數</h1>
+<p class="intro">三盞燈一起拍照，每盞只有暗、亮兩種。照片有八種可能的排列。
+        如果機器只拍得出「全暗」或「全亮」，換成一百盞，電腦需要把每一種排列都記下來嗎？</p>
+<p>只要會乘法和平方就能開始。先看三盞燈，再把數量拉大。最後，你要能說出哪些格子能略過，哪些資訊不能丟。</p>
+<h2>1　先數空格</h2>
+<p>一盞燈顯示一個量子位元（qubit）的量測結果，暗寫 0，亮寫 1。
+        一盞有 0、1。多一盞，原來的每串前面都能加 0 或 1，得到 00、01、10、11。
+        再多一盞就有 4 × 2 ＝ 8 種。每多一盞都乘 2，所以 n 盞有 2 的 n 次方（2ⁿ）種地址。</p>
+<p>這裡的「地址」就是用來標記格子的 0、1 字串。三盞時，每個地址有三位。先約定從左到右叫左位、中位、右位。
+        我們要準備一種特殊狀態，讓三盞最後總是同亮或同暗。先從 000 出發，只對原來是 0 的右位做一次 <strong>H 閘</strong> （Hadamard gate，哈達瑪閘）。
+        閘是電路裡的一步操作。原本右燈必暗，做完這一步若直接量，亮、暗機率就各占一半。
+        先用這個結果數格子。第 3 段會用同一個加減規則算出這兩個一半。
+        於是有 000、001 兩條可能的路。中途不量，讓兩條路都留到下一步。</p>
+<p>接下來每次指定要改哪一位。由右位控制。右位是 1，就把指定的那一位從 0 換成 1，或從 1 換回 0。
+        若右位是 0，整串保持原樣。這叫 <strong>受控反閘</strong> （controlled X，簡寫 CX）。
+        控制時不把右位量出來，兩條路也就都能保留。這條規則會分別作用在兩條路上。</p>
+<div class="lab">
+<h3>追蹤同一條路的地址</h3>
+<p>第一條路 000 的右位是 0，每次都不變。第二條路 001 的右位是 1。
+          先按「翻中位」，中位由 0 換成 1，得到 011。再按「翻左位」，左位由 0 換成 1，得到 111。</p>
+<div class="controls" id="route">
+<button>分成兩路</button><button>翻中位</button><button>翻左位</button>
+<button>再翻左位</button><button>再翻中位</button>
+</div>
+<div aria-live="polite">
+<output class="chain" id="pair"></output>
+<p id="move"></p>
+</div>
+<p>每鍵顯示那一步完成的畫面，可以跳著看。「翻左位」這一步結束時，只剩 000 和 111。
+          這叫 <strong>GHZ 態</strong> ，名稱取自 Greenberger、Horne、Zeilinger 三人的姓。
+          原本在 011 的那份資料全部搬到了 111，所以舊地址空了。</p>
+<p>現在按「再翻左位」。同一個開關按兩次會復原，111 就搬回 011。再按「再翻中位」回到 001。
+          每份資料跟著地址一起搬，這一段沒有量測。按「翻左位」回到準備完成的畫面。</p>
+</div>
+<figure class="lab">
+<h3>三盞燈的八個地址</h3>
+<p>這是按完「翻左位」那一步的固定快照。每格上方是一串結果，下方是直接量測整串的理論機率。深色表示可能出現，淺灰表示機率為零。</p>
+<div id="grid"></div>
+<div class="controls" id="filter">
+<button aria-pressed="true">列出八格</button>
+<button aria-pressed="false">只留非零格</button>
+</div>
+<p id="gridText" role="status"></p>
+<figcaption>看八格圖中的 011。它曾在準備途中出現，左位翻轉後機率變成零。按「只留非零格」，再按「列出八格」復原。</figcaption>
+</figure>
+<h2>2　估算一格的儲存空間</h2>
+<p>想像一支從圓心出發的指針。它叫 <strong>振幅</strong> 。指針長度的平方就是這格的機率。
+        例如 000 的指針長度是 √0.5，自己乘自己得到 0.5，也就是 50%。方向稍後還要用。
+        把針尖的左右、上下位置各存成一個數，就能找回長度和方向。例如針尖向右 0.6、向上 0.8，長度平方為 0.6² ＋ 0.8² ＝ 1。
+        數學上把左右位置叫實部，上下位置叫虛部，一起記成一個複數。這裡只要記得一支針要存兩個數。</p>
+<p>這裡假設每個數用 8 個位元組（byte，記憶體的計量單位）。一格就用 8 ＋ 8 ＝ 16 個位元組。
+        全表逐格存叫 <strong>完整狀態向量</strong> （dense statevector）。三盞要 8 × 16 ＝ 128 個位元組。
+        只存非零指針和它的地址叫 <strong>稀疏狀態向量</strong> （sparse statevector）。本例的兩支指針合計 32 個位元組，還要另存地址。</p>
+<figure class="lab">
+<h3>把三盞擴成一百盞</h3>
+<p>先按「30 盞」，讀「完整表估算」，再看「本例稀疏表實算」。兩邊都只算振幅，省略地址、程式和暫存空間。
+          1 GiB（吉比位元組）＝ 2³⁰ 個位元組，所以 30 盞是 2³⁰ × 16 個位元組，除以 2³⁰，正好是 16 GiB。</p>
+<div class="controls">
+<label for="n">燈數 n ＝ <span id="count"></span></label>
+<input id="n" max="100" min="3" type="range" value="3"/>
+<button id="thirty">30 盞</button>
+<button id="hundred">100 盞</button>
+<button id="start">回到 3 盞</button>
+</div>
+<div aria-live="polite" class="flex">
+<div class="panel">完整表估算<br/><small id="power"></small><output id="full"></output><span id="space"></span></div>
+<div class="panel">本例稀疏表實算<output id="sparse"></output>振幅共 32 個位元組</div>
+</div>
+<p class="mono" id="path"></p>
+<figcaption>完整表只算格數，沒有配置這麼大的記憶體。稀疏表逐位翻轉字串，再把地址和兩支指針存進 JavaScript 的對照表。地址會隨燈數加長。</figcaption>
+</figure>
+<section class="quiz">
+<h3>先預測，再用滑桿核對</h3>
+<p>同一種準備從 30 盞改為 31 盞。完整表的振幅空間和非零指針數各是多少？</p>
+<div class="controls" id="answers">
+<button>32 GiB、4 支</button>
+<button>32 GiB、2 支</button>
+<button>16 GiB、2 支</button>
+</div>
+<p id="feedback" role="status"></p>
+</section>
+<h2>3　檢查只存兩個比例的限制</h2>
+<p>固定三盞。把全暗的指針當作 0°，全亮的指針相對它轉過的角度叫 <strong>相對相位</strong> 。
+        想像兩個人同時拉一個環。同向能加強，反向可能抵銷。量子電路也能把兩支指針拿來相加或相減。等長、反向的兩支相加會回到起點，這就叫抵銷。</p>
+<p>做兩批實驗。甲批直接量。乙批從同一設定重新準備，先再翻左位，再翻中位，重做上方兩個還原步驟。兩條路分別是</p>
+<div class="panel mono">第一條　000 → 000 → 000<br/>第二條　111 → 011 → 001</div>
+<p>現在兩個地址只差右位。再對它做一次開頭的 H 閘。為什麼同一道 H，第一次分出兩條路，第二次卻能讓一條路消失？</p>
+<h3>同一台加減器，換了輸入</h3>
+<p>H 有兩個輸入，依序讀 000 和 001 的指針。空格就當作長度 0。它把兩支針相加送往 000，把第一支減第二支送往 001，
+        然後兩邊都除以 √2。相減就是先讓第二支掉頭再相加。以下先只用向右的指針，用正數表示。</p>
+<p>開頭只有 000，輸入就是 1 和 0。和是 1，差也是 1。若直接平方，機率合計是 2，等於 200%。
+        要讓兩份平方值各減半，兩支的長度都要除以 √2。這樣每支長 1/√2，平方就得到開頭的 50%。</p>
+<p>現在把 1/√2 簡寫成 r。依序還原左位和中位後，兩支針都長 r。假設兩支都向右，再看第二列。</p>
+<table id="sameH">
+<caption>同一道 H 分別作用在兩種輸入。表內兩欄都是算完的指針。</caption>
+<thead><tr><th>輸入順序<br/>000、001</th><th>去 000<br/>和除以 √2</th><th>去 001<br/>差除以 √2</th></tr></thead>
+<tbody>
+<tr><th>開始<br/>1、0</th><td>(1 ＋ 0) ÷ √2<br/>＝ r</td><td>(1 − 0) ÷ √2<br/>＝ r</td></tr>
+<tr><th>還原後同向<br/>r、r</th><td>(r ＋ r) ÷ √2<br/>＝ 1</td><td>(r − r) ÷ √2<br/>＝ 0</td></tr>
+</tbody>
+</table>
+<p>第二列左邊的 2r ÷ √2，代回去就是 2 ÷ (√2 × √2) ＝ 1。右邊兩支相減是 0。所以只會得到 000。
+        如果第二支原本就向左，做減法時再讓它掉頭，兩支反而都向右，亮的出口就會加強。</p>
+<figure class="lab">
+<h3>只轉全亮那一支</h3>
+<p>針尖朝右為 0°，逆時針轉半圈為 180°。兩支針始終等長。下方橫條由空到滿表示 0% 到 100%。</p>
+<div class="controls" id="angle">
+<button aria-pressed="true">0°</button><button>60°</button><button>90°</button><button>180°</button>
+</div>
+<div class="flex">
+<div class="pointer">000<div id="left"></div>0°</div>
+<div class="pointer">111<div id="right"></div><span id="deg"></span></div>
+</div>
+<div aria-live="polite">
+          甲批　直接量到 111 <output>50%</output>
+<div class="track"><div style="width:50%"></div></div>
+          乙批　依序還原左、中位，做 H 後量到 001 <output id="chance"></output>
+<div class="track"><div id="bar"></div></div>
+<p id="why"></p>
+</div>
+<figcaption>按 180° 再按 0°。乙批看的是兩支針的差，甲批只看長度。這裡算的是理論機率，沒有抽樣。</figcaption>
+</figure>
+<details>
+<summary>選讀　用高中幾何驗算 60°</summary>
+<p>把兩支等長指針的起點疊在一起。夾角為 60° 時，兩支針和兩個針尖之間的線段圍成正三角形。
+          針尖距離就是兩支針相減後的長度，也等於原長 1/√2。再除以 √2 得到 1/2。平方後是 1/4，亦即 25%。</p>
+</details>
+<p class="note">換成每盞各自準備成亮暗各半、互不牽連，三盞就有八格全非零。只看最後剩幾格也會低估途中用量。
+        零格可以暫時省略，後續操作一旦把資料搬回去，就要重新建格。請用自己的話說明，為什麼能刪零格，卻不能刪指針方向？</p>
+<p>如果每一格都非零，還有辦法省空間嗎？下一節換個方法，試試只記結果必須遵守的規則。</p>
+</article>
+<nav class="links">接著讀　<a href="G-rules.html">G　改記規則</a></nav>
+<aside class="links">
+<h3>選做　試跑一百條線</h3>
+<p>想知道連起所有線，要做幾次受控翻轉？在
+      <a href="lab/index.html?engine=stim#ghz100" rel="noopener" target="_blank">Qubit Lab v0.3 執行 100 位元 GHZ</a>。
+      這個範例先用 H 讓第一位有兩種可能，再以它為控制端，逐條用 CX 連到其餘線。
+      本頁的圖解保留原本的計算方式，連結另開 Stim 實算。</p>
+<p>按「初始狀態」再按「下一步」，核對第 3 行的 H。
+      再前進一步，看第 6 行如何連到 q1。跳到「最後一步」，核對目標是否為 q99。
+      第 6 行重複 99 次，加上開頭的 H 共 100 步。
+      個別球心只表示單獨量一位時各半。還要檢查整體關聯，不能單憑球心判斷所有位都相同。</p>
+</aside>
+</main>
+<footer>
+    自編教學設計。解壓縮全部後，直接在瀏覽器開啟 qwall-w02 裡的 F-sparse.html，無須安裝或上網。
+    重新整理會清除本頁練習。以下延伸閱讀需要連線。
+    <ul>
+<li><a href="https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.AerSimulator">Qiskit Aer · 完整表容量與模擬方法</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/quantum/simulators-overview-qdk">Microsoft · 稀疏儲存</a></li>
+<li><a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.circuit.library.HGate">IBM · H 閘</a></li>
+<li><a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.circuit.library.PhaseGate">IBM · 相位閘</a></li>
+<li><a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.circuit.library.CXGate">IBM · 受控反閘</a></li>
+</ul>
+</footer>
+<script>
+    "use strict";
+    const get = id => document.getElementById(id);
+
+    function activate(group, selected) {
+      for (const b of get(group).querySelectorAll("button")) {
+        b.setAttribute("aria-pressed", String(b === selected));
+      }
+    }
+
+    function quiz(messages) {
+      const buttons = Array.from(get("answers").querySelectorAll("button"));
+      buttons.forEach((b, i) => {
+        b.addEventListener("click", () => {
+          activate("answers", b);
+          get("feedback").textContent = messages[i];
+        });
+      });
+    }
+    const route = get("route").querySelectorAll("button");
+    function flip(s, idx) {
+      const bits = Array.from(s);
+      if (bits[2] === "1") bits[idx] = bits[idx] === "1" ? "0" : "1";
+      return bits.join("");
+    }
+
+    route.forEach((b, i) => b.onclick = () => {
+      activate("route", b);
+      let pair = ["000", "001"];
+      for (const index of [1, 0, 0, 1].slice(0, i)) {
+        pair = pair.map(s => flip(s, index));
+      }
+      get("pair").textContent = pair.join("　和　");
+      get("move").textContent = [
+        "只有右位不同。暫時不量，兩條路各占 50%。",
+        "第二條路 001 → 011，中位改變。001 現在空了。",
+        "第二條路 011 → 111，左位改變。011 現在空了。",
+        "第二條路 111 → 011，恢復左位。原先的空格又有資料了。",
+        "第二條路 011 → 001，恢復中位。兩條路又只差右位。"
+      ][i];
+    });
+    route[0].click();
+
+    const cells = Array.from({length: 8}, (_, i) => {
+      const span = document.createElement("span");
+      const enabled = i === 0 || i === 7;
+      span.className = enabled ? "hit" : "miss";
+      span.innerHTML = i.toString(2).padStart(3, "0") + "<br>" + (enabled ? "50%" : "0%");
+      get("grid").append(span);
+      return span;
+    });
+    const filter = get("filter").querySelectorAll("button");
+    filter.forEach((b, i) => b.onclick = () => {
+      activate("filter", b);
+      for (const c of cells) c.hidden = Boolean(i && c.className === "miss");
+      get("gridText").textContent = i ? "只留 000 和 111。兩格合計仍為 100%。" : "八格中只有兩格機率大於零。";
+    });
+    filter[0].click();
+
+    function ghz(n, degrees) {
+      const scale = Math.SQRT1_2;
+      const angle = degrees * Math.PI / 180;
+      const zero = "0".repeat(n);
+      let other = "0".repeat(n - 1) + "1";
+      for (let i = 1; i < n; i++) {
+        const pos = n - 1 - i;
+        other = other.slice(0, pos) + "1" + other.slice(pos + 1);
+      }
+      return new Map([
+        [zero, [scale, 0]],
+        [other, [scale * Math.cos(angle), scale * Math.sin(angle)]]
+      ]);
+    }
+
+    function resize() {
+      const n = Number(get("n").value);
+      const total = 2n ** BigInt(n);
+      const state = ghz(n, 0);
+      get("count").textContent = n;
+      get("power").textContent = "2 的 " + n + " 次方";
+      get("full").innerHTML = total.toLocaleString("en-US").replaceAll(",", ",<wbr>") + " 格";
+      get("space").textContent = n >= 26
+        ? (total >> 26n).toLocaleString("en-US") + " GiB"
+        : (16n * total).toLocaleString("en-US") + " 個位元組";
+      get("sparse").textContent = state.size + " 支";
+      get("path").textContent = "地址　" + Array.from(state.keys(), s =>
+        n <= 10 ? s : s.slice(0, 3) + "…" + s.slice(-3) + "（共 " + n + " 位）"
+      ).join(" 和 ");
+    }
+    get("n").oninput = resize;
+    for (const [id, n] of [["start", 3], ["thirty", 30], ["hundred", 100]]) {
+      get(id).onclick = () => {
+        get("n").value = n;
+        resize();
+      };
+    }
+    resize();
+
+    function dial([x, y], color) {
+      return '<svg class="dial" viewBox="-50 -50 100 100" aria-hidden="true">' +
+        '<circle r="45" fill="#edf5f5" stroke="#739398"/>' +
+        '<g stroke="' + color + '" stroke-width="4" stroke-linecap="round">' +
+        '<line x1="0" y1="0" x2="' + (x * 52) + '" y2="' + (-y * 52) + '"/>' +
+        '<circle cx="' + (x * 52) + '" cy="' + (-y * 52) + '" r="2.5"/></g></svg>';
+    }
+    const angles = get("angle").querySelectorAll("button");
+    angles.forEach((b, i) => b.onclick = () => {
+      activate("angle", b);
+      const theta = [0, 60, 90, 180][i];
+      const [a, c] = ghz(3, theta).values();
+      const probability = ((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2) / 2;
+      get("left").innerHTML = dial(a, "#007673");
+      get("right").innerHTML = dial(c, ["#007673", "#205faa", "#754995", "#b25012"][i]);
+      get("deg").textContent = theta + "°";
+      get("chance").textContent = Math.round(probability * 100) + "%";
+      get("bar").style.width = get("chance").textContent;
+      get("why").textContent = [
+        "等長同向，相減後長度是零。乙批只會得到 000。",
+        "兩個針尖分開了。下方選讀用正三角形算出 25%。",
+        "兩針垂直。針尖距離的平方是 0.5 ＋ 0.5 ＝ 1，除以 2 得 50%。",
+        "向右減向左，長度相加成 √2。再除以 √2 得 1。乙批只會得到 001。"
+      ][i];
+    });
+    angles[0].click();
+    quiz([
+      "完整表對了。新燈必須和右燈同值。每條路都只搬到一個新地址，沒有再分成兩路。",
+      "答對了。16 × 2 ＝ 32 GiB。新增一盞也跟著右燈，仍只有兩串。",
+      "兩支沒錯。完整表還是要為新的一位各留 0 和 1，請把 16 乘 2。"
+    ]);
+  </script>
+</body>
+</html>

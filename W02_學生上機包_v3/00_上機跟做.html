@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>W02 兩個五十｜上機跟做</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        color: #123449;
+        margin: 0;
+        font: 21px/1.65 Arial, "標楷體", serif;
+        overflow-wrap: anywhere;
+      }
+      header, main, footer {
+        max-width: 860px;
+        padding: 1rem 1.3rem;
+        margin: auto;
+      }
+      header {
+        padding-top: 2rem;
+      }
+      h1, h2, h3 {
+        line-height: 1.35;
+        margin: 0.35em 0;
+      }
+      h3 {
+        font-size: 1.23em;
+        color: #0c5558;
+      }
+      p {
+        margin: 0.45em 0;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #123449;
+        color: white;
+        padding: 0.55rem;
+        text-align: center;
+        font-size: 18px;
+      }
+      a {
+        font-weight: bold;
+        font-style: italic;
+        color: #00695f;
+        text-underline-offset: 4px;
+      }
+      nav a {
+        display: inline-block;
+        color: white;
+        margin: 0 0.37em;
+      }
+      output {
+        white-space: nowrap;
+      }
+      section {
+        padding-top: 1.4em;
+        scroll-margin-top: 6em;
+      }
+      small {
+        font: bold 17px Arial, "標楷體", serif;
+        color: #a34414;
+      }
+      article {
+        border-bottom: 1px solid #acc5c6;
+        padding: 1.1em 0;
+        break-inside: avoid;
+      }
+      .pass, .goal {
+        background: #ecf7f4;
+        padding: 0.35em 0.6em;
+        color: #075a55;
+      }
+      .help {
+        color: #903407;
+      }
+      input[type=checkbox] {
+        width: 20px;
+        height: 20px;
+        accent-color: #00695f;
+      }
+      label, summary {
+        cursor: pointer;
+      }
+      article:has(input:checked) h3 {
+        color: #526872;
+      }
+      pre {
+        overflow-x: auto;
+        font: 18px/1.55 Consolas, "標楷體", monospace;
+      }
+      @media print {
+        nav, article a {
+          display: none;
+        }
+        body {
+          font-size: 13pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <small>W02　／　第 2 章</small>
+      <h1>兩個五十　上機跟做</h1>
+      <p>請先做「起步」。每完成一項，核對實際結果再勾選。勾選只是個人提醒，程式成績請回工作臺查。</p>
+      <p class="help">只在同一個工作臺編輯。有「待匯出」就先下載程式和紀錄，放回後再重整。切換段落時優先用原分頁按 Ctrl + F 搜尋題號。</p>
+    </header>
+    <nav>
+      <a href="#s0">起步</a>
+      <a href="#s7">L07</a>
+      <a href="#s8">L08</a>
+      <a href="#s9">L09</a>
+      <a href="#s10">L10</a>
+      <a href="#s11">L11</a>
+      <a href="#s12">L12</a>
+      <a href="#s13">交件</a>
+      <a href="#list">清單</a>
+      <output id="total"></output>
+    </nav>
+    <main>
+      <section id="s0">
+        <small>起步　／　投影片 8–9</small>
+        <h2>開課前　先認出自己的網站</h2>
+        <p class="goal">這一份網站要用到下課。指南可以一直開著，工作臺只留一個可編輯分頁。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step1"> 01　解到桌面</label>
+          </h3>
+          <p>在檔案總管對學生 ZIP 按右鍵，選「全部解壓縮」，指定桌面新建的 W02實作。選取「檢視」裡的「顯示」，勾選「副檔名」。</p>
+          <p class="pass"><b><i>核對</i></b> 00_上機跟做.html 和 qwall-w02 並排。</p>
+          <p class="help"><b><i>卡住時</i></b> 如果仍在 ZIP 裡，請離開壓縮檔，從桌面的資料夾重開。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step2"> 02　署名</label>
+          </h3>
+          <p>進入 qwall-w02。右鍵按 model.js，用記事本開啟。第一行只改雙引號內的「我的光牆」，換成自己的座號和名字。按 Ctrl + S。</p>
+          <p class="pass"><b><i>核對</i></b> 在原處仍叫 model.js。</p>
+          <p class="help"><b><i>卡住時</i></b> 若看到 model.js.txt，檢查副檔名。不要把兩個引號刪掉。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step3"> 03　開工作臺</label>
+          </h3>
+          <p>按下方「開工作臺」。編輯任務在 workshop.html，讀課文在 index.html。</p>
+          <a href="qwall-w02/workshop.html#progressMap" target="lesson_workshop">開工作臺 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 新署名、本人函式 0/6。按頁首「本人函式」，看到本人延伸實作 0/6。</p>
+          <p class="help"><b><i>卡住時</i></b> 若已開過工作臺，先確認沒有待匯出項目，再按 Ctrl + F5。若出現講師函式，請改開學生包。</p>
+        </article>
+      </section>
+      <section id="s7">
+        <small>L07　／　投影片 10–37</small>
+        <h2>認識電路，試跑第一支函式</h2>
+        <p class="goal">完成 L07 和 E07。亮格比例告訴你有多少格亮，逐格比對才能找出哪幾格不同。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step4"> 04　準備兩種狀態</label>
+          </h3>
+          <p>在工作臺按頁首「Qubit Lab」，先按「準備零態」，再按「準備一態」，各等兩套引擎都有結果。</p>
+          <a href="qwall-w02/workshop.html#dualLab" target="lesson_workshop">找內嵌實驗室 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 零態直接讀為 0，一態為 1。</p>
+          <p class="help"><b><i>卡住時</i></b> 若開的是 lab/index.html，請改用下拉選單選 W02 範例，再按「執行程式」。留白先查 lab 有沒有一起解壓。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step5"> 05　找出兩個五十</label>
+          </h3>
+          <p>課文圖 1 按「看總數」，再按「標示 A、C 不同的位置」。工作臺按「逐格重播」，跑到 100/100。</p>
+          <a href="qwall-w02/index.html#wall" target="lesson_index">開首頁圖 1 ↗</a>
+          <p class="pass"><b><i>核對</i></b> A、B、C 依序為 50、0、50。A 與 C 有 50 個不同位置。</p>
+          <p class="help"><b><i>卡住時</i></b> 每回只比同一格。一對框只算一處差異。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step6"> 06　先問再貼</label>
+          </h3>
+          <p>到 L07 寫預測。按「複製 AI 提問」，貼到外部 AI，送出。保留回覆，只把 function L07 到配對右大括號貼回第 2 區。</p>
+          <a href="qwall-w02/workshop.html#aiL07" target="lesson_workshop">找 L07 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 試跑 L07 後逐列看應得、實得。</p>
+          <p class="help"><b><i>卡住時</i></b> 無網路就照教材示範觀察，記外部 AI 待驗。沒有收到回答不能填 AI 回答。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step7"> 07　故意錯一次</label>
+          </h3>
+          <p>另存原答。按「放入錯例」再按「試跑 L07」。複製除錯追問，請 AI 只改這支函式。修正後再按「試跑 L07」。</p>
+          <p class="pass"><b><i>核對</i></b> 4/5 的錯在零回合，應回 null。修好後 5/5。</p>
+          <p class="help"><b><i>卡住時</i></b> 若顯示請先寫預測，回本題上方預測欄補上數字和理由。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step8"> 08　換一筆</label>
+          </h3>
+          <p>展開「用自訂資料試草稿（採用前）」。自訂輸入整格填 [1, 4]，我預測會得到填 0.25。按「試跑這筆草稿」。</p>
+          <p class="pass"><b><i>核對</i></b> 第一個數是亮格數，第二個數是回合數。實得 0.25。</p>
+          <p class="help"><b><i>卡住時</i></b> 若按成「執行自己的函式」，看到的是硬碟舊檔。回貼上區下方找展開三角形。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step9"> 09　確認採用</label>
+          </h3>
+          <p>第 3 區選實際來源並寫理由。按「採用並記錄 L07」。在同一分頁繼續完成 E07。</p>
+          <p class="pass"><b><i>核對</i></b> 有待匯出的題號。</p>
+          <p class="help"><b><i>卡住時</i></b> 還不能關頁。若程式有改過，先重新跑固定題，再自訂測試。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step10"> 10　E07 比位置</label>
+          </h3>
+          <p>工作臺搜尋 diffCount。依相同步驟做 E07。兩串燈號用雙引號，填 [&quot;1100&quot;, &quot;1010&quot;]，再換長度不同的一組。</p>
+          <a href="qwall-w02/workshop.html#aiE07" target="lesson_workshop">找 E07 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定題 6/6。自訂回 2，長度不同回 null。</p>
+          <p class="help"><b><i>卡住時</i></b> 若答案為 0，請 AI 逐一比較第 2、3 格。確認兩支採用後才匯出。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step11"> 11　第一次裝回</label>
+          </h3>
+          <p>按「下載 model.js」。在頁首交接按「下載個人 record.md」。按 Ctrl + J 找最新下載。把舊 model.js 另存站外，再把新檔放回原站的 workshop.html 旁。</p>
+          <p class="pass"><b><i>核對</i></b> 檔名恢復為 model.js。按 Ctrl + F5，兩組進度都變 1/6。</p>
+          <p class="help"><b><i>卡住時</i></b> 檔名多了 (1) 或 .txt 就不會載入。另有自寫程式時從備份手動只換本次函式。</p>
+        </article>
+      </section>
+      <section id="s8">
+        <small>L08　／　投影片 38–47</small>
+        <h2>跟著亂數重播，修檔案大小</h2>
+        <p class="goal">學生沿用原站即可。Apache 架站只在已配置環境示範，未部署就記 HTTP 待驗。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step12"> 12　L08 查門檻</label>
+          </h3>
+          <p>只讓 AI 寫 L08(u)，小於 0.5 才亮。分開試 [0.49]、[0.5]、[1] 和 [&quot;0.1&quot;]。</p>
+          <a href="qwall-w02/workshop.html#aiL08" target="lesson_workshop">找 L08 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 8/8。自訂依序是 1、0、null、null。</p>
+          <p class="help"><b><i>卡住時</i></b> 0.5 合法但不亮。1 或字串不在規格內。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step13"> 13　追第三格</label>
+          </h3>
+          <p>課文圖 3 切各 100 回與各 1,000 回，C 前百格應亮 50 和 54。工作臺圖 2.2b 選 100 回、第 3 格、Z 直接讀，按 Enter。按「從頭」，把步驟調到 2、3、5。</p>
+          <a href="qwall-w02/workshop.html#exp8" target="lesson_workshop">開圖 2.2b ↗</a>
+          <p class="pass"><b><i>核對</i></b> 中途第 205 個數讀 1，第二道 H 不取數，末次第 206 個數讀 0。</p>
+          <p class="help"><b><i>卡住時</i></b> 如果自動播完，拖回步驟 2。先查每面回合數與讀法。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step14"> 14　E08 找序號</label>
+          </h3>
+          <p>請先自行寫需求、輸入、預期和一個錯例，卡住再展開範例。完成 slotsFor，試 [7, 3] 和 [7, 8]，採用、下載、裝回。</p>
+          <a href="qwall-w02/workshop.html#aiE08" target="lesson_workshop">找 E08 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 8/8。實得 [19, 20] 和 null。兩組 2/6。</p>
+          <p class="help"><b><i>卡住時</i></b> 每面七格，前兩面就先占十四個位置。超過第七格要退回。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step15"> 15　第一次開 patch.js</label>
+          </h3>
+          <p>開 records.html，按「測試三支資料函式」，抄分數。備份 patch.js 到站外。請 AI 只改 acceptSize(bytes)，只收 1 到 1048576 的整數。替換到 parseRow 前，存檔再重整報表篇重測。</p>
+          <a href="qwall-w02/records.html#testHere" target="lesson_records">開三支資料測試 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 大小、分欄、計數從 3/6、0/9、3/9 變成 6/6、0/9、3/9。</p>
+          <p class="help"><b><i>卡住時</i></b> 六筆是 0、1、1048576、1048577、1.1、文字「1」。只有第二、第三筆收。</p>
+        </article>
+      </section>
+      <section id="s9">
+        <small>L09　／　投影片 48–57</small>
+        <h2>找回六欄，分辨兩種方向</h2>
+        <p class="goal">名稱裡的逗號屬於文字。保留正確欄數，還要分清楚整批計數和單回的中途讀值。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step16"> 16　先走一遍</label>
+          </h3>
+          <p>首頁圖中的 S03 按「遇到逗號就切」，比較保留引號的讀法。報表篇按「從頭看」，逐次按「下一步」。</p>
+          <a href="qwall-w02/records.html#walk25" target="lesson_records">開分欄示範 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 錯誤版七欄，第五欄 100。正確版六欄，最後兩欄 50 和 45。</p>
+          <p class="help"><b><i>卡住時</i></b> 雙引號內連寫兩個引號只抄一個。缺右引號就退回。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step17"> 17　修第二支</label>
+          </h3>
+          <p>選取報表篇完整分欄提問交給 AI。只換 patch.js 裡 parseRow 到 readCount 之前。存檔重整，回「測試三支資料函式」再按一次。</p>
+          <a href="qwall-w02/records.html#rowPrompt" target="lesson_records">開分欄需求 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 大小 6/6、分欄 9/9、計數 3/9。</p>
+          <p class="help"><b><i>卡住時</i></b> 用 S03,&quot;續算,第 1 版&quot;,42,100,50,45 核對。若第一列倒退，先回備份找 acceptSize。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step18"> 18　L09 看方向</label>
+          </h3>
+          <p>輸入中途讀值 0、1 和文字「1」。把需求交給 AI，將 L09 函式貼到第 2 區，試跑再採用。</p>
+          <a href="qwall-w02/workshop.html#aiL09" target="lesson_workshop">找 L09 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 7/7。依序交回 1、−1、null。</p>
+          <p class="help"><b><i>卡住時</i></b> 正負號表示右針方向，兩張卡直接量都各半。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step19"> 19　調到半程</label>
+          </h3>
+          <p>工作臺圖 2.3b 選中途 0，拉到 50%。看座標第 1 和第 3 個數。再把中途改成 1，保留 50%。</p>
+          <a href="qwall-w02/workshop.html#exp9" target="lesson_workshop">開半程實驗 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 第一種 x、z 都是 0.5，亮率 25%。第二種都為 −0.5，亮率 75%。</p>
+          <p class="help"><b><i>卡住時</i></b> 這裡調旋轉進度。球圖篇 C4 的水平視角滑桿只移攝影機。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step20"> 20　E09 讀端點</label>
+          </h3>
+          <p>自寫需求測 xRead。預測欄先填原因，函式貼第 2 區。試跑後，分開試 [1]、[-1]、[0] 和 [&quot;1&quot;]。採用兩題、下載、裝回。</p>
+          <a href="qwall-w02/workshop.html#aiE09" target="lesson_workshop">找 E09 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 6/6。依序得 0、1、null、null。兩組 3/6。</p>
+          <p class="help"><b><i>卡住時</i></b> 只檢查正一和負一這兩個數字。</p>
+        </article>
+      </section>
+      <section id="s10">
+        <small>L10　／　投影片 58–68</small>
+        <h2>先分支計算，再重播報表</h2>
+        <p class="goal">一次只抽一張卡。每一種準備先求機率，再依抽中的比例加權。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step21"> 21　改卡片數量</label>
+          </h3>
+          <p>首頁圖 4 把甲從 3 張改成 1 張。四張裡的乙從 1 張變成 3 張。</p>
+          <a href="qwall-w02/index.html#mix" target="lesson_index">開圖 4 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 直接量維持 50%，加 H 從 25% 變成 75%。</p>
+          <p class="help"><b><i>卡住時</i></b> 本圖調甲的張數。L10 的第一個參數要填乙的比例。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step22"> 22　L10 用比例</label>
+          </h3>
+          <p>依序放乙的比例、甲的亮率、乙的亮率。請 AI 只寫 L10。試 [0.75, 0, 1]，再改第一個數為 0、1、1.2。</p>
+          <a href="qwall-w02/workshop.html#aiL10" target="lesson_workshop">找 L10 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 10/10。依序得 0.75、0、1、null。</p>
+          <p class="help"><b><i>卡住時</i></b> 只用兩張卡直接量的相同亮率，測不出權重放反。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step23"> 23　E10 連續全暗</label>
+          </h3>
+          <p>請 AI 寫 noLight。試 [0.5, 5]、[0.5, 10]，再把回合數改成 0 和 10001。存回兩支。</p>
+          <a href="qwall-w02/workshop.html#aiE10" target="lesson_workshop">找 E10 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 8/8。依序得 1/32、1/1024、null、null。兩組 4/6。</p>
+          <p class="help"><b><i>卡住時</i></b> 少見仍然可能。看到十回全暗，不能說理論上一定暗。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step24"> 24　修第三支</label>
+          </h3>
+          <p>報表篇搜尋 readCount，將計數需求交給 AI。用記事本只換 patch.js 內 readCount 到 saveState 前。存檔重整，再按三支資料測試。</p>
+          <a href="qwall-w02/records.html#countPrompt" target="lesson_records">找計數需求 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 6/6、9/9、9/9。文字「100」收，數字 0 和空白退。</p>
+          <p class="help"><b><i>卡住時</i></b> 三支資料測試下方可改整列的第五欄，按「用本人函式分欄並檢查兩個次數」。只收去空白後由 0 到 9 組成的文字。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step25"> 25　放入一筆錯例</label>
+          </h3>
+          <p>工作臺按「另一批 43」，再按「45 改 44」。錯例使用 42。按「還原有效批次」，最後按「原批 42」。</p>
+          <a href="qwall-w02/workshop.html#csvLab" target="lesson_workshop">開工作臺報表 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 先 6/6，錯例 5/6，還原回 43，最後回 42。</p>
+          <p class="help"><b><i>卡住時</i></b> S03 的加 H 計數少 1。若還原沒有回 43，請按指定次序重跑。</p>
+        </article>
+      </section>
+      <section id="s11">
+        <small>L11　／　投影片 69–84</small>
+        <h2>保留振幅，修好存檔並讀回</h2>
+        <p class="goal">同向與反向兩張卡直接量都亮 64%。再加 H，兩張各為 2% 和 98%。只存平方值會讓這個差別消失。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step26"> 26　L11 保留原數</label>
+          </h3>
+          <p>請 AI 寫 L11。先試 [1, 0]，兩格都約 0.70711。換 [0.8, -0.6]，先核對兩個振幅，再平方右格。</p>
+          <a href="qwall-w02/workshop.html#aiL11" target="lesson_workshop">找 L11 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 5/5。換題約 [0.14142, 0.98995]，右格平方約 98%。</p>
+          <p class="help"><b><i>卡住時</i></b> 右格計算時還要用原來的左格。兩格一起回傳。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step27"> 27　比較球圖</label>
+          </h3>
+          <p>在球圖篇 C4 按「亮 64%」，依序按 0°、90°、180°。拖曳球面或調水平視角。</p>
+          <a href="qwall-w02/spheres.html#c4" target="lesson_spheres">開 C4 球圖 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 直接量都 64%。加 H 後依序為 2%、50%、98%。最後座標約為（−0.96，0，−0.28）。</p>
+          <p class="help"><b><i>卡住時</i></b> 拖曳不改變輸入。若人在 C5，回 C4 按角度按鈕，最後按「視角回正」。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step28"> 28　E11 換單位</label>
+          </h3>
+          <p>請 AI 寫 probX。角度是度數，計算前用 const rad = degrees * Math.PI / 180; 換成弧度。分開試 [0.64, 0]、[0.64, 90]、[0.64, 180]。</p>
+          <a href="qwall-w02/workshop.html#aiE11" target="lesson_workshop">找 E11 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 8/8。分別約 0.02、0.5、0.98。兩題存回後兩組 5/6。</p>
+          <p class="help"><b><i>卡住時</i></b> 零度不會暴露漏換單位的問題。用 90 度驗算。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step29"> 29　故意讓舊檔失敗</label>
+          </h3>
+          <p>存檔篇第一區選反向卡，cursor 填 42，按「比較原狀態與本人存檔」。</p>
+          <a href="qwall-w02/repair.html#checkpoint" target="lesson_repair">開存檔第一區 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 舊程式顯示振幅不符。此時即使按下載，也不會產生檔案。</p>
+          <p class="help"><b><i>卡住時</i></b> 看到 [0.36, 0.64] 代表仍在存平方。保留失敗紀錄，不要反覆按下載。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step30"> 30　修最後一支</label>
+          </h3>
+          <p>先備份。在 patch.js 只換 saveState。要求 AI 保留兩個原振幅、步驟 2 和收到的 cursor。存檔重整，重選反向與 42，按比較。再改 1000，比較後換回 42。</p>
+          <p class="pass"><b><i>核對</i></b> 42 取到 0.252345，1000 取到 0.623620。兩次都讀 1。</p>
+          <p class="help"><b><i>卡住時</i></b> 取到相同亂數代表 cursor 可能被寫死。檢查前三支函式是否還在。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step31"> 31　把進度真的存下來</label>
+          </h3>
+          <p>回到反向卡 42。確認 [0.6, -0.8]、步驟 2、42 和 98%，按「下載合格的 checkpoint.json」。按 Ctrl + J 確認這次的檔案。</p>
+          <p class="pass"><b><i>核對</i></b> 保留正確的 checkpoint.json，先放在站外暫存。</p>
+          <p class="help"><b><i>卡住時</i></b> 下載只有比較通過才會發生。若有檔名尾碼，核對時間與內容再還原名稱。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step32"> 32　重開再讀</label>
+          </h3>
+          <p>關閉存檔篇，從自己的資料夾重開 repair.html。在第二區選剛下載的進度檔。</p>
+          <a href="qwall-w02/repair.html#reopen24" target="lesson_repair">找第二區 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 自動出現「已從檔案重開」、步驟 2、42、98%、0.252345 和讀到 1。</p>
+          <p class="help"><b><i>卡住時</i></b> 第二區會自動續算。保留這個分頁供交接。若重新整理，下載交接前須重新選檔。</p>
+        </article>
+      </section>
+      <section id="s12">
+        <small>L12　／　投影片 85–94</small>
+        <h2>篩選樣本，重跑交件實驗</h2>
+        <p class="goal">相同且合法的基底才列入分母。計數完成後，原站負責做實驗和匯出，另一份副本負責換題截圖。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step33"> 33　L12 篩基底</label>
+          </h3>
+          <p>請 AI 寫 L12。分別試 [&quot;X&quot;, &quot;X&quot;]、[&quot;X&quot;, &quot;Z&quot;] 和 [&quot;Q&quot;, &quot;Q&quot;]。</p>
+          <a href="qwall-w02/workshop.html#aiL12" target="lesson_workshop">找 L12 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 7/7。依序為 true、false、false。</p>
+          <p class="help"><b><i>卡住時</i></b> 名稱相同還要同時檢查是否合法。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step34"> 34　核對八筆</label>
+          </h3>
+          <p>在工作臺按「還原八筆」。表格顯示發送基底、發送值、接收基底、接收值。程式把基底放前面，兩個值放後面。</p>
+          <a href="qwall-w02/workshop.html#packet" target="lesson_workshop">開八筆表 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 第 4 筆程式資料為 [&quot;X&quot;, &quot;X&quot;, 1, 0]。第 1、4、5、8 筆留下。</p>
+          <p class="help"><b><i>卡住時</i></b> 勿拿正文四筆練習的列號來套這一張。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step35"> 35　E12 分母</label>
+          </h3>
+          <p>請 AI 寫 checkBits。先試跑和採用，兩題裝回後按「執行自己的函式」。先跑八筆原表，改第 4 筆接收值為 1，再改成全部不同基底，每次重按執行。自訂輸入可用 [[[&quot;X&quot;,&quot;X&quot;,1,0],[&quot;Z&quot;,&quot;X&quot;,0,0]]]。</p>
+          <a href="qwall-w02/workshop.html#aiE12" target="lesson_workshop">找 E12 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 固定 5/5。原表 [4, 1, 0.25]，改一筆 [4, 0, 0]，全不同 [0, 0, null]，自訂 [1, 1, 1]。</p>
+          <p class="help"><b><i>卡住時</i></b> 最外一層包參數，裡面才是整張表。還原八筆，兩題裝回，確認兩組 6/6。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step36"> 36　再抽兩次</label>
+          </h3>
+          <p>找到「下一批種子」，填 42，按「抽八次」兩次。每按一次就抄一次保留數。</p>
+          <a href="qwall-w02/workshop.html#random8" target="lesson_workshop">開抽樣 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 42 保留 5 筆，43 保留 6 筆。</p>
+          <p class="help"><b><i>卡住時</i></b> 按完第一次顯示 43 是下一批種子，先記下按之前的值。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step37"> 37　原站一　重播</label>
+          </h3>
+          <p>選原批 42，跑分欄及重播 16 項檢查。再按另一批 43、45 改 44、還原有效批次、原批 42。</p>
+          <a href="qwall-w02/workshop.html#csvLab" target="lesson_workshop">開報表重播 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 16/16。回到 42 直接讀 50、0、50，加 H 為 0、45、45。</p>
+          <p class="help"><b><i>卡住時</i></b> 讀檔重播的 6/6 和本人兩組成績分開查。若分數不符，先回本節查已經裝回的 model.js。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step38"> 38　原站二、三　驗算與續算</label>
+          </h3>
+          <p>選種子 42，勾每次量測預留亂數，按「交叉驗算」，完成後按「從存檔續算」。</p>
+          <a href="qwall-w02/workshop.html#engineRun" target="lesson_workshop">找交叉驗算 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 兩套引擎各 600/600。原批 C 只存讀值亮 50 格，保存兩個振幅亮 0 格。</p>
+          <p class="help"><b><i>卡住時</i></b> 若重整後摘要消失，原站再跑一次。匯入文字無法重跑實驗。</p>
+        </article>
+      </section>
+      <section id="s13">
+        <small>交件　／　投影片 95–102</small>
+        <h2>交件　副本截圖，原站匯出</h2>
+        <p class="goal">以下用座號 07 示範。只壓縮 W02_07，不要壓進指南、舊下載或講師材料。</p>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step39"> 39　複製整站</label>
+          </h3>
+          <p>保留原站分頁。按 Win + E，在桌面另建交件資料夾。複製桌面 W02實作 裡的 qwall-w02，在交件資料夾貼上，按 F2 改名 W02_07。</p>
+          <p class="pass"><b><i>核對</i></b> 新資料夾一開就有 index.html、workshop.html、model.js、patch.js 和 lab。</p>
+          <p class="help"><b><i>卡住時</i></b> 不要從老師的投影站複製，勿將副本貼回原站裡。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step40"> 40　副本用 43</label>
+          </h3>
+          <p>從 W02_07 開 workshop.html，看網址、署名與兩組進度。按「另一批 43」。按 Win + Shift + S，框選畫面，點通知後 Ctrl + S，存 PNG 到 W02_07。</p>
+          <p class="pass"><b><i>核對</i></b> evidence.png 要看見署名、兩組 6/6、53、0、52 以及 0、44、48。</p>
+          <p class="help"><b><i>卡住時</i></b> 畫面放不下可按 Ctrl 加減號縮小，或把原始截圖分上下放進小畫家。若只進剪貼簿就到小畫家貼上另存。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step41"> 41　原站用 42</label>
+          </h3>
+          <p>回到 qwall-w02 的工作臺，選「原批 42」，重查三項實驗。六節本人紀錄加交接區兩欄都填妥。按「下載原批 runs.csv」和「下載個人 record.md」。</p>
+          <p class="pass"><b><i>核對</i></b> 把兩個最新檔放在 W02_07 的首頁旁。CSV 含表頭共四列。</p>
+          <p class="help"><b><i>卡住時</i></b> 若署名不對，先看網址。下載檔多了 (1)，確認內容後再改回原名。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step42"> 42　原站交接</label>
+          </h3>
+          <p>同一個 repair.html 分頁第二區重讀反向 42。向下到「本頁交接」，填條件及兩個假說、AI 請求及訂正、換題驗算、操作入口與限制、接手經過及待驗。下載 handoff.md。</p>
+          <a href="qwall-w02/repair.html#evidence" target="lesson_repair">找交接五欄 ↗</a>
+          <p class="pass"><b><i>核對</i></b> 將合格的 checkpoint.json 及 handoff.md 一起放進副本。</p>
+          <p class="help"><b><i>卡住時</i></b> 沒人接手，第五欄寫待驗。若整份仍是待驗草稿，重新讀檔再匯出。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step43"> 43　打包</label>
+          </h3>
+          <p>右鍵按 W02_07，選壓縮成 ZIP，或傳送到壓縮的資料夾。另建桌面「驗收」空資料夾。對 W02_07.zip 按全部解壓縮，指定這個空目錄。</p>
+          <p class="pass"><b><i>核對</i></b> 新解壓的網站有 39 個原檔和 5 個附件。</p>
+          <p class="help"><b><i>卡住時</i></b> 若有內外兩層同名資料夾，進到直接有首頁的那一層。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step44"> 44　從成品驗收</label>
+          </h3>
+          <p>先讀交接說明。從新解出的 index.html 找「檢查交件副本」，選含首頁的資料夾。再開這份工作臺選 runs.csv，在交接區「從上次紀錄補空欄」連續選 record.md 兩次。</p>
+          <p class="pass"><b><i>核對</i></b> 檔案齊全。重播 6/6。八欄原文齊全且新站全空才會先補 8 再補 0。</p>
+          <p class="help"><b><i>卡住時</i></b> 缺檔就回交件副本補齊，再壓縮到新檔並重驗。切勿只修驗收資料夾。</p>
+        </article>
+        <article>
+          <h3>
+            <label><input type="checkbox" id="step45"> 45　最後一次續算</label>
+          </h3>
+          <p>從新解出的 repair.html 第二區選同層 checkpoint.json。核對負號、步驟與亂數狀態。</p>
+          <p class="pass"><b><i>核對</i></b> [0.6, -0.8]，步驟 2，狀態 42，亮率 98%，讀值 1。交最後驗過的 ZIP。</p>
+          <p class="help"><b><i>卡住時</i></b> 若接手結果未驗，保留待驗。尚未通過的項目請記在交接說明裡。</p>
+        </article>
+      </section>
+      <section id="list">
+        <small>交件清單　／　39 + 5</small>
+        <h2>解壓後，選能直接看見首頁的那一層</h2>
+        <p>以下按座號 07 示範。這裡只比對路徑和檔案大小，不讀取內容、不上傳。實際交件仍要用解出的首頁檢查，再讀回三份資料。</p>
+        <label>選 W02_07 資料夾
+          <input type="file" id="folder" webkitdirectory multiple>
+        </label>
+        <p id="check" role="status"></p>
+        <details>
+          <summary>展開全部 44 個檔案</summary>
+          <pre id="tree">W02_07/
+    08-measure.html
+    08a-tiles.html
+    08b-root.html
+    08c-arrows.html
+    09-mixture.html
+    C-phase.html
+    D-pairs.html
+    F-sparse.html
+    G-rules.html
+    H-chain.html
+    app.js
+    index.html
+    model.js
+    patch.js
+    reader.css
+    reader.js
+    records.html
+    repair.html
+    repair.js
+    spheres.html
+    style.css
+    workshop.html
+    evidence.png
+    runs.csv
+    record.md
+    checkpoint.json
+    handoff.md
+    lab/
+        LICENSE
+        LICENSE-Stim.txt
+        LICENSE.txt
+        dual.js
+        index.html
+        quantum-circuit.min.js
+        stim.js
+        examples/
+            ghz.js
+            wA.js
+            wAH.js
+            wB.js
+            wBH.js
+            wC.js
+            wCH.js
+            wCX.js
+            wOne.js
+            wZero.js</pre>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <p>教學設計依據為 W02 第 2 章 §2.1 至 §2.6、學生網站 v8.38.3 的工作臺、報表篇、球圖篇、存檔篇與實際測試。</p>
+    </footer>
+    <script>
+      const boxes = [...document.querySelectorAll('input[type="checkbox"]')];
+      const total = document.getElementById('total');
+      function report() {
+        total.textContent = boxes.filter(box => box.checked).length + ' / ' + boxes.length;
+      }
+      for (const box of boxes) {
+        const key = 'w02.v3.' + location.pathname + '.' + box.id;
+        try {
+          box.checked = localStorage.getItem(key) === '1';
+        } catch {}
+        box.addEventListener('change', () => {
+          try {
+            localStorage.setItem(key, box.checked ? '1' : '0');
+          } catch {}
+          report();
+        });
+      }
+      report();
+      const names = [
+        "08-measure.html",
+        "08a-tiles.html",
+        "08b-root.html",
+        "08c-arrows.html",
+        "09-mixture.html",
+        "C-phase.html",
+        "D-pairs.html",
+        "F-sparse.html",
+        "G-rules.html",
+        "H-chain.html",
+        "app.js",
+        "index.html",
+        "lab/LICENSE",
+        "lab/LICENSE-Stim.txt",
+        "lab/LICENSE.txt",
+        "lab/dual.js",
+        "lab/examples/ghz.js",
+        "lab/examples/wA.js",
+        "lab/examples/wAH.js",
+        "lab/examples/wB.js",
+        "lab/examples/wBH.js",
+        "lab/examples/wC.js",
+        "lab/examples/wCH.js",
+        "lab/examples/wCX.js",
+        "lab/examples/wOne.js",
+        "lab/examples/wZero.js",
+        "lab/index.html",
+        "lab/quantum-circuit.min.js",
+        "lab/stim.js",
+        "model.js",
+        "patch.js",
+        "reader.css",
+        "reader.js",
+        "records.html",
+        "repair.html",
+        "repair.js",
+        "spheres.html",
+        "style.css",
+        "workshop.html",
+        "evidence.png",
+        "runs.csv",
+        "record.md",
+        "checkpoint.json",
+        "handoff.md"
+      ];
+      document.getElementById('folder').addEventListener('change', event => {
+        const selected = new Map();
+        for (const file of event.target.files) {
+          const path = file.webkitRelativePath.split('/').slice(1).join('/');
+          selected.set(path, file.size);
+        }
+        const missing = names.filter(path => !selected.get(path));
+        const extra = [...selected.keys()].filter(path => !names.includes(path));
+        let status = '已選 ' + selected.size + ' 個檔案。';
+        if (!selected.has('index.html')) status += '改選直接有 index.html 的那一層。';
+        else if (missing.length) status += '缺少或空白的檔案有 ' + missing.join('、');
+        else status += '應有的 44 個檔案都有內容。請再從解出的首頁讀檔驗證。';
+        if (extra.length) status += '另有 ' + extra.length + ' 個額外檔案，請檢查是否混入舊檔。';
+        document.getElementById('check').textContent = status;
+        event.target.value = '';
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>讀回實驗報表，找出被誤讀的欄位｜W02 v8.38.3</title>
+<link href="reader.css" rel="stylesheet"/>
+<style>
+main .path24 {display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin:1.4rem 0}
+main .path24 a {font-weight:700;text-underline-offset:.2em}
+main .try24 {margin:1.6em 0;padding:1em 1.2em;border:1px solid #a7c4bf;border-radius:.45rem;background:#fff}
+main .try24 h3 {margin:.1em 0 .6em;font-size:1.09em}
+main .try24 button {margin:.15em .12em;cursor:pointer}
+main .try24 button[aria-pressed="true"] {background:#005f58;color:#fff}
+main .try24 output {display:block;font-weight:700;color:#75410d;padding:.5em 0 .1em;line-height:1.72}
+main .track24 {display:block;height:.75rem;background:#e0ebe9;overflow:hidden;border-radius:2px;margin:.15em 0 .9em}
+main .track24 i {display:block;height:100%;background:#cf580f}
+main .track24.teal i {background:#007467}
+main .ink24 {color:#00594e;font-weight:bold;font-variant-numeric:tabular-nums}
+main .steps24 {margin:1.4em 0;background:#ebf3ee;padding:1em;border-left:4px solid #127469}
+main .steps24 p {margin:.35em 0}
+main .card24 {display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+main .card24 > div {background:#edf5f5;padding:.75rem;border-top:3px solid #006558;overflow-wrap:anywhere;min-width:0}
+main .card24 > div+div {background:#fff3eb;border-color:#af470e}
+main .card24 small {display:block;line-height:1.6}
+main .card24 b {font-size:1.14em}
+main .try24 code {white-space:normal;overflow-wrap:anywhere}
+main table {max-width:100%}
+main .shift24 {margin:.6em auto;max-width:530px;display:block;width:100%;height:auto}
+main .try24 svg text {font-family:"Microsoft JhengHei",sans-serif}
+main .return24 {font-size:.94em;margin:2rem 0}
+main em strong {font-style:italic;font-weight:750}
+main :is(h2,h3)[id] {scroll-margin-top:1rem}
+@media (max-width:550px){
+  main .try24 {padding:.75rem}
+  main .card24 {gap:.35rem}
+  main .card24 > div {padding:.55rem}
+  main table {width:100%;table-layout:fixed;font-size:.92rem}
+  main td,main th {padding:.32em;overflow-wrap:anywhere;white-space:normal}
+  main .try24 button {font-size:.91rem}
+}
+
+</style><style>
+#plan25 mark {
+  background: #f0e9ff;
+  color: #3e205d;
+  border-bottom: 3px solid #6d3a8b;
+  padding: 0 .18em;
+}
+main .lab25 {
+  margin: 1.25em 0 1.8em;
+  padding: 1.1em;
+  border: 1px solid #a3bdbc;
+  border-radius: 9px;
+  background: #fff;
+}
+main .lab25 figcaption {
+  font-weight: 750;
+  color: #064d51;
+}
+main .keys25 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .42em;
+  margin: .8em 0;
+}
+main .keys25 button[aria-pressed="true"] {
+  color: white;
+  background: #005f58;
+}
+main .lab25 output {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: .6em;
+  padding: .6em .8em;
+  color: #14423c;
+  background: #eef6f3;
+  border-left: 3px solid #057566;
+}
+main .balanceGrid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 66px;
+  align-items: center;
+  column-gap: 2rem;
+  margin: 1.65em .5em;
+}
+#bars25 {
+  position: relative;
+  min-width: 0;
+}
+#tick25 {
+  border-left: 2px dashed #485667;
+  height: 100%;
+  position: absolute;
+  top: 0;
+}
+#bars25 span {
+  position: relative;
+  background: white;
+  padding-right: .35em;
+}
+main .rail25 {
+  height: 19px;
+  margin: 4px 0 12px;
+  background: #eef2f2;
+}
+#dark25 { height: 100%; background: #00766b; }
+#lit25 { height: 100%; background: #cc580c; }
+main .axis25 {
+  height: 135px;
+  position: relative;
+  border-left: 2px solid #335362;
+}
+main .axis25 span {
+  position: absolute;
+  transform: translateY(-50%);
+  left: 12px;
+  padding-left: 3px;
+}
+main .axis25 span:nth-child(1) { top: 0; }
+main .axis25 span:nth-child(2) { top: 50%; }
+main .axis25 span:nth-child(3) { top: 100%; }
+#pin25 {
+  position: absolute;
+  display: block;
+  left: -1px;
+  transform: translate(-50%,-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #94360b;
+  background: #ee7d32;
+}
+main .hint25 {
+  border-left: 4px solid #087568;
+  margin: 1em 0;
+  padding: .5em 1em;
+  background: #f3f8f7;
+}
+main .lab25 code, main .hint25 code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+main .sample25 {
+  font: 1em/1.7 Consolas, monospace;
+  display: block;
+  width: 100%;
+  padding: .45em;
+  box-sizing: border-box;
+  border: 1px solid #456965;
+  border-radius: 4px;
+}
+main .tokens25 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4em;
+  padding-block: .5em;
+  min-height: 2.5em;
+}
+main .tokens25 span {
+  background: #ecf6f4;
+  border-bottom: 3px solid #037565;
+  padding: .2em .45em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+main .tokens25 span.bad25 {
+  background: #fff0dc;
+  border-bottom-color: #a44808;
+}
+main .tokens25 span b {
+  font-size: .88em;
+  padding-right: .38em;
+}
+main.sampleWrap25 code { overflow-wrap: anywhere; white-space: pre-wrap; }
+#chars25 {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0,1fr));
+  gap: 2px;
+  margin: .8em 0;
+}
+#chars25 span {
+  text-align: center;
+  white-space: pre;
+  background: #edf5f3;
+  padding: .35em 0;
+  border-bottom: 4px solid transparent;
+}
+#chars25 .active25 { background: #00685e; color: white; }
+#chars25 .pair25 { border-bottom-color: #e47618; }
+@media (max-width: 500px) {
+  main .balanceGrid { column-gap: 1.1em; }
+  main .lab25 { padding: .72em; }
+  main.sampleWrap25 td { padding: .38em .28em; }
+}
+
+</style><style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<header>
+<nav aria-label="章節工具">
+<a href="index.html">W02　量子量測</a>
+<a href="index.html#contents">目錄</a>
+<a href="workshop.html#open" target="_blank">實作工作臺 ↗</a>
+<a href="repair.html" target="_blank">存檔實作 ↗</a>
+<a href="index.html#deliver" target="_blank" rel="noopener">回正文看交件清單 ↗</a>
+<a href="records.html">報表檢查</a></nav>
+</header>
+<main class="sampleWrap25"><div class="kicker">第 2 章　／　兩個五十　·　v8.38.3</div><h1>讀回實驗報表，找出被誤讀的欄位</h1>
+<p>一份報表只改了實驗名稱，亮燈次數竟然從 50 變成 100。實驗沒重做，程式從哪裡讀到 100？我們依序檢查檔案能不能讀、每個欄位從哪裡開始、讀到的次數能不能採用。這三步可以離線完成。</p>
+<p id="identity">學生副本。測試只讀同一層的 patch.js。</p>
+<div class="path24"><a href="#start">準備副本</a><a href="#testHere">測試區</a><a href="#data">L08　檔案大小</a><a href="#row">L09　分欄</a><a href="#count">L10　次數</a><a href="#walk25">讀懂分欄程式</a></div>
+<h2 id="start">先保留原始檔，重現第一次錯誤</h2>
+<p>若你從某一節直接進來，先找出你要改的函式，也就是能重複呼叫的小工具。三支函式各有測試資料，前一題沒做完也能單獨試。先在解壓後的學生網站操作。手邊暫時只有展示頁，也可以看圖、試算、練習指出錯誤，自己修改的部分留待拿到學生副本再驗。</p>
+<p>先把一筆報表讀對，再回來看程式裡的每個字。第一次照 L08、L09、L10 分別驗大小、分欄和次數。每次只動一支函式。三項都能重現，再到<a href="#walk25">讀懂分欄程式</a>，查出它在哪一步保留了引號。</p>
+<p>要請人工智慧（Artificial Intelligence，簡稱 AI）協助，可以另開瀏覽器分頁，使用課堂提供的聊天工具或 <a href="https://chatgpt.com/" rel="noopener" target="_blank">ChatGPT</a>。每一題開一個新對話，把「請用 JavaScript」開頭的整段文字複製到輸入框，按送出。只用本頁的練習資料。回覆若摻有說明，只取從 function 開始的程式區段。先核對它做了哪些事，再決定是否採用。</p>
+<p>沒有帳號、沒有網路或看不懂回覆時，可展開各題的離線範例，用相同的測試檢查。最後請註明這次使用哪一種方式。</p>
+<ol>
+<li>將學生 ZIP 解壓到新資料夾。進入 qwall-w02，先開啟 records.html，讓這一頁一直留在瀏覽器。</li>
+<li>把同一資料夾的 patch.js 複製一份到資料夾外。這份只留作備份。回到 qwall-w02，用文字編輯器開啟原位置的 patch.js，先不要修改。</li>
+</ol>
+
+<h3>先看一個數怎麼進去，答案怎麼出來</h3>
+<p>打開 patch.js，第一個小工具只有三行。先照著下面的原文讀，暫時不要改。這份檔案用瀏覽器能執行的 JavaScript 語言寫成。</p>
+<pre>function acceptSize(bytes) {
+  return bytes &lt;= 1048576;
+}</pre>
+<p>第一行的 function 宣告一支函式。acceptSize 是我們替它取的名字。括號裡的 bytes 是這支函式接收數值時用的名字，代表檔案大小，單位是位元組。左右大括號包住要做的工作。</p>
+<p>把檔案大小 5 交給它，寫成 <code>acceptSize(5)</code>。把第二行的 bytes 換成 5，讀作「5 小於或等於 1048576」。程式把小於或等於寫成 <code>&lt;=</code>，大於寫成 <code>&gt;</code>。這次比較成立，<code>return</code> 把答案 <code>true</code> 交回去。若比較不成立，交回的就是 <code>false</code>。分號表示這行指令到此結束。</p>
+<p>現在換成大小 0。你希望拒收空檔。原程式實際上會交回哪個答案？先在紙上把 5 換成 0，稍後用測試核對。</p>
+<h3>從 AI 的回覆認出多做的事</h3>
+<p>同事遞給你一張寫著「檔案大小 5 位元組」的紙。現在只要判斷 5 有沒有超出上限，你看著紙就能回答。若有人要求先上網下載這個檔案才能比較，斷線時，反倒連手上的 5 都無法處理。</p>
+<p>程式也一樣。這支函式一開始就拿到了 5。請先看 AI 給的每一行指令，找出哪一行在做比較，哪一行另有用途。</p>
+<table>
+<thead>
+<tr>
+<th>在回覆中看到的字</th>
+<th>它想做什麼</th>
+<th>這一題的判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bytes &gt; 0</code></td>
+<td>比較收到的大小是否大於 0</td>
+<td>需要，能排除空檔</td>
+</tr>
+<tr>
+<td><code>fetch('/report')</code></td>
+<td>fetch 是發送請求的指令，這裡想向網站要資料</td>
+<td>多餘，大小已經知道</td>
+</tr>
+<tr>
+<td><code>writeFile(...)</code></td>
+<td>這個名稱通常指寫入檔案</td>
+<td>先停下來核對，這題只要交回判斷結果</td>
+</tr>
+</tbody>
+</table>
+<p>若有其他看不懂的動作，請 AI 逐行解釋每一行用了哪個輸入、交回什麼。不能只靠搜尋這兩個名稱判斷。</p>
+<p>假設 AI 回覆「先把檔案傳給網站，讓網站告訴你檔案有多大」。你手上已有大小，請試著寫一句話退回這個方案。</p>
+<details>
+<summary>核對退回的理由</summary>
+<p>函式已收到檔案大小。請直接用這個數和上下限比較，保留大小檢查，移除上傳檔案的部分。</p>
+</details>
+
+<p>按下「測試三支資料函式」檢查剛才的預測。先看第一列 acceptSize 的分數，寫好預測後再展開該列錯例。第二列 parseRow 和第三列 readCount 等到各自的章節再展開。上半部讀你自己的 patch.js，下半部的「自訂第三筆原文」讓你另外試一筆報表。後面的教學圖採用固定例子，各有自己的按鈕。</p>
+<figure id="testHere">
+<figcaption>本人 patch.js 的測試結果</figcaption>
+<button id="runData">測試三支資料函式</button>
+<div aria-live="polite" id="testResult">尚未測試</div>
+<label>自訂第三筆原文<textarea id="sample" rows="2">S03,"續算,第 1 版",42,100,50,45</textarea></label>
+<button id="custom">用本人函式分欄並檢查兩個次數</button>
+<output id="customOut"></output>
+</figure>
+<p>起始檔尚未修改時，第一列是 <code>3/6</code>。若已修好第一支函式，會看到 <code>6/6</code>。以下用起始檔說明怎麼找出問題。測試一次送進六筆資料，逐筆比對「照收件規定應該怎麼做」和「程式實際怎麼做」。兩邊一樣就算答對。試著數一數，哪些列可以得分？</p>
+<p>這裡用位元組記錄檔案大小。規定只收數字，而且必須是整數，最少 1，最多 1048576。表裡的「收」對應 true，「退」對應 false。引號包著的 "1" 是一個字，和能直接做加法的數字 1 分開檢查。</p>
+<table id="sizeSix">
+<thead><tr><th>交進去的值</th><th>照規定</th><th>原程式</th><th>兩邊相同嗎</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>退</td><td>收</td><td>否，空檔</td></tr>
+<tr><td>1</td><td>收</td><td>收</td><td>是，剛好到下限</td></tr>
+<tr><td>1048576</td><td>收</td><td>收</td><td>是，剛好到上限</td></tr>
+<tr><td>1048577</td><td>退</td><td>退</td><td>是，超過上限</td></tr>
+<tr><td>1.1</td><td>退</td><td>收</td><td>否，有小數</td></tr>
+<tr><td>"1"</td><td>退</td><td>收</td><td>否，收到文字</td></tr>
+</tbody>
+</table>
+<p>中間三列相同，所以是 3/6。第四列雖然退件，卻得了分，因為這一筆本來就該退。最後一列為什麼收了？拿文字 "1" 和數字上限做 <code>&lt;=</code> 比較時，JavaScript 會先把這段文字當成數字 1。要避免這件事，第一步得先確認收到的就是整數。其餘兩支函式稍後再驗。</p>
+<h2 id="data">L08　拒絕空檔與過大的檔案</h2>
+<p>檔案大於 0 才可能有內容。這個網站還約定一次最多收 1,048,576 位元組。原始函式只問有沒有超過上限，0 也小於上限，所以空檔意外過關。</p>
+<p>先用四個數畫出範圍。0 要拒絕，1 要接受，1,048,576 仍要接受，1,048,577 才要拒絕。檔案大小要是整數，因此還得排除 1.1。把這些條件告訴 AI，才有依據判斷它寫得對不對。</p>
+<h3>把 1.1 交給整數檢查，讀懂兩個點號</h3>
+<p>上表最後兩筆都不該收。現在需要一個能回答「交來的是整數嗎」的小工具。JavaScript 已經準備好了。先只讀下面這一行，暫時不用改檔。</p>
+<pre>Number.isInteger(1.1)</pre>
+<p>圈起右邊括號中的 1.1。兩個 1 中間的點是小數點，整個數就是一點一。再看左邊，兩個英文名字中間的點要念成「的」。</p>
+<ol>
+<li><code>Number</code> 是一組和數字有關的工具。</li>
+<li><code>Number.isInteger</code> 是「Number 的整數檢查」。名字選好了，還沒有開始檢查。</li>
+<li>接上括號 <code>(1.1)</code>，才是請它檢查 1.1。它有小數部分，答案是 false。</li>
+</ol>
+<p>在紙上留下 <code>Number.isInteger(　)</code>，依序填進數字 1、文字 "1"、數字 0。先猜哪幾個是整數，再看下面的結果。</p>
+<details>
+<summary>核對三個答案，找出還缺的條件</summary>
+<p>數字 1 得到 true。文字 "1" 得到 false，這個檢查不會替你改成數字。數字 0 也得到 true，因為 0 本來就是整數。可見光靠這一項仍會接受空檔。</p>
+</details>
+<p>每次收到的資料不同，所以把括號裡的例子換成代表這次輸入的名字 bytes，寫成 <code>Number.isInteger(bytes)</code>。接著還要查大小。三項都成立才收件，收到的是整數、大於 0，而且沒有超過上限。</p>
+<p>把三項用 <code>&amp;&amp;</code> 連起來，讀作「而且」。代入 0，第一項是整數，第二項 0 大於 0 不成立，整個答案就是 false。請先看完下方的修改示範，再試 1 和上限兩邊的數。</p>
+
+<details>
+<summary>第一次修改的完整示範　拒絕空檔</summary>
+<p>舊程式只檢查大小不超過上限，所以 0 也會被接受。先寫下 0 應拒絕，1 應接受。複製下面的提問給 AI，或離線使用下方範例。</p>
+<pre>請用 JavaScript 改寫 acceptSize(bytes)。bytes 是檔案的位元組數。只接受 1 到 1048576 的整數，符合回傳 true，否則回傳 false。請列出 0 和上限兩側的預期值，解釋後只給這一支函式。</pre>
+<pre>function acceptSize(bytes) {
+  return Number.isInteger(bytes) &amp;&amp; bytes &gt; 0 &amp;&amp; bytes &lt;= 1048576;
+}</pre>
+<p>Number.isInteger 檢查整數。兩個 &amp; 連寫成 &amp;&amp;，讀成「而且」，前後條件都要成立。把 0 代入，bytes &gt; 0 不成立，結果就是 false。修改後第一列應顯示 6/6。</p>
+</details>
+<h3>只換掉剛才讀過的三行</h3>
+<p>現在從第一個 function acceptSize 開始，選到第三行單獨的右大括號為止。把這三行換成剛才示範的完整函式。只複製程式，不要複製說明或包在外面的標記。確認下一支 function parseRow 還在，再按 Ctrl+S。</p>
+<p>後面兩題也照這個方法。換 parseRow 時停在 function readCount 前面，換 readCount 時停在 function saveState 前面。函式裡還有別的大括號，請看下一支的名稱決定在哪裡停。如果不慎多貼，先用 Ctrl+Z 復原，必要時從備份取回那支函式，保留其餘已做好的工作。</p>
+<p>存檔後回來，按 Ctrl+F5 讀回網頁，再按「測試三支資料函式」。第一列應為 6/6。若還是 3/6，先比對瀏覽器網址和編輯器開啟的資料夾，再看檔名有沒有多出 .txt。下面會一直用到這個測試區。</p>
+<p><a href="#testHere">回到測試結果和自訂輸入</a>　<a href="#row">接著讀取欄位</a></p>
+<p class="read33">完成檔案大小後，<a href="index.html#task08">回 L08 接著實作</a>。若尚未存檔，先保留自己的 patch.js。</p>
+<h2 id="row">L09　從一筆報表讀出六個欄位</h2>
+<p>上一題只要比較一個數字，按一次就知道合不合格。這一題先沿用同一種「是或否」的判斷。看見一個逗號時，只問它是不是欄位的分界。等能自己分對欄位，再來檢查程式怎麼一步一步做。</p>
+<p>檔案有內容，不代表程式把它讀對了。先回到<a href="#testHere">測試區的「自訂第三筆原文」</a>，保留這筆範例，按「用本人函式分欄並檢查兩個次數」。即使你剛才沒做 L08，這筆資料也可以直接用。</p>
+<pre><code class="language-text">S03,"續算,第 1 版",42,100,50,45
+</code></pre>
+<p>這是一筆用逗號分隔欄位的文字，英文稱為 Comma-Separated Values，簡稱 CSV。由左到右應該有六欄。42 是讓模擬器重播同一批實驗的起始數，叫作亂數種子。最後兩欄各用一百回測試不同操作，各有自己的分母。</p>
+<table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>抄出的內容</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>S03</td>
+<td>紀錄代號</td>
+</tr>
+<tr>
+<td>2</td>
+<td>續算,第 1 版</td>
+<td>名稱，包含中間的逗號</td>
+</tr>
+<tr>
+<td>3</td>
+<td>42</td>
+<td>亂數種子</td>
+</tr>
+<tr>
+<td>4</td>
+<td>100</td>
+<td>每種操作各做幾回</td>
+</tr>
+<tr>
+<td>5</td>
+<td>50</td>
+<td>直接讀，亮幾回</td>
+</tr>
+<tr>
+<td>6</td>
+<td>45</td>
+<td>多做一步再讀，亮幾回</td>
+</tr>
+</tbody>
+</table>
+<h3>從一行程式看出多切了哪個逗號</h3>
+<p>先把六欄放在一旁，只留下名稱和次數。紙上寫著 <code>甲,50</code>，你自然會把左邊的甲當名稱，右邊的 50 當次數。在 patch.js 找到 <code>function parseRow(text)</code>。這支函式負責把一筆原文分成幾欄，括號裡的 <code>text</code> 就是它收到的那整行文字。</p>
+<p>JavaScript 把一串文字叫作<em><strong>字串</strong></em> 。要切開字串，語言已經提供一個叫作 <code>split</code> 的動作。這種附在資料上、可以請它執行的動作叫作<em><strong>方法</strong></em> 。請按下面的順序讀原程式，先認出正在處理哪份資料，再看程式請它做什麼。</p>
+<pre>return text.split(',');</pre>
+<ol>
+<li><code>text</code> 收到的是剛才那一行，這次內容為「甲,50」。</li>
+<li>點號把左邊的資料和右邊的方法名稱接起來。讀到 <code>text.split</code>，就是準備切開這段文字。</li>
+<li>方法後面的括號讓它開始工作。括號裡的 <code>','</code> 指定「逗號」為分隔記號。兩個單引號是程式標示文字的寫法，實際要找的字只有中間那一個逗號。</li>
+<li><code>return</code> 把切好的結果交回網頁，分號結束這一行。結果是一份依序排列的清單，叫作<em><strong>陣列</strong></em> 。例如 <code>["甲","50"]</code> 用方括號包住兩項。此時「50」仍是文字。</li>
+</ol>
+<p>現在把名稱改成「甲,乙」。檔案用一對雙引號包圍這個名稱，原文成了 <code>"甲,乙",50</code>。我們仍然只需要兩欄。若每見逗號都切，最後會切成幾欄？先猜，再按「名稱含逗號」。</p>
+<figure class="lab25" id="cut25">
+<figcaption>同一行原文，兩種切法</figcaption>
+<div class="keys25" id="cutKeys">
+<button>短名稱</button><button>名稱含逗號</button><button>完整六欄</button>
+</div>
+<p>收到的文字　<code id="line25"></code></p>
+<p>起始程式　<code>text.split(',')</code></p>
+<div class="tokens25" id="pieces25"></div>
+<p>依報表規則應該讀到的各欄</p>
+<div class="tokens25" id="want25"></div>
+<output aria-live="polite" id="cutOut"></output>
+</figure>
+<p>上排每格左邊是欄號。橙底從第一個不相符的欄位開始。下排是應該交回的內容。名稱會被拆成兩段，包住名稱的雙引號也被當成內容留下。原本的兩欄變成三欄。問題出在這個方法只接到「逢逗號就切」的要求，沒有收到報表的引號規則。</p>
+<p>再按「完整六欄」。手指停在第五欄，上排是 100，下排是 50。上排的 100 原本是第四欄的回合數。雖然數字落在允許的範圍，意義卻變了。這就是開頭的錯誤。這張圖固定示範起始程式，修改自己的程式後，要回到<a href="#testHere">本人測試區</a>檢查結果。</p>
+
+<h3>先用手決定哪個逗號可以切開</h3>
+<p>只保留名稱和一個次數，暫時用兩欄練習讀法。正式程式收到的資料仍然是六欄。</p>
+<pre>"續算,第 1 版",50</pre>
+<p>開頭的雙引號表示進入名稱。讀到「續算」後面的逗號，名稱還沒結束，把它抄進去。「版」後面的雙引號表示離開名稱，這時才把下一個逗號當成分界。用一個記號 quoted 記住目前是否在引號裡，進入就記 true，走出就記 false。</p>
+<p>先在紙上寫下 <code>甲,50</code>，沿著字從左到右走。看到逗號時人在引號外，收下甲，接著抄 50。再試 <code>"甲,乙",50</code>。兩次看到逗號，第一次還在引號內，第二次已經走到外面。請先圈出能切開的那一個。</p>
+<details>
+<summary>核對兩個逗號</summary>
+<p>第一個跟著甲、乙留在第一欄。只有第二個用來分欄。兩欄抄成「甲,乙」和「50」。如果圈了兩個，請在每個逗號旁寫下當時的 quoted，依序應為 true、false。</p>
+</details>
+
+
+
+
+
+
+
+
+
+
+
+<h3>用兩個「已在引號外」的例子看出差別</h3>
+<p>先把手指放在 <code>"甲",50</code> 的結尾引號。接下來看到逗號，名稱收好了。現在只把逗號換成丙，變成 <code>"甲"丙,50</code>。丙跟在結尾引號後面，卻沒有逗號把兩欄分開，這一筆就得退回。</p>
+<table>
+<thead><tr><th>已經讀過</th><th>還在引號內嗎<br/>quoted</th><th>剛讀完結尾引號嗎<br/>closed</th><th>下一個字若是丙</th></tr></thead>
+<tbody>
+<tr><td><code>"甲"</code></td><td>否</td><td>是</td><td>退回，少了分隔逗號</td></tr>
+<tr><td><code>"甲",</code></td><td>否</td><td>否</td><td>可以抄，丙是下一欄的第一個字</td></tr>
+</tbody>
+</table>
+<p id="backToClosed35">遮住第三欄，兩列的 quoted 都是「否」，光看它就無法決定要不要抄。這就是需要 closed 的原因。請前往本頁下方的<a href="#quotedWalk">兩欄圖「逐字讀取名稱和次數」</a>。這次換成 <code>"甲""乙",50</code>，位置從 0 開始。名稱中間兩個連寫的雙引號表示一個真正的雙引號，所以第一欄是 <code>甲"乙</code>。位置 2、3 一起讀，位置 5 才是結尾引號。按「從頭看」，再按「下一步」走到位置 5 的結尾引號和位置 6 的逗號，對照第二個記號 closed 有何變化。看完按圖下的「回到兩個記號」，繼續本節。這裡只查分欄，下一欄能不能當作次數，還要交給 readCount 檢查。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h3>先用兩個逗號驗收 AI 的判斷</h3>
+<p>上一題的判斷是「大小有沒有超過上限」。這次把手指停在一個逗號上，只問「現在還在引號內嗎」。若答案是「是」，就抄下這個逗號。若答案是「否」，就交出手上的欄位，開始下一欄。</p>
+<p>替這個問題取名 <code>quoted</code>。在引號內，就記成 true（是），走出引號後就改記 false（否）。試著把這個判斷寫成程式。先認識 <code>if</code>，它讀作「如果」。下面這段只用來讀懂判斷，先不要貼進 patch.js。</p>
+<pre>if (quoted) {
+  return "保留逗號";
+}
+return "在這裡分欄";</pre>
+<p>用 <code>"甲,乙",50</code> 來試。遇到第一個逗號時，還在引號內，把 true 代入 quoted。條件成立，進入大括號，交回「保留逗號」就結束。再拿第二個逗號的 false 試，這回略過大括號，走到最後一行。兩個符號一模一樣，做的事卻不同。</p>
+<figure class="lab25" id="pickComma">
+<figcaption>替同事檢查兩種分欄建議</figcaption>
+<p>原文　<code>"甲,乙",50</code></p>
+<p>紫色底線標出準備切開的位置。哪一個方案能保留整個名稱？</p>
+<div id="plan25">
+<p>建議 A　"甲<mark>,</mark>乙"<mark>,</mark>50</p>
+<p>建議 B　"甲,乙"<mark>,</mark>50</p>
+</div>
+<div class="keys25" id="commaKeys">
+<button>兩個都切</button><button>只切第二個</button><button>重新判斷</button>
+</div>
+<output aria-live="polite" id="commaOut">先用紙把名稱和次數各抄一欄，再對照兩個建議。</output>
+</figure>
+<h3>先約定合格的輸出，再替換分欄函式</h3>
+<p>兩欄的例子已經能退回最初那個逢逗號就切的做法。接下來換回完整六欄。我們先拿兩個正常範例和一個錯例檢查程式。表內只列報表第二欄的原文，其餘欄位先保持原樣。</p>
+<table>
+<thead><tr><th>原文中的名稱欄</th><th>應該怎麼讀</th></tr></thead>
+<tbody>
+<tr><td><code>"甲,乙"</code></td><td>甲和乙中間有一個逗號，合起來仍是同一欄。</td></tr>
+<tr><td><code>"甲""乙"</code></td><td>兩個連寫的雙引號代表文字中的一個雙引號。名稱是甲"乙。</td></tr>
+<tr><td><code>"甲,乙</code></td><td>少了結尾引號，退回整筆。程式用特殊值 <code>null</code> 表示無法採用。</td></tr>
+</tbody>
+</table>
+<p>現在你能指明要保留的資料，也能辨認錯誤。請用下面的要求請 AI 寫程式。若它只給出 <code>text.split(',')</code>，請把上面第一筆會失敗的例子交回去。沒有聊天工具也可以直接展開「分欄函式」完成本題。</p>
+<pre id="rowPrompt">請用 JavaScript 修正 parseRow(text)，只交回這支完整的函式。
+輸入是一筆不含行尾的 CSV，依序是代號、名稱、種子、回合數、兩個亮燈次數。
+S03,"續算,第 1 版",42,100,50,45
+應回傳 ["S03","續算,第 1 版","42","100","50","45"]。
+請保留空欄。雙引號只可從欄首開始，裡面的逗號和換行要保留。
+名稱 "甲""乙" 要讀成甲"乙。結尾引號後只准逗號或整筆結束。
+欄數不是六、引號不成對、引號外換行，均回傳 null。
+不用外部套件，不要讀寫檔案或連網。在函式內用註解說明如何驗證上述例子。</pre>
+<p>先找出 AI 回覆的函式名稱、收到的 text 和最後交回的內容。第一次可用下面核對過的完整程式做測試。先確認結果，再跟著本頁最後的「讀懂分欄程式」追蹤每個字。若想在貼入前先讀懂每一行，也可以<a href="#walk25">從這裡先看逐步解說</a>。</p>
+<details id="whole25">
+<summary>分欄函式　完整離線範例</summary>
+<p>從下一行 function 開始複製，到最後一行的右大括號為止。原檔只替換 function parseRow 開頭到 function readCount 之前的部分。這份程式會把各欄收進名叫 fields 的清單。最後先檢查有沒有六欄，才把清單交回來。</p>
+<pre id="rowReference">function parseRow(text) {
+  const fields = [];
+  let value = '';
+  let quoted = false;
+  let closed = false;
+  for (let i = 0; i &lt; text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') value += c;
+      else if (text[i+1] === '"') {
+        value += '"';
+        i++;
+      } else {
+        quoted = false;
+        closed = true;
+      }
+    } else if (c === ',') {
+      fields.push(value);
+      value = '';
+      closed = false;
+    } else if (closed || c === '\n' || c === '\r') return null;
+    else if (c === '"') {
+      if (value !== '') return null;
+      quoted = true;
+    } else value += c;
+  }
+  if (quoted) return null;
+  fields.push(value);
+  if (fields.length !== 6) return null;
+  return fields;
+}</pre>
+</details>
+<p>按 Ctrl+S，回到 records.html 按 Ctrl+F5。按「測試三支資料函式」，第二列應是 9/9。再把下列原文完整貼入「自訂第三筆原文」，按「用本人函式分欄並檢查兩個次數」。</p>
+<pre>S01,"甲""乙",42,100,50,0</pre>
+<p>檢查名稱是不是甲"乙，最後一欄是不是 0。接著刪除乙後面的引號再試，應該退回。若只做了這一支，另外兩列仍待修，請只看第二列。把剛才刪掉的引號補回，再到下一題查這個 0 有沒有被誤讀。</p>
+
+<p><a href="#testHere">回到測試區核對第二列 9/9</a>　<a href="#count">接著檢查次數</a></p>
+<p>還沒做前一題也能自行練習。先在<a href="#testHere">測試區</a>看第三列的結果，下面的型別圖使用獨立資料，不用先修好分欄。</p><p class="read33">完成逐字分欄後，<a href="index.html#task09">回 L09 接著實作</a>。若尚未存檔，先保留自己的 patch.js。</p>
+<h2 id="count">L10　分清楚沒有填寫與一次都沒亮</h2>
+<p>回到<a href="#testHere">自訂第三筆原文</a>，把原文還原成下列這筆，再按「用本人函式分欄並檢查兩個次數」。若還沒修好分欄，先把第六欄單獨寫在紙上試算。</p>
+<pre><code class="language-text">S03,"續算,第 1 版",42,100,50,45
+</code></pre>
+<p>報表最後一欄原本是 45。先把它改成 0。這一百回有做完，只是沒亮。再刪掉 0，保留最後一個逗號。這次第六欄是空的，同事還不知道亮過幾回。</p>
+<h3>先看收到的種類，再決定要不要轉成數字</h3>
+<p>你在報表上看見 0。交給程式的可能是寫著「0」的文字，也可能是已經能做加減的數字 0。眼睛看起來很像，前者還能逐字檢查，後者已經看不出當初填的是 0、0.0 還是空白。</p>
+<p>JavaScript 用 <code>typeof</code> 查資料的<em><strong>型別</strong></em> ，也就是資料屬於哪一種。把它放在要查的東西前面，<code>typeof "0"</code> 得到 <code>string</code>，意思是文字。<code>typeof 0</code> 得到 <code>number</code>，意思是數字。本題的工作是檢查報表原文，所以一開始只收文字。</p>
+<p>如果先用 <code>Number</code> 把內容轉成數字，空字串與文字「0」都會變成數字 0。要保留區別，先請文字做 <code>trim()</code>。和剛才的 split 一樣，點號左邊是文字、右邊是要做的事。<code>text.trim()</code> 會交回去掉頭尾空白的新字串。括號中不用指定任何東西，原文仍然留著。</p>
+<p>先按「有填 0」，看原文、清理後及最後交回的值。換成「只有空格」以前，先想想能不能把它算成一次都沒亮。下圖用兩個雙引號標出文字的起訖，<code>""</code> 代表中間連一個字也沒有。<code>null</code> 代表這筆沒有可採用的數值。</p>
+<figure class="lab25" id="value25">
+<figcaption>同樣能轉成數字，能否當成報表次數</figcaption>
+<p>每次以 100 回為上限。記錄的是每回亮一次或沒亮。</p>
+<div class="keys25" id="valKeys">
+<button>有填 0</button><button>只有空格</button><button>數字 0</button>
+<button>2.0</button><button>1e2</button><button>101</button><button>100</button>
+</div>
+<p>原文或傳入的值　<code id="raw25"></code></p>
+<p>先查型別　<code id="type25"></code></p>
+<p>去掉頭尾空白　<code id="trim25"></code></p>
+<p>假如一開始就用 Number　<code id="early25"></code></p>
+<output aria-live="polite" id="valOut"></output>
+</figure>
+<p>「有填 0」去掉空格還有一個字，通過後交回數字 0。「只有空格」清完後沒有字，交回 null。「數字 0」則在第一步就退回，因為它已不是原文。這是固定例題。要驗證自己的函式，請在下方讀完條件後回到本人測試區。</p>
+<p>接下來打開 patch.js 裡的 <code>function readCount(text, rounds)</code>。第一個位置接收原文，第二個位置接收回合數。這次是 100。函式要按順序檢查，遇到不合格的情況立刻用 <code>return null</code> 結束。</p><p>先把 <code>typeof text !== 'string'</code> 分開讀。左邊查種類，右邊寫要比對的種類，中間的 <code>!==</code> 問「型別或值有沒有不同？」它比較時會保留原來的型別。例如 <code>0 !== "0"</code> 是 true，因為一個是數字，一個是文字。</p>
+<ol>
+<li>收到文字 "0"，左邊查出 'string'。兩邊相同，「不同嗎」的答案是 false，略過退件那行，繼續清理空白。</li>
+<li>收到數字 0，左邊查出 'number'。兩邊不同，答案是 true，執行 <code>return null</code>，立刻結束。</li>
+</ol><p>這裡 true 表示「有不同」，所以會退件。回到大小那題，true 是整支函式最後交回的答案，表示收件。讀到 true 時，先念一次它回答的是哪個問題。</p>
+<div class="hint25">
+<p><code>if (typeof text !== 'string') return null;</code></p>
+<p>把它讀成「如果收到的種類和文字不同，就退回」。這裡 <code>if</code> 是如果，<code>!==</code> 是不相同。拿上圖的數字 0 試，因為 number 和 string 不相同，程式到這裡就停了。</p>
+<p><code>const clean = text.trim();</code></p>
+<p>這行把整理過的文字取名為 clean。<code>const</code> 表示這次執行不再把這個名字改指別的值。單一等號把右邊的結果交給左邊的名字。後面看到三個等號 <code>===</code> 才是在比值和種類是否相同。</p>
+</div>
+
+<ul><li>L10 的 readCount(text, rounds) 收到亮格數原文和已核對的正整數回合數。去除頭尾空白後，僅接受由 0 至 9 組成的非空字串，轉成數值後不得超過回合數。不合格回傳 null。請自選一個看似整數的錯例。</li></ul>
+<p>請先自己選一筆會讓錯誤程式通過的資料。譬如 <code>1e2</code> 會被 Number 讀成 100，但報表只准用十進位的數字字元填次數。把這個反例和你的預期交給 AI，再檢查它有沒有先看原文。</p>
+<p>讀完上圖，再試「2.0」和「101」。程式會分兩關處理。第一關只查每個字，<code>for (const c of clean)</code> 表示依序取出整理後的每一個字，這一輪取到的字叫 c。<code>'0123456789'.includes(c)</code> 請這串文字檢查裡面找不找得到 c。前面加 <code>!</code> 就把結果反過來。看到小數點，清單裡找不到它，反過來就符合退回條件。</p>
+<p>第二關才用 Number 轉成數字，取名為 n。<code>Number.isSafeInteger(n)</code> 確認它在 JavaScript 能可靠處理的整數範圍內。兩條直線 <code>||</code> 讀作「或」，其中一個條件成立就退回。101 每個字都通過第一關，卻超過 100 回，所以第二關才退回。請再試一次恰好 100 的情形。</p>
+
+<h3>用空白和 0 驗收次數函式</h3>
+<p>先預測空白和文字「0」會不會得到不同的答案。把下面整段交給 AI，或用緊接著的離線函式。把原檔從 function readCount 開頭到 function saveState 前的部分換掉。按 Ctrl+S，回瀏覽器按 Ctrl+F5，重新測試第三列。</p>
+<pre id="countPrompt">請用 JavaScript 修正 readCount(text, rounds)，只交回這支完整函式。
+rounds 是已知的正整數。text 須是文字，去掉前後空白後，必須至少有一個字。
+只能使用 0 到 9，每一個字都檢查完才轉成安全整數，不得大於 rounds。
+不合格回傳 null。當上限是 100，文字「 0 」應回傳 0，空白應回傳 null。
+數字 0、文字「2.0」「1e2」「101」都要拒收，文字「100」要接受。
+不使用外部套件，不連網，不寫入檔案。</pre><details>
+<summary>離線除錯　找出看似整數的錯例</summary>
+<p>例如 "2.0" 轉成數字後與 2 一樣，轉換前卻有一個小數點。先逐字檢查，再把文字變成數字。typeof 用來辨認輸入的種類，string 代表文字。includes 檢查這個字是否在允許的十個數字內。</p>
+<pre id="countReference">function readCount(text, rounds) {
+  if (typeof text !== 'string') return null;
+  const clean = text.trim();
+  if (clean === '') return null;
+  for (const c of clean) {
+    if (!'0123456789'.includes(c)) return null;
+  }
+  const n = Number(clean);
+  if (!Number.isSafeInteger(n) || n &gt; rounds) return null;
+  return n;
+}</pre>
+<p>Number.isSafeInteger 用來確認轉換後仍是能精確表示的安全整數。重開後本列應得 9/9。輸入 100 回、101 格亮時，即使每個字都是數字，最後的範圍檢查也會擋下來。</p>
+</details>
+<p><a href="#testHere">回到測試區核對第三列 9/9</a></p>
+<p>把範例的第六欄恢復為 45，合格程式會顯示名稱「續算,第 1 版」、直接讀 50 格、另加 H 45 格。這裡 H 是報表第二種實驗的代號。先分清兩欄各有自己的次數即可。即使數字格式合格，仍得用原設定重播，才知道 45 有沒有被改動。</p>
+<p>在 <a href="workshop.html#csvLab" target="_blank">工作臺的讀檔與重播區 ↗</a> 另試整批驗收。先按「另一批 43」，再按「45 改 44」，核對待驗副本為 5/6、有效批次仍是 43，再按「還原有效批次」。兩頁分開計分，工作臺有自己的完整讀檔工具。</p>
+<p class="read33">完成整數欄位後，<a href="index.html#task10">回 L10 接著實作</a>。若尚未存檔，先保留自己的 patch.js。</p>
+<h2 id="walk25">讀懂分欄程式　從一個引號查到一行程式</h2>
+<p>前面的三列測試讓你知道結果對不對。現在同事多問了一句，「檔案裡明明有兩個連著的雙引號，為什麼名稱裡只留一個？」這次沿著剛才那筆甲和乙的名稱走，就能回答。每次只看一件事，先看哪個字進了名稱，再看下一次該讀哪個位置，最後回到程式找出負責的那兩行。</p><p>接下來換成固定的兩欄範例。這張圖只用下方的「上一步」、「下一步」、「從頭看」。修改上方的「自訂第三筆原文」不會改變圖中的字。</p>
+<p>如果名稱本身有一個雙引號，例如 <code>甲"乙</code>，檔案用兩個連寫的雙引號代表它。於是兩欄原文成了 <code>"甲""乙",50</code>。下圖上排是位置編號，從 0 開始。下排是檔案裡的字。深綠色標出這一步讀過的字。</p>
+<p>先只記一件事，用 quoted 記錄「我還在引號內嗎」。請按「下一步」到甲的位置，核對第一行為「是」。再走一步，看看兩個引號一起抄的時候，第一行有沒有變。這一次先不用管第二行。</p>
+<p>繼續到位置 5，quoted 變成「否」。這時才需要第二行。剛讀完結尾的雙引號，接下來只能是分隔逗號或整筆結束。用 closed 記住這個短暫的情況。再走到位置 6，收下名稱，才可以開始抄新的一欄。</p>
+<p>深綠色表示這一步讀過的字。下方橙底表示那個問題的答案是「是」。按「從頭看」後可以反覆試，最後一次走到位置 8，再核對第二欄是否收到了 50。</p>
+<figure id="quotedWalk">
+<figcaption>逐字讀取名稱和次數</figcaption>
+<div aria-label="原文與索引" id="glyphs"></div>
+<p id="progressText"></p>
+<button id="backChar">上一步</button>
+<button id="nextChar">下一步</button>
+<button id="resetChar">從頭看</button>
+<output aria-live="polite" id="walkOut"></output><div aria-live="polite" class="steps24" id="trace24"><p id="q24"></p><p id="c24"></p><p id="held24"></p></div>
+</figure>
+<p><a href="#backToClosed35">回到兩個記號</a>　若依本頁順序讀到這裡，請繼續往下。</p>
+<h3>從圖中的兩個記號，判斷下一個字能不能收</h3>
+<p>請回到位置 5。名稱結尾的引號已經出現，這時第一格由「是」變成「否」，第二格由「否」變成「是」。下一個字如果是逗號，就收下整個名稱。若下一個字是丙，這個丙出現在引號外面，名稱後面又少了逗號，整筆就要退回。</p>
+<table>
+<thead>
+<tr>
+<th>剛讀過的位置</th>
+<th>還在引號內</th>
+<th>剛離開引號</th>
+<th>下一個動作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 和 3</td>
+<td>是</td>
+<td>否</td>
+<td>繼續抄乙</td>
+</tr>
+<tr>
+<td>5</td>
+<td>否</td>
+<td>是</td>
+<td>等分隔逗號，或在這裡結束</td>
+</tr>
+<tr>
+<td>6</td>
+<td>否</td>
+<td>否</td>
+<td>把 5 當作下一欄的第一個字</td>
+</tr>
+</tbody>
+</table>
+<p>把位置 6 的逗號假想成丙，自己指出哪一個記號能抓到錯誤。如果只記得「在不在引號內」，位置 5 和 6 的答案都是否，就分不出這兩種情況。這正是程式要多記一個 closed 的原因。</p>
+<h3>一個位置記號，兩次往前移</h3>
+<p>先把上圖的位置和字抄到紙上。用筆尖指著位置 1 的甲。旁邊只留一格寫「現在指到哪裡」，把這格取名為 <code>i</code>。這個位置編號在程式裡叫作<em><strong>索引</strong></em> 。現在格子裡寫 1。</p>
+<p>抄完甲，把 1 擦掉改寫成 2，筆尖就移到第一個雙引號。這個「把格子裡的數加一，再寫回同一格」的動作，程式寫成 <code>i++</code>。這裡沒有第二個計數器。原文也沒有少掉任何一個字。</p>
+<p>請拿筆尖停在 2，看一眼隔壁的 3。它們是連寫的雙引號，只要抄一個。這一輪已經用到兩個位置，下一輪要從乙開始。先在紙上寫下乙的位置，再按「讀到第一個引號」。</p>
+<figure class="lab25" id="pointer25">
+<figcaption>把一次讀兩格的動作拆開看</figcaption>
+<p>深綠格是筆尖現在指的位置，橙色底線是這一輪合在一起讀的兩個字。</p>
+<div aria-label="原文的位置和字" id="chars25"></div>
+<div class="keys25" id="stepKeys">
+<button>從甲開始</button>
+<button>讀到第一個引號</button>
+<button>記下已用過第二個</button>
+<button>進入下一輪</button>
+<button>少做一次的結果</button>
+</div>
+<output aria-live="polite" id="ptrOut"></output>
+</figure>
+<p>依序按「記下已用過第二個」和「進入下一輪」。觀察同一個 i，第一次從 2 變 3，第二次接著把 3 變 4。如果第一步沒做，第二步只能把 2 變 3。按「少做一次的結果」看看，筆尖回頭讀了哪個已經用過的字。</p>
+<table>
+<thead><tr><th>這一輪</th><th>額外移一次</th><th>每輪結束移一次</th><th>下輪讀什麼</th></tr></thead>
+<tbody>
+<tr><td>甲，從 1 開始</td><td>不用，仍是 1</td><td>1 → 2</td><td>位置 2 的引號</td></tr>
+<tr><td>兩個引號，從 2 開始</td><td>2 → 3</td><td>3 → 4</td><td>位置 4 的乙</td></tr>
+<tr><td>漏掉額外一步</td><td>仍是 2</td><td>2 → 3</td><td>重讀位置 3</td></tr>
+</tbody>
+</table>
+<p>換一題，不看圖。若連寫的兩個引號改在位置 6 和 7，下一輪該從哪裡開始？</p>
+<details>
+<summary>核對換題的筆尖位置</summary>
+<p>先把 6 改成 7，表示第二個引號也已經用過。這一輪結束再把 7 改成 8。只移一次就會重讀位置 7。</p>
+</details>
+<h3>把紙上的筆尖和格子寫成程式</h3>
+<p>取出剛才的原文 text。方括號寫在文字後面，表示按位置取出一個字。<code>text[i]</code> 是筆尖指到的字。<code>text[i+1]</code> 是往旁邊看一格。特別注意，偷看隔壁用 <code>i+1</code>，算完 i 仍舊是 2。要讓筆尖留下來，才用 <code>i++</code> 改寫 i。</p>
+<p>先別急著寫整個函式。圖上有三樣東西要記。原文叫 text，現在抄到哪裡叫 i，這一欄已抄好的文字叫 value。<code>let</code> 用來替之後可能要更改的值取名。<code>let i = 0</code> 把起始位置設為 0。單一等號是把右邊的結果記在左邊。<code>let value = ''</code> 則準備一段空文字，兩個單引號之間沒有字。</p>
+<p>要一路走到最後一個字，用 <code>for</code> 把同一套步驟重複做。小括號裡三段用分號隔開。第一段從 0 出發。第二段 <code>i &lt; text.length</code> 要求位置小於字串長度，這一筆長度 9，位置從 0 到 8。第三段 <code>i++</code> 讓位置在每輪結束時加一。點號後的 length 記的是長度，讀取它不需要呼叫方法，所以沒有括號。</p>
+<p>下面只摘出抄一個雙引號的動作，不能單獨貼去替換整支函式。<code>if</code> 讀成「如果」，小括號裡的條件成立，就做後面大括號裡的工作。三個等號 <code>===</code> 用來比較值和種類是否相同。<code>&amp;&amp;</code> 要求兩邊都成立。<code>'"'</code> 表示一個雙引號，外面的單引號只用來包住這個字。</p>
+<pre>for (let i = 0; i &lt; text.length; i++) {
+  if (quoted &amp;&amp; text[i] === '"' &amp;&amp; text[i+1] === '"') {
+    value += '"';
+    i++;
+  }
+}</pre>
+<p>用位置 2 試一次。眼前和下一個字都是雙引號，quoted 也是 true。<code>value += '"'</code> 裡的 <code>+=</code> 在這裡把右邊的字接在原文字後面。所以原來只有甲，現在多了一個雙引號。</p>
+<p>現在在程式裡圈出兩處 i++。靠近下面、接在 value 那一行之後的是額外的一次。寫在 for 小括號最右邊的是每輪結束的一次。雖然 for 寫在上面，那段加一要等大括號裡的工作做完才執行。兩處改的是同一格 i，所以是 2 → 3 → 4。</p>
+<h3>把欄位和錯誤條件對回程式</h3>
+<p>剛才用兩欄練習，現在要把每一欄依序放進名叫 fields 的清單。方括號 <code>[]</code> 表示空清單，<code>fields.push(value)</code> 把這一欄放進清單末尾。<code>fields.length</code> 讀出已收了幾欄。程式用 <code>null</code> 表示這一筆無法採用。</p>
+<p>還有三個讀法。<code>const</code> 替一個值取名，在它的作用範圍內不能把同一個名字改指別的值。<code>const c = text[i]</code> 把這一輪讀到的字叫作 c。<code>else</code> 讀成「否則」，前面的條件不成立才走這一條路。<code>else if</code> 就是在這條路上再問一次。如果 if 後面只有一個動作，程式也可以省略那一對大括號。</p>
+<table>
+<thead>
+<tr>
+<th>讀到的程式</th>
+<th>用這筆報表解讀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>c !== '"'</code></td>
+<td>c 代表眼前的字。若是甲，就符合「這個字和雙引號不同」。</td>
+</tr>
+<tr>
+<td><code>closed || c === '\n'</code></td>
+<td>兩條直線讀作「或」。已讀過結尾引號，或遇到換行，兩者任一成立就符合這個條件。</td>
+</tr>
+<tr>
+<td><code>if (fields.length !== 6) return null</code></td>
+<td>清單欄數和 6 不同，立刻交回 null。通過這一關，下一行才交回清單。</td>
+</tr>
+</tbody>
+</table>
+<p>把名稱中的逗號錯切開，清單就多出一欄。把 7 代進最後一列，7 和 6 不同，程式在這裡就會交回 null。換成 6 再試一次，這個條件不成立，才會走到下一行的 return fields。</p>
+<p>到這裡可以直接查<a href="#fullRow25">完整版本</a>。最前面準備好空清單和兩個記號。中段處理一個字，最後才檢查欄數。讀到空白欄也要收進去，才不會把後面的欄位往前推。</p><ul><li>L09 的 parseRow(text) 收到一整筆 CSV 原文，不含行尾。回傳六個字串依序排成的陣列，例如 <code>["S01","一次 H","42","100","50","0"]</code>。雙引號只能從欄首開始，內部連寫兩個代表一個引號。允許成對引號內的換行與逗號。引號不成對、引號外換行、結束引號後多字或欄數不對，都回傳 null。空欄先保留。</li></ul><p id="fullRow25">下面再列一次相同的完整函式，方便對照兩個 i++。程式中的 <code>\n</code> 和 <code>\r</code> 分別表示換行和回車。</p><pre id="rowAgain">function parseRow(text) {
+  const fields = [];
+  let value = '';
+  let quoted = false;
+  let closed = false;
+  for (let i = 0; i &lt; text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') value += c;
+      else if (text[i+1] === '"') {
+        value += '"';
+        i++;
+      } else {
+        quoted = false;
+        closed = true;
+      }
+    } else if (c === ',') {
+      fields.push(value);
+      value = '';
+      closed = false;
+    } else if (closed || c === '\n' || c === '\r') return null;
+    else if (c === '"') {
+      if (value !== '') return null;
+      quoted = true;
+    } else value += c;
+  }
+  if (quoted) return null;
+  fields.push(value);
+  if (fields.length !== 6) return null;
+  return fields;
+}</pre><p>請指著內側的 i++，把「如果拿掉這行」的預測講給接手者聽。試著用一個有連寫引號的新名稱驗算。要回去做上一段的實作，請從<a href="#whole25">分欄函式</a>繼續。</p><p>CSV 的逗號和雙引號寫法參照 <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2">RFC 4180 第 2 節</a>。六欄和位元組上限是本練習的約定。</p>
+<p>本頁的欄位檢查與互動範例為教學設計。想查語法，可開啟 MDN 的 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Property_accessors">點號</a>、<a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/split">split</a>、<a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof">typeof</a> 和 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/trim">trim</a> 說明。練習可以離線完成。</p>
+<h3>把故障說清楚再交接</h3>
+<p>這份報表的第四欄 100 是回合數。名稱中的逗號把它推到了第五欄，才讓程式把 100 當成亮燈次數。請保留修正前後各一筆輸出，另換一個含逗號和雙引號的名稱，讓同事確認六欄的位置仍然相同。把改好的 patch.js 保留在學生副本裡。</p>
+<p>交接時保留改過的 patch.js、原始輸入、預期與畫面實得、退回錯答的理由，還有採用 AI 或離線範例的紀錄。請接手者用新解壓的網站副本，先備份，再換入這份 patch.js。從 records.html 重新測試三列，另用帶引號的新名稱核對。</p><p><a href="index.html#l10">回正文核對重播結果</a>　<a href="repair.html">接續另一個任務　恢復中斷的實驗</a></p></main>
+<script src="patch.js"></script>
+<script src="repair.js"></script>
+<script>
+(()=>{
+  const by = id => document.getElementById(id);
+  function modes(key, show) {
+    const box = by(key);
+    if (!box) return;
+    const keys = [...box.querySelectorAll('button')];
+    function select(i) {
+      keys.forEach((button,n)=>button.setAttribute('aria-pressed',String(i===n)));
+      show(i);
+    }
+    keys.forEach((button,n)=>button.addEventListener('click',()=>select(n)));
+    select(0);
+  }
+  modes('trail24',i=>{
+    by('zero24').textContent=i>0?'0':'？';
+    by('scratch24').textContent=i===2?'0':'？';
+    ['prob24','zero24','scratch24'].forEach((id,n)=>{
+      by(id).style.backgroundColor=i===n?'#ffdaa8':'';
+      by(id).style.color=i===n?'#612606':'';
+    });
+    by('clue24').textContent=[
+      '從最下面一列開始。甲必暗，所以亮的機率是 0%。',
+      '長度乘自己要得到 0，只有長度 0 做得到。新卡的亮格填 0。',
+      '除以正數後是 0，原來也得是 0。草稿的亮格也填 0。'
+    ][i];
+  });
+  modes('flatMap',i=>{
+    const inputs=[[1,0],[0,1],[Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2]];
+    const [a,b]=inputs[i];
+    const z=Math.round(a*a-b*b);
+    const x=Math.round(2*a*b);
+    const diff=v=>['0 − 1 = −1','½ − ½ = 0','1 − 0 = +1'][v+1];
+    const px=185+105*x, py=135-105*z;
+    by('spot24').setAttribute('cx',px);
+    by('spot24').setAttribute('cy',py);
+    by('arm24').setAttribute('x2',px);
+    by('arm24').setAttribute('y2',py);
+    by('pos24').textContent='直接讀，Z 高度　'+diff(z)+'。先 H 再讀，X 位置　'+diff(x)+'。';
+    by('where24').textContent=['必暗 (1, 0)，最上端。','必亮 (0, 1)，最下端。','甲 (r, r)，在 +X。','乙 (r, −r)，在 −X。'][i];
+  });
+  modes('signed24',i=>{
+    const b=i===0?.8:-.8;
+    const a=i===2?-.6:.6;
+    const fmt=x=>String(+x.toFixed(3)).replace('-','−');
+    const p=x=>Math.round(100*x);
+    const raw=p(b*b), later=p((a-b)**2/2);
+    by('amps24').textContent='('+fmt(a)+', '+fmt(b)+')';
+    by('square24').textContent='('+fmt(a*a)+', '+fmt(b*b)+')';
+    by('raw24').textContent='直接讀，亮 '+raw+'%';
+    by('barRaw24').style.width=raw+'%';
+    by('later24').textContent='再做一步才讀，亮 '+later+'%';
+    by('barLater24').style.width=later+'%';
+    by('diff24').textContent='先算差　'+fmt(a)+' − '+(b<0?'('+fmt(b)+')':fmt(b))+
+      ' = '+fmt(a-b)+'。差的平方是 '+fmt((a-b)**2)+'，再除以 2 得到 '+fmt(later/100)+'。';
+  });
+  modes('store24',i=>{
+    const a=.6, b=i ? -.8 : .8;
+    const values=i===2?[a,b]:[a*a,b*b];
+    const clean=n=>Number(n.toFixed(4));
+    by('input24').textContent=JSON.stringify([a,b]);
+    by('stored24').textContent=JSON.stringify(values.map(clean));
+    by('why24').textContent=i===2?'兩個數與原始輸入相同。下一步可以用原來的方向。':
+      '平方後存入的兩個值都沒有負號。單靠這份存檔，無法確定右邊原本是哪一個數。';
+  });
+})();
+
+</script><script>
+(() => {
+  const el = id => document.getElementById(id);
+  function controls(id, render) {
+    const buttons = Array.from(el(id).querySelectorAll('button'));
+    function pick(index) {
+      buttons.forEach((button, i) => {
+        button.setAttribute('aria-pressed', String(i === index));
+      });
+      render(index);
+    }
+    buttons.forEach((button, i) => button.addEventListener('click', () => pick(i)));
+    pick(0);
+  }
+
+  const commas = Array.from(el('commaKeys').querySelectorAll('button'));
+  const feedback = [
+    '再想一次。第一個逗號還在雙引號裡，切開會把甲和乙拆成兩欄。',
+    '正確。第一個逗號留在名稱裡，第二個才分欄。',
+    el('commaOut').textContent
+  ];
+  commas.forEach((btn, n) => {
+    btn.addEventListener('click', () => {
+      commas.forEach((b, k) => {
+        b.setAttribute('aria-pressed', String(n < 2 && n === k));
+      });
+      el('commaOut').textContent = feedback[n];
+    });
+  });
+
+  const original = '"甲""乙",50';
+  controls('stepKeys', index => {
+    const current = [1, 2, 3, 4, 3][index];
+    const grid = el('chars25');
+    grid.replaceChildren();
+    [...original].forEach((char, i) => {
+      const cell = document.createElement('span');
+      cell.textContent = i + '\n' + char;
+      if (index && (i === 2 || i === 3)) cell.classList.add('pair25');
+      if (i === current) cell.classList.add('active25');
+      grid.append(cell);
+    });
+    el('ptrOut').textContent = 'i = ' + current + '。' + [
+      '指著甲。抄完一個普通字，這一輪結束只移一次。',
+      '從 1 走到 2。看看位置 3，也是引號。兩個合起來抄一個，筆尖還在 2。',
+      '額外做一次 i++，2 變 3。這個引號已經用過，沒有再抄一次。',
+      '這一輪結束再做 i++，3 變 4。下一段從乙開始。',
+      '若沒有額外那一次，結束時只從 2 走到 3。已用過的引號會被當成結尾。'
+    ][index];
+  });
+
+
+  const examples = [
+    ['甲,50', ['甲','50']],
+    ['"甲,乙",50', ['甲,乙','50']],
+    ['S03,"續算,第 1 版",42,100,50,45', ['S03','續算,第 1 版','42','100','50','45']]
+  ];
+  function fields(id, data, expected) {
+    el(id).replaceChildren();
+    data.forEach((value, index) => {
+      const cell = document.createElement('span');
+      const number = document.createElement('b');
+      number.textContent = index + 1;
+      cell.append(number, document.createTextNode(value));
+      if (value !== expected[index]) cell.classList.add('bad25');
+      el(id).append(cell);
+    });
+  }
+  controls('cutKeys', index => {
+    const [text, expected] = examples[index];
+    const actual = text.split(',');
+    el('line25').textContent = text;
+    fields('pieces25', actual, expected);
+    fields('want25', expected, expected);
+    el('cutOut').textContent = '切出 ' + actual.length + ' 欄，預期 ' +
+      expected.length + ' 欄。' + [
+        '這筆只有一個逗號，兩種讀法相同。',
+        '甲和乙被拆開了。名稱裡的逗號應該留下。',
+        '第五欄讀到 100，應該是 50。往前追到第二欄的名稱。'
+      ][index];
+  });
+
+  controls('valKeys', index => {
+    const text = [' 0 ', '   ', 0, '2.0', '1e2', '101', '100'][index];
+    const isText = typeof text === 'string';
+    const clean = isText ? text.trim() : null;
+    el('raw25').textContent = JSON.stringify(text);
+    el('type25').textContent = typeof text;
+    el('trim25').textContent = isText ? JSON.stringify(clean) : '型別不符，停在上一步';
+    el('early25').textContent = String(Number(text));
+    let result;
+    if (!isText) result = '退回 null。收到的是數字，無法再查原文。';
+    else if (clean === '') result = '退回 null。清理後一個字都沒有。';
+    else if (!/^[0-9]+$/.test(clean)) {
+      const bad = [...clean].find(c => !'0123456789'.includes(c));
+      result = '退回 null。「' + bad + '」不是 0 到 9 之中的字。';
+    } else if (Number(clean) > 100) result = '退回 null。101 超過 100 回。';
+    else result = '交回數字 ' + Number(clean) + '。有填寫，且在 0 到 100 之間。';
+    el('valOut').textContent = result;
+  });
+})();
+
+</script></body>
+</html>

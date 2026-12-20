@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>從燈號反推加減法與振幅正規化｜W02 v8.38.3</title>
+<style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #143249;
+      --teal: #00655d;
+      --rust: #a33f14;
+      --line: #c6d8d6;
+      --pale: #edf6f3;
+    }
+    body {
+      margin: 0;
+      background: #fbfaf6;
+      color: var(--ink);
+      font: 18px/1.85 "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .shell { width: min(880px, 92%); margin: auto; }
+    nav, footer, .controls, .ends, .track {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .55rem;
+    }
+    nav, footer, .ends { justify-content: space-between; }
+    nav, footer { font-size: .92rem; padding: 1rem 0; color: #496475; }
+    nav { border-top: 5px solid var(--ink); border-bottom: 1px solid var(--line); }
+    footer { border-top: 1px solid var(--line); margin: 2rem 0 4rem; }
+    a { color: var(--teal); text-underline-offset: .22em; }
+    header { margin: 2rem 0 0; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.42; }
+    h1 { font-size: clamp(2rem, 5vw, 3.15rem); letter-spacing: .01em; }
+    .kicker, .eyebrow { color: var(--teal); letter-spacing: .08em; font-weight: 750; }
+    .kicker { margin-bottom: .45rem; }
+    .lead { font-size: 1.19em; line-height: 1.7; }
+    section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin: 2.2rem 0; }
+    h2 { margin-bottom: 1em; font-size: clamp(1.32rem, 3vw, 1.7rem); color: var(--teal); }
+    h3 { font-size: 1.14em; margin: 1.1em 0 .5em; }
+    p, li { margin: .78rem 0; }
+    ol { padding-left: 1.6rem; }
+    li::marker { color: var(--teal); font-weight: 800; }
+    em strong { font-weight: 800; font-style: italic; color: var(--teal); }
+    .example, .equation, .takeaway {
+      padding: 1rem 1.35rem;
+      border-left: 4px solid var(--teal);
+      background: var(--pale);
+      margin: 1.3rem 0;
+    }
+    .example > :first-child, .lab > :first-child { margin-top: 0; }
+    .example > :last-child, .lab > :last-child { margin-bottom: 0; }
+    .equation { font-size: 1.04em; }
+    .takeaway { background: #fff2e5; border-color: #c96629; }
+    .lab, fieldset, details {
+      margin: 1.35rem 0;
+      padding: clamp(.85rem, 2.5vw, 1.5rem);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      min-width: 0;
+      background: #fff;
+    }
+    .lab { box-shadow: 0 6px 22px #193a4608; }
+    summary, legend { color: #104c56; cursor: pointer; font-weight: 720; }
+    legend { padding: 0 .25rem; cursor: auto; max-width: 100%; }
+    details { padding-block: .8rem; }
+    button {
+      color: #113f51;
+      font-family: inherit;
+      font-weight: 650;
+      font-size: 1rem;
+      line-height: 1.5;
+      border: 1px solid #88a9b2;
+      border-radius: 8px;
+      background: white;
+      padding: .56rem .98rem;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    button:hover { background: #e1f3ee; }
+    button:disabled { background: #eff2f1; border-color: #dce5e4; color: #64767a; cursor: default; }
+    button[aria-pressed="true"], #advance:enabled, #same:enabled { background: var(--teal); border-color: var(--teal); color: white; }
+    :focus-visible { outline: 3px solid #df7f38; outline-offset: 3px; }
+    .plain { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+    .timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: 1.15rem 0; }
+    .timeline > div { background: #f0f6f7; padding: .9rem; border-radius: 8px; }
+    .timeline span { color: #44626b; font-size: .93rem; }
+    .timeline b { display: block; margin-top: .4rem; font-size: 1.17em; }
+    .result, .right, .wrong { padding: .75rem 1rem; background: var(--pale); color: #005a53; }
+    .wrong { background: #fff2e6; color: #8d360d; }
+    .steps { border-left: 2px solid var(--line); padding-left: 1.4rem; }
+    .steps h3 { color: #96521f; }
+    .plot { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: center; gap: 1.4rem; }
+    .sphere { text-align: center; }
+    #ball { max-width: 345px; margin: auto; touch-action: none; cursor: grab; user-select: none; }
+    #ball:active { cursor: grabbing; }
+    #ball svg { width: 100%; display: block; pointer-events: none; }
+    #home { min-height: 36px; font-size: .94rem; padding: .25rem .75rem; }
+    .track { margin: 1rem 0 0; font-size: 1rem; }
+    .track span { padding: .25rem .85rem; border-radius: 6px; background: #f1f4f5; }
+    .track .now { color: white; background: var(--rust); }
+    .track .past { color: #04574f; background: #d5eee7; }
+    .meter { margin-top: 1rem; font-size: 1rem; }
+    .bar { height: 10px; background: #d26935; border-radius: 6px; overflow: hidden; }
+    .bar div { height: 100%; background: var(--teal); }
+    .ends span:first-child { color: var(--teal); }
+    .ends span:last-child { color: var(--rust); }
+    .pairLab { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .pairLab svg { display: block; width: min(100%, 220px); margin: auto; }
+    .pairLab p { font-size: 1rem; line-height: 1.5; }
+    .pairLab > div { display: flex; flex-direction: column; }
+    .pairLab .meter { margin-top: auto; }
+    @media(max-width: 530px) { .pairLab { grid-template-columns: 1fr; } }
+    .deck { display: flex; gap: .6rem; margin: 1em 0; }
+    .deck span {
+      width: clamp(42px, 8vw, 66px);
+      aspect-ratio: 4/5;
+      display: grid;
+      place-content: center;
+      border-radius: 8px;
+      background: #d9efe9;
+      border: 1px solid #80bdb4;
+      color: #00504c;
+      font-size: 1.25rem;
+      font-weight: 750;
+    }
+    .deck span.alt { background: #ffebda; color: #8b320b; border-color: #df9e75; }
+    table { width: 100%; border-collapse: collapse; text-align: center; background: white; }
+    th, td { border: 1px solid var(--line); padding: .6rem; }
+    thead { background: var(--pale); }
+    .source, .hint { font-size: .95rem; color: #43626c; }
+    fieldset p:empty { display: none; }
+    @media (max-width: 670px) {
+      body { font-size: 17px; }
+      .timeline { grid-template-columns: 1fr 1fr; }
+      .plot { grid-template-columns: 1fr; gap: .25rem; }
+      #ball { max-width: 265px; }
+      .sphere { margin-bottom: 1em; }
+      button { flex: auto; padding: .5rem .65rem; }
+      .track { gap: .2rem; font-size: .9rem; }
+      .track span { padding: .2rem .4rem; }
+      th, td { padding: .45rem .2rem; }
+      .ends { gap: .25rem; }
+    }
+
+
+    .areaPair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: .5rem 1.4rem;
+      margin: .85rem auto;
+    }
+    #areaDraw { width: min(100%, 234px); }
+    #areaDraw svg { display: block; width: 100%; }
+    #areaRead { flex: 0 1 315px; }
+    #areaRead h4, #areaRead p { margin: .45rem 0; }
+    .oddsRows, .signShow, .geoGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .oddsRows > div, .signShow > div, .geoGrid > div {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .75rem 1rem;
+      background: #fcfefd;
+      min-width: 0;
+    }
+    .oddsRows h3, .signShow h3, .geoGrid h4 {
+      color: var(--ink);
+      margin: 0 0 .5rem;
+    }
+    .oddsRows .meter { margin-top: .5rem; }
+    .covered {
+      margin: 1.1rem 0 .4rem;
+      padding: .6rem;
+      color: #345564;
+      text-align: center;
+      border: 1px dashed #89a5ac;
+      border-radius: 8px;
+    }
+    .geoGrid svg, .signShow svg {
+      display: block;
+      width: min(100%, 270px);
+      margin: auto;
+    }
+    #walkFace svg { width: 100%; }
+    .signShow ol { padding-left: 1.4rem; }
+    .signShow > div { display: flex; flex-direction: column; gap: .4rem; }
+    .signShow .meter { margin-top: auto; }
+    .geoGrid h4 { font-size: 1rem; text-align: center; }
+    .angleRow {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin: 1rem 0;
+    }
+    #turnAngle { flex: 1 1 205px; min-width: 0; width: 100%; accent-color: var(--teal); }
+    #angleLabel { font-weight: 700; color: var(--rust); }
+    #ySteps button:enabled:not(.plain) { background: var(--teal); color: white; }
+    .mathStep { margin: .65rem 0; font-size: 1rem; }
+    @media (max-width: 680px) {
+      .geoGrid, .signShow { grid-template-columns: minmax(0, 1fr); }
+      .oddsRows { gap: .5rem; }
+      .oddsRows > div { padding: .45rem; }
+      .oddsRows .meter, .oddsRows .covered { font-size: .85rem; }
+      .oddsRows .ends { gap: .12rem; }
+      .angleRow { gap: .3rem; }
+      .geoGrid svg, #walkFace svg { width: min(100%, 290px); }
+    }
+
+    #firstDials { width: min(100%, 410px); margin: 0 auto 1.3rem; }
+    #firstDials svg { display: block; width: 100%; }
+    .firstLabels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .2rem;
+      color: var(--teal);
+      font-weight: 700;
+      font-size: .94rem;
+      text-align: center;
+    }
+    .firstLabels span:last-child { color: var(--rust); }
+    .scalePair, .ruleColumns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+      margin: 1rem 0;
+    }
+    #tileBoard svg, .walkCase svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      max-width: 335px;
+    }
+    .stepName {
+      margin: .55rem 0;
+      font-size: 1.14rem;
+      color: var(--teal);
+      font-weight: 750;
+    }
+    .walkCase {
+      text-align: center;
+      background: #f7fbfa;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .6rem .45rem .5rem;
+      line-height: 1.55;
+    }
+    .walkCase h4 { margin: 0; font-size: 1.08em; }
+    .walkSum { font-weight: 700; color: #142e41; }
+    .walkMatch { color: var(--teal); min-height: 1.5em; }
+    .walkCase[data-miss="yes"] .walkMatch { color: #a43e14; }
+    .rulePick { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+    .rulePick .controls { margin: .32rem 0; }
+    .rulePick > span { font-weight: 700; }
+    #scaleLab .equation { margin: .6rem 0; font-size: 1.07rem; }
+    #tileStory { margin-bottom: 0; }
+    @media (max-width: 680px) {
+      .scalePair, .ruleColumns { grid-template-columns: minmax(0,1fr); gap: .55rem; }
+      #tileBoard svg { max-width: 275px; }
+      .rulePick { margin-top: .55rem; gap: .3rem; }
+      .rulePick .controls { margin: 0; flex: auto; }
+      .walkCase svg { max-width: 245px; }
+      .walkCase { font-size: .96rem; }
+      .stepName { font-size: 1rem; }
+    }
+    .miniUnit { margin: 2.2rem 0; scroll-margin-top: 1rem; }
+    .miniUnit h2 { margin-bottom: .55rem; }
+    .normView {
+      display: grid;
+      gap: 1.2rem;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      margin: .6rem 0 1rem;
+    }
+    #normDrawing svg { width: 100%; display: block; }
+    .normNumbers {
+      min-width: 0;
+      padding: .85rem 1rem;
+      background: #f0f6f4;
+      border-radius: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    #normSum { font-weight: 700; }
+    #normWork { font-size: .94rem; }
+    #normMeter { margin-top: .85rem; }
+    #normFill { height: 16px; position: relative; background: #d3e2e1; display: flex; }
+    #normFill span:first-child { background: #00655d; }
+    #normFill span:last-child { background: #ae451d; }
+    #normFill::after {
+      content: ""; position: absolute; left: 50%; top: -5px;
+      width: 2px; height: 26px; background: var(--ink); box-shadow: 0 0 0 1px white;
+    }
+    .normScale { display: flex; justify-content: space-between; font-size: .88rem; margin-top: 5px; }
+    @media (max-width: 780px) {
+      .normView { grid-template-columns: minmax(0,1fr); gap: .45rem; }
+      #normDrawing { max-width: 380px; margin: auto; width: 100%; }
+      .normNumbers { padding: .65rem; }
+    }
+    #walkLab { padding: clamp(.8rem, 2.4vw, 1.38rem); }
+    .needlePair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .8rem;
+      margin: 1rem 0 0;
+    }
+    .needle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.1rem;
+      padding: .85rem .4rem;
+      line-height: 1.55;
+      border-radius: 12px;
+    }
+    .darkNeedle { background: #e9f5f0; color: #005f55; }
+    .lightNeedle { background: #fdf0e3; color: #973812; }
+    .needle > div:first-child { width: 37%; max-width: 118px; }
+    .needle svg, #walkDrawing svg { display: block; width: 100%; }
+    .needle button { min-height: 42px; padding: .35rem .85rem; margin-top: .4rem; }
+    #valueA, #valueB { font-weight: 740; font-size: 1.14rem; }
+    .pairRead { text-align: center; padding: .6rem .1rem; font-weight: 700; }
+    #walkOps, #walkGuess { justify-content: center; }
+    #walkFormula { font-weight: 740; text-align: center; margin: .6rem 0 .2rem; font-size: 1.19rem; }
+    #walkDrawing { width: min(100%, 650px); margin: auto; }
+    #walkLab .result { min-height: 3em; margin: .8rem 0 .4rem; }
+    #walkLab .hint { margin: .4rem 0; }
+    @media(max-width: 680px) {
+      .needlePair { gap: .46rem; }
+      .needle { flex-direction: column; gap: .15rem; padding: .48rem 0; text-align: center; }
+      .needle > div:first-child { width: 80px; }
+      #walkLab button { padding: .42rem .65rem; font-size: .94rem; }
+      #valueA, #valueB { font-size: 1rem; }
+      #walkLab .needle, .pairRead { font-size: .94rem; }
+      #walkFormula { font-size: 1.01rem; }
+      #walkLab .controls { gap: .45rem; }
+      #walkDrawing svg text { font-size: 25px; }
+    }
+    .clues, .deduce {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 1rem;
+    }
+    .clues > div, .deduce > div {
+      padding: 1rem;
+      border-radius: 10px;
+      background: var(--pale);
+      border-top: 4px solid var(--teal);
+    }
+    .clues > div + div, .deduce > div + div {
+      background: #fff3e6;
+      border-color: var(--rust);
+    }
+    .clues p { margin-bottom: 0; }
+    .clueName { font-size: 1.08em; font-weight: 800; }
+    .inferNote { margin: .65rem 0 0; line-height: 1.65; }
+    .inferNote[data-state="retry"] { color: #913708; }
+    .inferNote[data-state="ok"] { color: #005950; }
+    @media (max-width: 740px) {
+      .clues, .deduce { grid-template-columns: minmax(0,1fr); }
+    }
+    #turnGuide svg {
+      display: block;
+      margin: .4rem auto 0;
+      width: 100%;
+      max-width: 370px;
+    }
+    @media (max-width: 460px) {
+      #turnGuide .clues > div { padding: .5rem; }
+      #turnGuide text { font-size: 19px; }
+    }
+    #reasoning { padding: 0; border: none; background: transparent; }
+    #reasoning > summary { padding: .9rem; background: #e7f2ef; border-radius: .5rem; }
+    #reasoning table { margin: 1.1rem auto; font-size: 1rem; }
+    #reasoning caption { text-align: left; padding: .6rem 0; }
+    #ledger tbody tr:last-child { background: #edf6f3; }
+    #ledger h3 { margin-top: 0; }
+    @media (max-width: 560px) {
+      #reasoning table { font-size: .9rem; line-height: 1.6; }
+      #ledger td { max-width: 31vw; }
+    }
+  </style>
+<style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="章節">
+<span>W02　／　08　量測　·　v8.38.3</span>
+<a href="08-measure.html">量測篇全文</a>
+</nav>
+<main>
+<article class="miniUnit" id="amplitudeSteps">
+<h1>從燈號反推加減法與振幅正規化</h1>
+<p>一個<em><strong>量子位元</strong></em> 是這台模擬器處理的基本單位。你可以先準備它的狀態，接著做運算，最後量測。把機器想成有「換」和「讀」兩個按鈕。「換」只做運算，「讀」才顯示結果。量到 0，燈暗。量到 1，燈亮。</p>
+<p>每回合先選甲或乙，決定量子位元一開始處在哪種狀態。這一步叫做準備。
+        如果馬上按「讀」，兩種準備都有一半機會亮。若先按「換」做一次運算再讀，甲必暗，乙必亮。
+        如果你只記得「兩種準備都是各半」，還能預測先換再讀的差別嗎？</p>
+<p>接下來用網頁上的卡片和數線找出「換」怎麼算。不用另找儀器，也不用安裝程式。</p>
+<h2>先看一張卡，讀出兩個數</h2>
+<p>如果只抄「各半」，就分不出兩種準備。試著在卡片上多記一件事，兩根指針是否同向。卡上有兩支指針，綠色管暗，橙色管亮。
+        每支指針記錄一個有長度、有方向的數，叫做<em><strong>振幅</strong></em> 。
+        這個實驗只用朝上和朝下的指針，所以可以用有正負號的數表示。</p>
+<p>先看長度，再補方向。向上寫正號，向下寫負號。把暗格的數叫做 <em><strong>a</strong></em> ，亮格的數叫做 <em><strong>b</strong></em> 。
+        (a, b) 表示照暗、亮的順序讀同一張卡。比如 (0.6, −0.8) 表示暗的指針朝上、長 0.6，亮的朝下、長 0.8。</p>
+<h2>振幅長度的平方與量測機率</h2>
+<p>假設每次都重新準備 (0.6, −0.8)，只按「讀」。每次一定落在暗、亮其中一格，所以機率都得在 0 到 1 之間，合起來要等於 1。試看三種猜法。</p>
+<ol>
+<li>直接抄帶正負號的數，亮的機率就會是 −80%。負號能指方向，卻沒有所謂「負八十次亮」。</li>
+<li>只取長度，暗 60%、亮 80%，合起來是 140%，多算了四成。</li>
+<li>把每支指針當作正方形的一條邊，算它對應的面積。暗是 0.6 × 0.6 = 0.36，亮是 0.8 × 0.8 = 0.64，正好合成 1。</li>
+</ol>
+<p>可是把長度按比例分完也會合成 1。亮的那份是 0.8 ÷ (0.6 + 0.8) ≈ 57%，跟面積給的 64% 不同。怎麼判斷哪個預測對？</p>
+<p>可以反覆準備同樣的狀態，直接讀很多次，拿亮的比例來檢驗。量子力學用實驗支持的<em><strong>波恩規則（Born rule）</strong></em> 把振幅和量測結果連起來。</p>
+<div class="equation">
+<em><strong>準備好的卡上，某一格的機率＝該格振幅的長度 × 同一個長度</strong></em> <br/>
+        亮格長 0.8，預測長期約有 64% 會亮。每 100 次未必恰好亮 64 次。
+      </div>
+<p>正方形幫你看懂平方怎麼算。光靠「兩格合計是 1」選不出平方這條物理規則。把 −0.8 翻成 +0.8，邊長仍是 0.8，直接讀依然有 64% 會亮。那麼保留方向有什麼用？</p>
+<h2>從燈號倒推，先找哪一格不可能出現</h2>
+<p>「讀」只回報一個燈號。按「換」是在讀以前，對同一個量子位元做一次固定運算。
+        想像把原卡放在桌上，另拿一張空卡，仍是左暗、右亮。原卡的兩個數都能用來算新卡的每一格。</p>
+<p>甲和乙直接讀時，暗、亮各有一半的機會。根據波恩規則，每支指針的長度平方都要等於 ½。把這個正長度記成 r。由 r² = ½ 可得 r = √(½) = 1/√2，約為 0.7071。驗算時，把 1/√2 乘自己，分母是 √2 × √2 = 2，結果正好是 ½。長度相同，正負號還要看準備方法。</p>
+<div class="clues">
+<div><em><strong>甲　↑ ↑　(+r, +r)</strong></em>
+<p>兩根同向。先換再讀必暗。</p>
+</div>
+<div><em><strong>乙　↑ ↓　(+r, −r)</strong></em>
+<p>只把亮格翻面。先換再讀必亮。</p>
+</div>
+</div>
+<p>「必」是這台理想裝置給的條件。只試一次看到暗，還不能斷定必暗。</p>
+<p>如果一個燈號不可能出現，它的機率就是 0。哪種長度能做到？試試 0.1，平方還有 0.01。
+        只要長度大於 0，乘自己就大於 0。反過來，<em><strong>機率為 0，長度只能是 0</strong></em> 。</p>
+<h2>依候選範圍排除不合條件的算式</h2>
+<p>知道哪一格等於零，可以排除算不出零的辦法，卻還不能決定唯一的算式。例如兩數都是 3，a − b 與 2 × (a − b) 都得到 0。要繼續推理，還得知道可以從哪些算式裡選。</p>
+<p>這台模擬器留下了一條設計紀錄。每一格都先抄下原來的 a，再用一次原來的 b。這一步只准加或減。紀錄上沒寫哪一格該加、哪一格該減。依照這個限制，每格只剩 a + b 和 a − b 可以試。像 2a + b 用了兩份 a，就不合規定。這是題目給的線索，光看燈號推不出這條限制。</p>
+<p>為什麼先叫它草稿？回想 (0.6, −0.8)。如果試算 0.6 − (−0.8)，會得到 1.4。
+        直接平方是 1.96，相當於 196%，光一格就超過了全部。暗和亮的機率合計只能是 1。
+        所以加減完先暫記，兩格都算好再一起調整。這個例子還沒決定哪格要加、哪格要減。</p>
+<p>所以要找的只剩一件事。哪一格照著 b 走，哪一格反過來？先別假定兩格一定要用不同的算法。</p>
+<p>先找出不可能出現的燈號，再挑能讓那一格變成零的算式。選錯時把兩個原來的數寫出來，檢查算出的值是否真的等於零。</p><p>先把「必定出現」換成「另一格不可能出現」。在下面兩張卡各選一次要歸零的格子。
+        再從原卡的 a 出發，試哪個算式能讓那一格歸零。可以改選，兩張都找到後會展開驗算。</p>
+<div class="lab" id="inferLab">
+<h2>從不可能出現的結果找出零振幅</h2>
+<p>每格試一個算式，<em><strong>a + b 或 a − b</strong></em> 。
+          同一格對甲、乙都要用同一種。</p>
+<p>我們把加減後、尚未縮放的兩個中間值記在草稿上。稍後兩個值會一起除以同一個正數。用 (6, 0) 試試，同除以 3 得到 (2, 0)。原來是零的那格仍是零，另一格也不會變成零。因此可以先從不可能的燈號找出哪格要歸零。</p>
+<div class="deduce">
+<div>
+<div class="clueName">甲　(+r, +r)　換後必暗</div>
+<p>① 新卡哪格要歸零？</p>
+<div aria-label="甲要歸零的格子" class="controls" id="zeroA" role="group">
+<button>暗格</button>
+<button>亮格</button>
+</div>
+<p class="inferNote" id="hintA" role="status"></p>
+<div hidden="" id="trialA">
+<p>② 用原卡的 r 和 r 試算</p>
+<div aria-label="甲的亮格" class="controls" id="testA" role="group">
+<button>試加法</button>
+<button>試減法</button>
+</div>
+<p class="inferNote" id="whyA" role="status"></p>
+</div>
+</div>
+<div>
+<div class="clueName">乙　(+r, −r)　換後必亮</div>
+<p>① 新卡哪格要歸零？</p>
+<div aria-label="乙要歸零的格子" class="controls" id="zeroB" role="group">
+<button>暗格</button>
+<button>亮格</button>
+</div>
+<p class="inferNote" id="hintB" role="status"></p>
+<div hidden="" id="trialB">
+<p>② 用原卡的 r 和 −r 試算</p>
+<div aria-label="乙的暗格" class="controls" id="testB" role="group">
+<button>試加法</button>
+<button>試減法</button>
+</div>
+<p class="inferNote" id="whyB" role="status"></p>
+</div>
+</div>
+</div>
+<p class="result" id="inferResult" role="status"></p>
+<button class="plain" id="inferReset">重試兩張卡</button>
+</div>
+<p>把你的答案念成「暗格用＿＿，因為乙＿＿。亮格用＿＿，因為甲＿＿」。
+        再想想，如果兩格都用加法，哪一張卡會兩格一起消失？</p>
+<details id="reasoning">
+<summary>展開數線與試算，逐格核對加減法</summary>
+<h2>每張卡各決定一格</h2>
+<ol>
+<li>甲必暗，排除亮。亮格若相加，r + r = 2r，縮短後仍有可能亮。只有 r − r = 0 符合，亮格選減法。</li>
+<li>乙必亮，排除暗。暗格若相減，r − (−r) = r + r = 2r，仍有可能暗。只有 r + (−r) = 0 符合，暗格選加法。</li>
+</ol>
+<p>若兩格都加，乙就變成 (0, 0)，兩種燈號都不可能。若兩格都減，甲也會遇到同一個問題。
+          同一台機器不能看卡換算法。把乙決定的加法也用在甲的暗格，把甲決定的減法也用在乙的亮格。</p>
+<table>
+<caption>兩格都用原卡的數。先算草稿，還沒算機率。</caption>
+<thead><tr><th>原卡 (a, b)</th><th>暗格 a + b</th><th>亮格 a − b</th></tr></thead>
+<tbody>
+<tr><th>甲 (r, r)</th><td>r + r = 2r</td><td>r − r = 0</td></tr>
+<tr><th>乙 (r, −r)</th><td>r + (−r) = 0</td><td>r − (−r) = 2r</td></tr>
+</tbody>
+</table>
+<p>橫讀甲，剩下暗格。橫讀乙，剩下亮格。直讀同一欄，兩張卡的算法都沒變。
+          <em><strong>暗取和、亮取差</strong></em> 是在題目限定的兩種選項中找出的。
+          單憑兩個燈號，不能決定所有可能的運算，連 2r 應縮到多長也還要算。</p>
+<p>乙的 b 明明是負數，為什麼算亮格時卻多了 r？把兩步畫出來就看得見。</p>
+<h2>把指針方向對應到數線</h2>
+<div class="lab" id="turnGuide">
+<p>想像指針畫在透明紙上。從左到右看三幅小圖。固定圓點，把紙順時針轉四分之一圈，就像時鐘的長針走了 15 分鐘。</p>
+<div class="clues">
+<div>
+<div class="clueName">+r　從向上到向右</div>
+<svg aria-label="朝上的指針，轉到斜右上方，再轉到正右方" role="img" viewbox="0 0 306 141">
+<g stroke="#91aaa9" stroke-dasharray="3 4" stroke-width="1.5">
+<path d="M7 61H97 M108 61H198 M208 61H300 M52 14V108 M153 14V108 M254 14V108"></path>
+</g>
+<path d="M208 61H300 M254 55V67" stroke="#456074" stroke-width="2"></path>
+<g fill="#00655d" stroke="#00655d">
+<g transform="translate(52 61) rotate(0)">
+<circle r="4"></circle><path d="M0 0V-31" stroke-width="4"></path><path d="M0 -40L-6 -29H6Z"></path>
+</g>
+<g transform="translate(153 61) rotate(45)">
+<circle r="4"></circle><path d="M0 0V-31" stroke-width="4"></path><path d="M0 -40L-6 -29H6Z"></path>
+</g>
+<g transform="translate(254 61) rotate(90)">
+<circle r="4"></circle><path d="M0 0V-31" stroke-width="4"></path><path d="M0 -40L-6 -29H6Z"></path>
+</g>
+</g>
+<g fill="#143249" font-size="16" text-anchor="middle">
+<text x="52" y="132">向上</text>
+<text x="153" y="132">轉到一半</text>
+<text x="254" y="132">向右</text>
+</g>
+</svg>
+</div>
+<div>
+<div class="clueName">−r　從向下到向左</div>
+<svg aria-label="朝下的指針，轉到斜左下方，再轉到正左方" role="img" viewbox="0 0 306 141">
+<g stroke="#91aaa9" stroke-dasharray="3 4" stroke-width="1.5">
+<path d="M7 61H97 M108 61H198 M208 61H300 M52 14V108 M153 14V108 M254 14V108"></path>
+</g>
+<path d="M208 61H300 M254 55V67" stroke="#456074" stroke-width="2"></path>
+<g fill="#a33f14" stroke="#a33f14">
+<g transform="translate(52 61) rotate(180)">
+<circle r="4"></circle><path d="M0 0V-31" stroke-width="4"></path><path d="M0 -40L-6 -29H6Z"></path>
+</g>
+<g transform="translate(153 61) rotate(225)">
+<circle r="4"></circle><path d="M0 0V-31" stroke-width="4"></path><path d="M0 -40L-6 -29H6Z"></path>
+</g>
+<g transform="translate(254 61) rotate(270)">
+<circle r="4"></circle><path d="M0 0V-31" stroke-width="4"></path><path d="M0 -40L-6 -29H6Z"></path>
+</g>
+</g>
+<g fill="#143249" font-size="16" text-anchor="middle">
+<text x="52" y="132">向下</text>
+<text x="153" y="132">轉到一半</text>
+<text x="254" y="132">向左</text>
+</g>
+</svg>
+</div>
+</div>
+<p>十二點轉到三點，向上變向右，仍是 +r。六點轉到九點，向下變向左，仍是 −r。最後一幅的橫線是數線，圓點是出發處。走一大格就是移動 r。</p>
+<p><em><strong>轉紙只換畫法</strong></em> 。先照圖找出 b 原來往哪裡。加上 b 就照著走，減去 b 才要反過來走。</p>
+</div>
+<div class="example">
+<h2>用甲示範一次</h2>
+<p>甲的兩支都朝上，所以 a = +r、b = +r。把兩支指針都轉到數線上。
+            兩個正數原來都向上，現在都向右。</p>
+<p>從 0 往右走 r，到達 a。這是綠色的第一步。從這裡出發，有兩種算法。</p>
+<ul>
+<li>算暗格的和 a + b，照著 b 走。再往右走 r，停在 2r。</li>
+<li>算亮格的差 a − b，從同一個 a 重新出發，改走 b 的反方向。往左走 r，回到 0。</li>
+</ul>
+<p>亮格回到 0，正好符合甲必暗。另一個終點 2r 是加法的結果，還不能當成機率。</p>
+<p>為什麼不能直接把平方值當機率？因為 (2r)² = (2 × r) × (2 × r) = 4 × r² = 4 × ½ = 2。
+            若當成機率就有 200%，超過全部的 100%。這就是草稿要調整的原因。
+            先把平方值看成面積。兩個長度同除以一個正數，兩塊面積也會同除以它的平方，所以各自占總面積的比例不變。暗格有 2 份，亮格有 0 份，合計 2 份。每格占全部的多少？</p>
+<p>暗格占 2 ÷ 2 = 1，亮格占 0 ÷ 2 = 0。換後的機率是暗 100%、亮 0%。現在才把振幅填到新卡上。甲的暗格從 +2r 等比例縮短，方向仍朝上。長度 1 的平方正好是 1，亮格長度是 0，所以填 (+1, 0)。</p>
+</div>
+<h2>換乙試試看，只翻轉亮格</h2>
+<p>先按數線上方的「乙」，核對 a 仍是 +r，b 已變成 −r。圖上兩步分上下兩行，對照同一條數線讀位置。
+          選卡時會先回到「暗格相加」，第二步該往哪邊？點「往左」或「往右」預測。走對後再按「亮格相減」，看同一支向下的指針這次該怎麼走。</p>
+<div class="lab" id="walkLab">
+<div aria-label="選一張準備卡" class="controls" id="walkCards" role="group">
+<button>甲</button><button>乙</button><button>丙　改用不等長</button>
+</div>
+<div class="needlePair">
+<div class="needle darkNeedle">
+<div id="needleA"></div>
+<div><div id="descA"></div><div id="valueA"></div><button id="flipA">翻轉暗格</button></div>
+</div>
+<div class="needle lightNeedle">
+<div id="needleB"></div>
+<div><div id="descB"></div><div id="valueB"></div><button id="flipB">翻轉亮格</button></div>
+</div>
+</div>
+<div class="pairRead" id="walkPair"></div>
+<div aria-label="選擇要試的運算" class="controls" id="walkOps" role="group">
+<button>暗格相加</button><button>亮格相減</button>
+</div>
+<div id="walkFormula"></div>
+<div id="walkDrawing"></div>
+<div aria-label="預測橙色第二步方向" class="controls" id="walkGuess" role="group">
+<span>第二步</span><button>往左</button><button>往右</button>
+</div>
+<p class="result" id="walkReply" role="status"></p>
+<p class="hint">綠色從 0 走到 a，橙色從 a 接著走。空心圓等你猜，答對後的橙色實心點才是終點。再按同一運算可重猜。按「回到甲的起點」重做。</p>
+<button class="plain" id="walkReset">回到甲的起點</button>
+</div>
+<h2>區分負數符號與減法</h2>
+<p>乙的亮格是 r − (−r)。括號裡的負號記錄 b 原本朝下，在數線上往左。
+          括號外的減號是動作，叫你反過來走。往左的反方向是往右，於是 r − (−r) = r + r = 2r。</p>
+<div class="equation">
+          甲　(+r, +r)　暗格 r + r = 2r，亮格 r − r = 0<br>
+          乙　(+r, −r)　暗格 r + (−r) = 0，亮格 r − (−r) = 2r
+        </br></div>
+<p>兩格還要一起調整長度，平方後才是機率。調整時 0 仍是 0。甲的亮格是 0，所以甲必暗。
+          乙的暗格是 0，所以乙必亮。這就解釋了為什麼只改方向，也能改變運算後的結果。</p>
+<p>按「丙　改用不等長」，這次每小格是 0.2。兩支都向上，長度分別是 0.6 和 0.8。
+          選「亮格相減」，預測會不會剛好停在 0。再按「翻轉亮格」，只改 b 的方向，重新預測。</p>
+<details>
+<summary>核對丙　區分數線終點與機率</summary>
+<p>從 0.6 往左走 0.8，先回到 0，還要再往左走 0.2。終點 −0.2 表示方向向左，離 0 的距離是 0.2。
+            距離平方不會是負的。翻轉亮格後，0.6 − (−0.8) = 1.4。若得到 0.2，請分開看減法和 b 自己的負號。</p>
+</details>
+<h2>從帶正負號的中間值算到機率</h2>
+<p>看看丙。暗格 0.6 + 0.8 = 1.4，亮格 0.6 − 0.8 = −0.2。
+          如果直接把草稿的長度平方，兩格加起來有 1.96 + 0.04 = 2。要保留大小比例，又讓總數變成 1，
+          就讓每格的平方值都除以 2。</p>
+<p>只要機率，亮格占 0.04 ÷ 2 = 0.02，就能報出 2%。但假如還要再按一次「換」呢？
+          光看 2% 猜不回原來的負號。我們要把<em><strong>帶方向的新振幅</strong></em> 寫到卡上。</p>
+<div class="example" id="halfPractice">
+<h3>練習　比較振幅減半和機率減半</h3>
+<p>先試一個熟悉的數。亮格的草稿是 −0.2。若把它除以 2，得到 −0.1。
+            先算 0.1 × 0.1，再把答案換成百分比。它比 2% 多、少，還是剛好？</p>
+<details>
+<summary>辨認重複縮放的錯誤</summary>
+<p>0.1 × 0.1 = 0.01，只有 1%，比目標少。原來的 0.04 變成 0.01，只剩四分之一。</p>
+<p>把兩個乘數攤開看，(0.2 ÷ 2) × (0.2 ÷ 2) = (0.2 × 0.2) ÷ (2 × 2) = 0.04 ÷ 4。分母的 4 來自兩個 2 相乘。把除數換成 d，分母就變成 d × d。這次要讓面積減半，所以分母要等於 2。</p>
+</details>
+</div>
+<p>丙的兩格平方和是 1.4² + (−0.2)² = 1.96 + 0.04 = 2。為了把這個 2 調回 1，兩格的平方值都要減半。亮格那一份從 0.04 變成 0.04 ÷ 2 = 0.02。如果改在平方以前動手，把原來的 −0.2 除以一個正數 d，平方後就得到 0.04 ÷ (d × d)。要得到同一個 0.02，d × d 必須等於 2，因此 d = √2。這樣還能保留負號，供下一道運算使用。</p>
+<p>兩格都除以 √2，原本的方向不變，兩個平方值都減半，合計從 2 變成 1。
+          像這樣把兩格按相同比例調整到長度平方和為 1，就叫做<em><strong>正規化</strong></em> 。</p>
+<div class="lab" id="ledger">
+<h3>同一張卡，沿著一欄讀到底</h3>
+<p>新振幅一列把草稿除以 √2，斜線 / 表示除法。最下一列把分子和分母各自平方。先看丙的亮格。−0.2 在數線左側。除以正數後仍在左側，取長度才拿掉負號。
+            按「只翻丙的亮格」前，先猜哪一欄會變大。</p>
+<div aria-label="比較換前和換後" class="controls" id="ledgerKeys" role="group">
+<button>甲</button>
+<button>乙</button>
+<button>丙</button>
+<button>只翻丙的亮格</button>
+</div>
+<div id="ledgerView" role="status"></div>
+<p class="hint">上條和下條各代表 100%，綠色是暗、橙色是亮。兩條各從同一種準備重新開始。
+            按「丙」可回到起點。</p>
+</div>
+<details>
+<summary>比較翻面前後的兩種量測</summary>
+<p>丙直接讀，亮格的長度一直是 0.8，亮的機率都為 64%。
+            先換再讀，翻面前亮格占 0.04 ÷ 2 = 2%，翻面後占 1.96 ÷ 2 = 98%。
+            要是兩次都算出 64%，請檢查自己有沒有先用原卡的兩個數算和與差。</p>
+</details>
+<p>已經把振幅除以 √2，就直接用新長度的平方。若只求這一次的機率，也能把草稿平方後各除以總份數 2。
+          <em><strong>只調整一次</strong></em> ，否則機率會只剩一半。直接讀原卡時，平方和已經是 1，不必再調整。</p>
+</details><section><h2>核對加減法與振幅正規化</h2><p>甲一定暗，亮格只能是零，兩個 r 必須相減。乙一定亮，暗格只能是零，r 和 −r 必須相加。兩個輸出都用原來的輸入。甲得到 (2r, 0)，乙得到 (0, 2r)。</p><p>還不能拿這兩對數直接預測機率。因為 r² = ½，所以 (2r)² = 4 × ½ = 2。假設每個數都除以 d，平方後就各除以 d × d。要讓 2 變成 1，必須有 d × d = 2，所以每個數都除以 √2。這個調整稱為正規化。甲變成 (1, 0)，乙變成 (0, 1)。先求和與差、再一起除以 √2 的運算叫作哈達瑪閘，簡寫 H。</p></section>
+</article>
+<section id="walkCheck">
+<h2>核對相對方向對機率的影響</h2>
+<p>用自己的話解釋甲乙的哪一格必須是零。再取 (0.6, 0.8) 和 (0.6, −0.8)，分別比較直接讀與先換再讀。需要逐格驗算時，展開前面的數線與試算。</p>
+<details>
+<summary>核對你的說明與新預測</summary>
+<p>甲必暗，亮格的長度必須為 0，只有 r − r 做得到。乙必亮，暗格要歸零，只有 r + (−r) 做得到。
+          同一格不能隨卡換算法，所以暗取和、亮取差。</p>
+<p>乙兩支都翻面，得到 (−r, r)。暗格 −r + r = 0，亮格 −r − r = −2r。
+          除以 √2 後是 (0, −1)，亮的長度仍是 1，平方是 1，還是必亮。
+          在數線選乙，再按「翻轉暗格」和「翻轉亮格」，選亮格相減、往左，可核對 −2r。</p>
+<p>為什麼換成別的長度也能用同一個除數？
+          原卡滿足 a² + b² = 1。草稿兩格平方分別是 a² + 2ab + b² 和 a² − 2ab + b²。
+          相加時 +2ab 和 −2ab 抵銷，所以總份數是 2(a² + b²) = 2。各除以 √2 再平方，總數就回到 1。</p>
+<p>這整套「換」叫做<em><strong>哈達瑪閘（Hadamard gate，簡寫 H）</strong></em> 。
+          我們只用同一直線上的振幅。若還有下一道運算，請傳下去帶方向的新振幅，只留機率會丟掉方向。</p>
+</details>
+</section>
+<p class="hint">本實驗為自編教學活動。量測規則和「換」的數學依據可查閱
+      <a href="https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information">IBM Quantum 的單一量子系統教材（英文，需連網）</a>。
+      其中用 H 表示本實驗的「換」。本頁可離線練習。</p>
+</main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const put = (id, s) => { el(id).textContent = s; };
+  const rad = d => Math.PI * d / 180;
+  const clip = (a,l,h) => Math.min(h,Math.max(l,a));
+  const F = x => Number(x.toFixed(4));
+  const pct = p => F(p*100)+'%';
+  const pos = a => a.map(F).join(',');
+  const col = ['#086c71','#bb4e22'];
+  const ink = '#12324b';
+  const paper = '#fafcfb';
+  const line = (a,b,c=ink,w=1,opt='') =>
+    '<line x1="'+F(a[0])+'" y1="'+F(a[1])+'" x2="'+F(b[0])+'" y2="'+F(b[1])+'" stroke="'+c+'" stroke-width="'+w+'" '+opt+'/>';
+  const circ = (x,y,r,fill,edge='none',w=1,opt='') =>
+    '<circle cx="'+F(x)+'" cy="'+F(y)+'" r="'+F(r)+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="'+w+'" '+opt+'/>';
+  const txt = (x,y,s,sz=14,c=ink,weight=500) =>
+    '<text x="'+F(x)+'" y="'+F(y)+'" text-anchor="middle" font-size="'+sz+'" font-weight="'+weight+'" fill="'+c+'">'+s+'</text>';
+  const poly = (a,c,edge='none') =>
+    '<polygon points="'+a.map(pos).join(' ')+'" fill="'+c+'" stroke="'+edge+'" stroke-width=".85" stroke-linejoin="round"/>';
+  function arrow(a,b,c,w=2) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+    if(d<2)return circ(...a,3,c);
+    const u=dx/d,v=dy/d,h=Math.min(d*.42,w*3.9);
+    const q=[b[0]-u*h,b[1]-v*h];
+    return line(a,q,c,w)+poly([b,[q[0]-v*h*.46,q[1]+u*h*.46],
+      [q[0]+v*h*.46,q[1]-u*h*.46]],c);
+  }
+  function svg(v,s,desc) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+v+'" role="img" aria-label="'+desc+'">'+s+'</svg>';
+  }
+  const buttons = id => [...el(id).querySelectorAll('button')];
+  function mark(id, active) {
+    buttons(id).forEach((b, i) => b.setAttribute('aria-pressed', i === active));
+  }
+  // 格數保留為整數。等長時一大格代表 r，不等長時一小格代表 0.2。
+  (() => {
+    const green = '#00655d', orange = '#ac4317';
+    let unequal, a, b, subtract, guess;
+    const digit = (n, signed = false) => {
+      if (n === 0) return '0';
+      const length = Math.abs(n);
+      const value = unequal ? String(length / 5) : (length === 1 ? 'r' : length + 'r');
+      return (n < 0 ? '−' : signed ? '+' : '') + value;
+    };
+    const direction = n => n < 0 ? '左' : '右';
+    const operand = n => '(' + digit(n, true) + ')';
+
+    function needle(id, n, color) {
+      const length = unequal ? Math.abs(n) / 5 : Math.SQRT1_2;
+      const endY = 55 - Math.sign(n) * length * 54;
+      const name = id === 'A' ? '暗格 a' : '亮格 b';
+      const desc = (n > 0 ? '向上' : '向下') + '，長 ' + digit(Math.abs(n));
+      const picture = circ(55,55,49,'white',color,1.5) +
+        line([55,9],[55,101],'#adc9c8',1.5,'stroke-dasharray="3 4"') +
+        line([47,55],[63,55],color,1.5) +
+        arrow([55,55],[55,endY],color,4.2) + circ(55,55,4,color);
+      el('needle' + id).innerHTML = svg('0 0 110 110', picture, name + '，' + desc);
+      put('desc' + id, desc);
+      put('value' + id, name + ' = ' + digit(n, true));
+    }
+
+    function numberLine(move, shown) {
+      const scale = unequal ? 33 : 122;
+      const x = n => 320 + scale * n;
+      const extent = unequal ? 7 : 2;
+      const end = a + move;
+      let layer = line([46,112],[594,112],'#6b8995',2);
+      for (let i = -extent; i <= extent; i++) {
+        const label = !unequal || i === a || (shown && i === end) ||
+          i === 0 || Math.abs(i) === 7;
+        layer += line([x(i),104],[x(i),120],i ? '#547383' : ink,i ? 1.6 : 3.2);
+        const stagger = unequal && shown && Math.abs(end) === 1 && i === end;
+        if (label) layer += txt(x(i),stagger ? 173 : 145,digit(i),19,ink,650);
+      }
+      const guide = (n,y) => line([x(n),y],[x(n),108],'#879fa4',1.5,'stroke-dasharray="4 3"');
+      layer += guide(0,29) + guide(a,29);
+      layer += arrow([x(0),29],[x(a),29],green,4.8);
+      layer += txt(320 - 156 * Math.sign(a),35,'第一步　' + digit(a,true),19,green,700);
+      if (shown) {
+        layer += guide(end,77);
+        layer += arrow([x(a),77],[x(end),77],orange,4.8);
+        layer += circ(x(end),112,6,orange,ink,1);
+        const side = a + end >= 0 ? -1 : 1;
+        layer += txt(320 + 156 * side,83,'第二步　' + digit(move,true),19,orange,700);
+      } else {
+        layer += circ(x(a),77,5,'white',orange,3);
+        layer += txt(320 - 156 * Math.sign(a),83,'第二步往哪邊？',19,orange,650);
+      }
+      const info = '從 0 到 ' + digit(a) +
+        (shown ? '，再往' + direction(move) + '到 ' + digit(end) : '，等你預測第二步');
+      el('walkDrawing').innerHTML = svg(unequal ? '0 0 640 186' : '0 0 640 163',layer,info);
+    }
+
+    function renderWalk() {
+      const move = subtract ? -b : b;
+      const end = a + move;
+      const correct = guess === Math.sign(move);
+      const card = unequal ? 2 : b < 0 ? 1 : 0;
+      const custom = a < 0 || (unequal && b < 0);
+      mark('walkCards',custom ? -1 : card);
+      mark('walkOps',subtract ? 1 : 0);
+      mark('walkGuess',guess === 0 ? -1 : guess < 0 ? 0 : 1);
+      needle('A',a,green);
+      needle('B',b,orange);
+      const label = custom ? '自訂' : ['甲','乙','丙'][card];
+      put('walkPair',label + '　(a, b) = (' + digit(a,true) + ', ' + digit(b,true) +
+        ')　｜　一格 ' + (unequal ? '0.2' : 'r'));
+      const op = subtract ? ' − ' : ' + ';
+      const calculation = 'a' + op + 'b = ' + digit(a) + op + operand(b);
+      put('walkFormula',calculation + (correct ? ' = ' + digit(end) : ' = ?'));
+      numberLine(move,correct);
+      const bDir = 'b 是' + (b < 0 ? '負' : '正') + '數，原本往' + direction(b) + '。';
+      const rule = subtract ? '減去 b 要反向走' : '加上 b 要照原方向走';
+      let note = '先看橙色的 b。' + rule + '。請選往左或往右。';
+      if (guess && !correct) note = '再想一次。' + bDir + rule + '，第一步的位置不變。';
+      if (correct) {
+        note = bDir + rule + '，所以往' + direction(move) + '走 ' +
+          digit(Math.abs(move)) + '，停在 ' + digit(end) + '。';
+        if (end === 0) note += '兩步剛好抵銷。';
+        if (end < 0) note += '負號表示在 0 的左邊。';
+      }
+      put('walkReply',note);
+      const board = el('walkLab');
+      board.dataset.state = [a,b,subtract ? 1 : 0,guess].join(',');
+      board.dataset.finish = correct ? String(end) : '';
+    }
+
+    function predict() { guess = 0; renderWalk(); }
+    function selectCard(index) {
+      unequal = index === 2;
+      a = unequal ? 3 : 1;
+      b = unequal ? 4 : index === 1 ? -1 : 1;
+      subtract = false;
+      predict();
+    }
+    buttons('walkCards').forEach((key,i) => { key.onclick = () => selectCard(i); });
+    buttons('walkOps').forEach((key,i) => { key.onclick = () => { subtract = i === 1; predict(); }; });
+    buttons('walkGuess').forEach((key,i) => {
+      key.onclick = () => { guess = i === 0 ? -1 : 1; renderWalk(); };
+    });
+    el('flipA').onclick = () => { a = -a; predict(); };
+    el('flipB').onclick = () => { b = -b; predict(); };
+    el('walkReset').onclick = () => selectCard(0);
+    selectCard(0);
+  })();
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const card = document.getElementById('inferLab');
+  const choice = [null, null];
+  const feedback = [
+    [
+      'r + r = 2r。亮格還有長度，就有可能亮，和甲必暗衝突。試試另一個算式。',
+      'r − r = 0。亮格歸零，符合甲必暗。亮格選減法。'
+    ],
+    [
+      'r + (−r) = 0。暗格歸零，符合乙必亮。暗格選加法。',
+      'r − (−r) = r + r = 2r。暗格還有長度，就有可能暗，和乙必亮衝突。試試另一個算式。'
+    ]
+  ];
+  const target = [null, null];
+  const reveal = document.getElementById('reasoning');
+  function show() {
+    const ok = [choice[0] === 1, choice[1] === 0];
+    ['A', 'B'].forEach((key, i) => {
+      const valid = target[i] === 1 - i;
+      const hint = card.querySelector('#hint' + key);
+      hint.dataset.state = target[i] === null ? 'start' : valid ? 'ok' : 'retry';
+      hint.textContent = target[i] === null ? '找不會出現的燈號。'
+        : valid ? ['亮的機率是 0，找能消掉亮格的算法。', '暗的機率是 0，找能消掉暗格的算法。'][i]
+        : ['若暗格是 0，就不可能暗了。甲卻必暗，請改選。', '若亮格是 0，就不可能亮了。乙卻必亮，請改選。'][i];
+      card.querySelector('#trial' + key).hidden = !valid;
+      const note = card.querySelector('#why' + key);
+      const op = choice[i];
+      note.dataset.state = op === null ? 'start' : ok[i] ? 'ok' : 'retry';
+      note.textContent = op === null ? '先心算，再按一項核對。' : feedback[i][op];
+      for (const [id, selected] of [['zero', target[i]], ['test', op]]) {
+        card.querySelectorAll('#' + id + key + ' button').forEach((b, j) => {
+          b.setAttribute('aria-pressed', String(selected === j));
+        });
+      }
+    });
+    reveal.open = ok.every(Boolean);
+    card.querySelector('#inferResult').textContent = reveal.open
+      ? '兩格都找到了。往下看，試著排除兩格都用加法的猜法。'
+      : ok[0] ? '甲已符合。用乙找出另一格的算法。'
+      : ok[1] ? '乙已符合。用甲找出另一格的算法。'
+      : '先選不會出現的那一格，再找讓它歸零的算法。';
+  }
+  ['A', 'B'].forEach((key, i) => {
+    card.querySelectorAll('#zero' + key + ' button').forEach((button, j) => {
+      button.onclick = () => {
+        if (target[i] !== j) choice[i] = null;
+        target[i] = j;
+        show();
+      };
+    });
+    card.querySelectorAll('#test' + key + ' button').forEach((button, j) => {
+      button.onclick = () => {
+        choice[i] = j;
+        show();
+      };
+    });
+  });
+  card.querySelector('#inferReset').onclick = () => {
+    target.fill(null);
+    choice.fill(null);
+    show();
+  };
+  show();
+
+  // 數值以百分之一為單位，保留草稿的符號。
+  const cards = [
+    ['甲', 'r', 'r', '2r', '0', '1', '0', 50, 0],
+    ['乙', 'r', '−r', '0', '2r', '0', '1', 50, 100],
+    ['丙', '0.6', '0.8', '1.4', '−0.2', '1.4/√2', '−0.2/√2', 64, 2],
+    ['丙翻面', '0.6', '−0.8', '−0.2', '1.4', '−0.2/√2', '1.4/√2', 64, 98]
+  ];
+  const switches = [...document.querySelectorAll('#ledgerKeys button')];
+  function traceCard(index) {
+    const [name, a, b, sum, diff, dark, light, start, final] = cards[index];
+    const row = (label, left, right) =>
+      '<tr><th scope="row">' + label + '</th><td>' + left + '</td><td>' + right + '</td></tr>';
+    const meter = (title, p) =>
+      '<div class="meter">' + title + '<div class="ends"><span>暗 ' + (100 - p) +
+      '%</span><span>亮 ' + p + '%</span></div><div class="bar"><div style="width:' +
+      (100 - p) + '%"></div></div></div>';
+    const square = p => p * 2 / 100 + ' ÷ 2 = ' + p / 100;
+    switches.forEach((b, k) => b.setAttribute('aria-pressed', String(k === index)));
+    document.getElementById('ledgerView').innerHTML =
+      '<table><thead><tr><th>' + name + '</th><th>暗格</th><th>亮格</th></tr></thead><tbody>' +
+      row('原卡', a, b) +
+      row('草稿', '和 ' + sum, '差 ' + diff) +
+      row('新振幅', dark, light) +
+      row('長度', dark.replace('−', ''), light.replace('−', '')) +
+      row('長度平方', square(100 - final), square(final)) +
+      '</tbody></table>' + meter('原卡直接讀', start) + meter('先換再讀', final);
+  }
+  switches.forEach((button, i) => { button.onclick = () => traceCard(i); });
+  traceCard(2);
+})();
+</script>
+</body>
+</html>

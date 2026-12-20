@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>縮正方形實驗｜用邊長縮放使面積減半｜W02 v8.38.3</title>
+<style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #143249;
+      --teal: #00655d;
+      --rust: #a33f14;
+      --line: #c6d8d6;
+      --pale: #edf6f3;
+    }
+    body {
+      margin: 0;
+      background: #fbfaf6;
+      color: var(--ink);
+      font: 18px/1.85 "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .shell { width: min(880px, 92%); margin: auto; }
+    nav, footer, .controls, .ends, .track {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .55rem;
+    }
+    nav, footer, .ends { justify-content: space-between; }
+    nav, footer { font-size: .92rem; padding: 1rem 0; color: #496475; }
+    nav { border-top: 5px solid var(--ink); border-bottom: 1px solid var(--line); }
+    footer { border-top: 1px solid var(--line); margin: 2rem 0 4rem; }
+    a { color: var(--teal); text-underline-offset: .22em; }
+    header { margin: 2rem 0 0; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.42; }
+    h1 { font-size: clamp(2rem, 5vw, 3.15rem); letter-spacing: .01em; }
+    .kicker, .eyebrow { color: var(--teal); letter-spacing: .08em; font-weight: 750; }
+    .kicker { margin-bottom: .45rem; }
+    .lead { font-size: 1.19em; line-height: 1.7; }
+    section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin: 2.2rem 0; }
+    h2 { margin-bottom: 1em; font-size: clamp(1.32rem, 3vw, 1.7rem); color: var(--teal); }
+    h3 { font-size: 1.14em; margin: 1.1em 0 .5em; }
+    p, li { margin: .78rem 0; }
+    ol { padding-left: 1.6rem; }
+    li::marker { color: var(--teal); font-weight: 800; }
+    em strong { font-weight: 800; font-style: italic; color: var(--teal); }
+    .example, .equation, .takeaway {
+      padding: 1rem 1.35rem;
+      border-left: 4px solid var(--teal);
+      background: var(--pale);
+      margin: 1.3rem 0;
+    }
+    .example > :first-child, .lab > :first-child { margin-top: 0; }
+    .example > :last-child, .lab > :last-child { margin-bottom: 0; }
+    .equation { font-size: 1.04em; }
+    .takeaway { background: #fff2e5; border-color: #c96629; }
+    .lab, fieldset, details {
+      margin: 1.35rem 0;
+      padding: clamp(.85rem, 2.5vw, 1.5rem);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      min-width: 0;
+      background: #fff;
+    }
+    .lab { box-shadow: 0 6px 22px #193a4608; }
+    summary, legend { color: #104c56; cursor: pointer; font-weight: 720; }
+    legend { padding: 0 .25rem; cursor: auto; max-width: 100%; }
+    details { padding-block: .8rem; }
+    button {
+      color: #113f51;
+      font-family: inherit;
+      font-weight: 650;
+      font-size: 1rem;
+      line-height: 1.5;
+      border: 1px solid #88a9b2;
+      border-radius: 8px;
+      background: white;
+      padding: .56rem .98rem;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    button:hover { background: #e1f3ee; }
+    button:disabled { background: #eff2f1; border-color: #dce5e4; color: #64767a; cursor: default; }
+    button[aria-pressed="true"], #advance:enabled, #same:enabled { background: var(--teal); border-color: var(--teal); color: white; }
+    :focus-visible { outline: 3px solid #df7f38; outline-offset: 3px; }
+    .plain { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+    .timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: 1.15rem 0; }
+    .timeline > div { background: #f0f6f7; padding: .9rem; border-radius: 8px; }
+    .timeline span { color: #44626b; font-size: .93rem; }
+    .timeline b { display: block; margin-top: .4rem; font-size: 1.17em; }
+    .result, .right, .wrong { padding: .75rem 1rem; background: var(--pale); color: #005a53; }
+    .wrong { background: #fff2e6; color: #8d360d; }
+    .steps { border-left: 2px solid var(--line); padding-left: 1.4rem; }
+    .steps h3 { color: #96521f; }
+    .plot { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: center; gap: 1.4rem; }
+    .sphere { text-align: center; }
+    #ball { max-width: 345px; margin: auto; touch-action: none; cursor: grab; user-select: none; }
+    #ball:active { cursor: grabbing; }
+    #ball svg { width: 100%; display: block; pointer-events: none; }
+    #home { min-height: 36px; font-size: .94rem; padding: .25rem .75rem; }
+    .track { margin: 1rem 0 0; font-size: 1rem; }
+    .track span { padding: .25rem .85rem; border-radius: 6px; background: #f1f4f5; }
+    .track .now { color: white; background: var(--rust); }
+    .track .past { color: #04574f; background: #d5eee7; }
+    .meter { margin-top: 1rem; font-size: 1rem; }
+    .bar { height: 10px; background: #d26935; border-radius: 6px; overflow: hidden; }
+    .bar div { height: 100%; background: var(--teal); }
+    .ends span:first-child { color: var(--teal); }
+    .ends span:last-child { color: var(--rust); }
+    .pairLab { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .pairLab svg { display: block; width: min(100%, 220px); margin: auto; }
+    .pairLab p { font-size: 1rem; line-height: 1.5; }
+    .pairLab > div { display: flex; flex-direction: column; }
+    .pairLab .meter { margin-top: auto; }
+    @media(max-width: 530px) { .pairLab { grid-template-columns: 1fr; } }
+    .deck { display: flex; gap: .6rem; margin: 1em 0; }
+    .deck span {
+      width: clamp(42px, 8vw, 66px);
+      aspect-ratio: 4/5;
+      display: grid;
+      place-content: center;
+      border-radius: 8px;
+      background: #d9efe9;
+      border: 1px solid #80bdb4;
+      color: #00504c;
+      font-size: 1.25rem;
+      font-weight: 750;
+    }
+    .deck span.alt { background: #ffebda; color: #8b320b; border-color: #df9e75; }
+    table { width: 100%; border-collapse: collapse; text-align: center; background: white; }
+    th, td { border: 1px solid var(--line); padding: .6rem; }
+    thead { background: var(--pale); }
+    .source, .hint { font-size: .95rem; color: #43626c; }
+    fieldset p:empty { display: none; }
+    @media (max-width: 670px) {
+      body { font-size: 17px; }
+      .timeline { grid-template-columns: 1fr 1fr; }
+      .plot { grid-template-columns: 1fr; gap: .25rem; }
+      #ball { max-width: 265px; }
+      .sphere { margin-bottom: 1em; }
+      button { flex: auto; padding: .5rem .65rem; }
+      .track { gap: .2rem; font-size: .9rem; }
+      .track span { padding: .2rem .4rem; }
+      th, td { padding: .45rem .2rem; }
+      .ends { gap: .25rem; }
+    }
+
+
+    .areaPair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: .5rem 1.4rem;
+      margin: .85rem auto;
+    }
+    #areaDraw { width: min(100%, 234px); }
+    #areaDraw svg { display: block; width: 100%; }
+    #areaRead { flex: 0 1 315px; }
+    #areaRead h4, #areaRead p { margin: .45rem 0; }
+    .oddsRows, .signShow, .geoGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .oddsRows > div, .signShow > div, .geoGrid > div {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .75rem 1rem;
+      background: #fcfefd;
+      min-width: 0;
+    }
+    .oddsRows h3, .signShow h3, .geoGrid h4 {
+      color: var(--ink);
+      margin: 0 0 .5rem;
+    }
+    .oddsRows .meter { margin-top: .5rem; }
+    .covered {
+      margin: 1.1rem 0 .4rem;
+      padding: .6rem;
+      color: #345564;
+      text-align: center;
+      border: 1px dashed #89a5ac;
+      border-radius: 8px;
+    }
+    .geoGrid svg, .signShow svg {
+      display: block;
+      width: min(100%, 270px);
+      margin: auto;
+    }
+    #walkFace svg { width: 100%; }
+    .signShow ol { padding-left: 1.4rem; }
+    .signShow > div { display: flex; flex-direction: column; gap: .4rem; }
+    .signShow .meter { margin-top: auto; }
+    .geoGrid h4 { font-size: 1rem; text-align: center; }
+    .angleRow {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin: 1rem 0;
+    }
+    #turnAngle { flex: 1 1 205px; min-width: 0; width: 100%; accent-color: var(--teal); }
+    #angleLabel { font-weight: 700; color: var(--rust); }
+    #ySteps button:enabled:not(.plain) { background: var(--teal); color: white; }
+    .mathStep { margin: .65rem 0; font-size: 1rem; }
+    @media (max-width: 680px) {
+      .geoGrid, .signShow { grid-template-columns: minmax(0, 1fr); }
+      .oddsRows { gap: .5rem; }
+      .oddsRows > div { padding: .45rem; }
+      .oddsRows .meter, .oddsRows .covered { font-size: .85rem; }
+      .oddsRows .ends { gap: .12rem; }
+      .angleRow { gap: .3rem; }
+      .geoGrid svg, #walkFace svg { width: min(100%, 290px); }
+    }
+
+    #firstDials { width: min(100%, 410px); margin: 0 auto 1.3rem; }
+    #firstDials svg { display: block; width: 100%; }
+    .firstLabels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .2rem;
+      color: var(--teal);
+      font-weight: 700;
+      font-size: .94rem;
+      text-align: center;
+    }
+    .firstLabels span:last-child { color: var(--rust); }
+    .scalePair, .ruleColumns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+      margin: 1rem 0;
+    }
+    #tileBoard svg, .walkCase svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      max-width: 335px;
+    }
+    .stepName {
+      margin: .55rem 0;
+      font-size: 1.14rem;
+      color: var(--teal);
+      font-weight: 750;
+    }
+    .walkCase {
+      text-align: center;
+      background: #f7fbfa;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .6rem .45rem .5rem;
+      line-height: 1.55;
+    }
+    .walkCase h4 { margin: 0; font-size: 1.08em; }
+    .walkSum { font-weight: 700; color: #142e41; }
+    .walkMatch { color: var(--teal); min-height: 1.5em; }
+    .walkCase[data-miss="yes"] .walkMatch { color: #a43e14; }
+    .rulePick { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+    .rulePick .controls { margin: .32rem 0; }
+    .rulePick > span { font-weight: 700; }
+    #scaleLab .equation { margin: .6rem 0; font-size: 1.07rem; }
+    #tileStory { margin-bottom: 0; }
+    @media (max-width: 680px) {
+      .scalePair, .ruleColumns { grid-template-columns: minmax(0,1fr); gap: .55rem; }
+      #tileBoard svg { max-width: 275px; }
+      .rulePick { margin-top: .55rem; gap: .3rem; }
+      .rulePick .controls { margin: 0; flex: auto; }
+      .walkCase svg { max-width: 245px; }
+      .walkCase { font-size: .96rem; }
+      .stepName { font-size: 1rem; }
+    }
+    .miniUnit { margin: 2.2rem 0; scroll-margin-top: 1rem; }
+    .miniUnit h2 { margin-bottom: .55rem; }
+    .normView {
+      display: grid;
+      gap: 1.2rem;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      margin: .6rem 0 1rem;
+    }
+    #normDrawing svg { width: 100%; display: block; }
+    .normNumbers {
+      min-width: 0;
+      padding: .85rem 1rem;
+      background: #f0f6f4;
+      border-radius: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    #normSum { font-weight: 700; }
+    #normWork { font-size: .94rem; }
+    #normMeter { margin-top: .85rem; }
+    #normFill { height: 16px; position: relative; background: #d3e2e1; display: flex; }
+    #normFill span:first-child { background: #00655d; }
+    #normFill span:last-child { background: #ae451d; }
+    #normFill::after {
+      content: ""; position: absolute; left: 50%; top: -5px;
+      width: 2px; height: 26px; background: var(--ink); box-shadow: 0 0 0 1px white;
+    }
+    .normScale { display: flex; justify-content: space-between; font-size: .88rem; margin-top: 5px; }
+    @media (max-width: 780px) {
+      .normView { grid-template-columns: minmax(0,1fr); gap: .45rem; }
+      #normDrawing { max-width: 380px; margin: auto; width: 100%; }
+      .normNumbers { padding: .65rem; }
+    }
+  </style>
+<style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="章節">
+<span>W02　／　08　量測　·　v8.38.3</span>
+<a href="08-measure.html">量測篇全文</a>
+</nav>
+<main>
+<article class="miniUnit" id="whyRoot">
+<h1>縮正方形實驗｜用邊長縮放使面積減半</h1>
+<p>一盞燈每次只會亮或暗。把兩種結果的機率加起來，應該剛好是 100%，也就是 1。
+        假如算到一半，兩格的面積合計是 2。怎麼把 2 變成 1，又讓兩格維持原來的比例？</p>
+<p>我們用兩個正方形記帳。暗用綠色，亮用橙色。每格先算一個長度，再用「長度 × 長度」求面積。
+        只有把兩格的面積合計調到 1，才能把兩格的面積當成這兩種結果的機率。</p>
+<h2>先試最直覺的做法</h2>
+<p>先給你一筆算到一半的資料。暗那格有四塊面積各為 ½ 的磚，合起來面積是 2。
+        亮那格沒有方磚，面積是 0。只有 0 乘自己才會得到 0，所以圖上把邊長標為 0。目標是把總面積從 2 縮成 1，同時保持正方形的形狀。</p>
+<p>看圖中橫條，中央刻線是 1。猜猜按「邊長 ÷ 2」會剛好停在線上嗎？
+        按下去，數一數綠色還蓋住幾塊磚。再試「邊長 ÷ 1.4」，看合計比 1 多還是少。</p>
+<div class="lab" id="normLab">
+<h2>讓兩格的面積合計剛好等於 1</h2>
+<div aria-label="選起點" class="controls" id="normCases" role="group">
+<button>四塊在暗格</button>
+<button>兩格各一半</button>
+<button>改用不等長</button>
+</div>
+<p class="hint" id="normStart"></p>
+<div class="normView" id="normView">
+<div id="normDrawing"></div>
+<div class="normNumbers" role="status">
+<div class="stepName" id="normDiv"></div>
+<div id="normWork"></div>
+<div id="normSum"></div>
+<div aria-hidden="true" id="normMeter">
+<div id="normFill"><span></span><span></span></div>
+<div class="normScale"><span>0</span><span>目標 1</span><span>2</span></div>
+</div>
+</div>
+</div>
+<div aria-label="每次從原圖選相同的邊長除數" class="controls" id="normKeys" role="group">
+<button>原長</button>
+<button>邊長 ÷ 2</button>
+<button>邊長 ÷ 1.4</button>
+<button>邊長 ÷ √2</button>
+</div>
+<p aria-live="polite" class="result" id="normNote"></p>
+<p class="hint">虛線框是各格原來的大小。每次都從原圖縮，寬、高一起變。切換起點時會回到原長。</p>
+<button class="plain" id="normReset">回到第一題</button>
+</div>
+<h2>邊長減半使面積只剩四分之一</h2>
+<p>如果只把寬減半，就留下兩塊，面積恰好是 1，卻成了長方形。
+        這裡要算同一個長度的平方，所以高也得減半。這樣只剩一塊，面積是 ½，少了一半。</p>
+<p>先不猜數字，把要找的正除數叫做 d。想像用一張正方形照片做縮圖。假設原本一條邊長是 s，寬和高都從 s 變成 s ÷ d。
+        新面積就是 (s ÷ d) × (s ÷ d) = (s × s) ÷ (d × d)。式子中的 s × s 是原面積，所以面積一共除以 d × d。</p>
+<div class="equation">
+        邊長除以 2　→　面積除以 2 × 2 = 4　→　2 ÷ 4 = 0.5<br/>
+        邊長除以 1.4　→　面積除以 1.4 × 1.4 = 1.96　→　2 ÷ 1.96 ≈ 1.0204<br/>
+        要從 2 正好到 1　→　面積要除以 2　→　找出 d × d = 2 的正數
+      </div>
+<p>這個「自己乘自己剛好等於 2 的正數」就叫<em><strong>根號二</strong></em> ，寫成 √2，約為 1.4142。
+        按「邊長 ÷ √2」核對。寬和高各除以 √2，面積就除以 √2 × √2 = 2。暗是 1，亮仍是 0，所以這一回合必暗。</p>
+<h2>保持兩格的面積比例</h2>
+<p>按「兩格各一半」。起初每格面積各為 1，兩格合計仍是 2。想讓兩格維持一樣大，能只縮綠色嗎？
+        試按「邊長 ÷ √2」。兩格各從 1 變成 ½，加起來剛好是 1。</p>
+<p>這就是<em><strong>兩格都要用同一個除數</strong></em> 的原因。每一格的面積都減半，合計也減半，原有的比例就保留下來了。
+        像這樣維持兩格的比例，把總和調回 1，數學上叫做<em><strong>正規化</strong></em> 。</p>
+<details>
+<summary>不等長的兩格等比例縮放</summary>
+<p>按「改用不等長」。一格邊長 1.4，另一格 0.2，面積分別是 1.96 和 0.04。合起來仍是 2。
+          先預測哪一格更大，再按「邊長 ÷ √2」。綠色面積為 1.96 ÷ 2 = 0.98，橙色為 0.04 ÷ 2 = 0.02。
+          暗的機率是 98%，亮是 2%。合計 100% 不表示兩邊一定各半。</p>
+</details>
+<p class="hint">這是自編的縮放實驗。這裡的起始總面積都是 2。如果起始總面積已經是 1，就不用再縮。</p>
+</article>
+</main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const put = (id, s) => { el(id).textContent = s; };
+  const rad = d => Math.PI * d / 180;
+  const clip = (a,l,h) => Math.min(h,Math.max(l,a));
+  const F = x => Number(x.toFixed(4));
+  const pct = p => F(p*100)+'%';
+  const pos = a => a.map(F).join(',');
+  const col = ['#086c71','#bb4e22'];
+  const ink = '#12324b';
+  const paper = '#fafcfb';
+  const line = (a,b,c=ink,w=1,opt='') =>
+    '<line x1="'+F(a[0])+'" y1="'+F(a[1])+'" x2="'+F(b[0])+'" y2="'+F(b[1])+'" stroke="'+c+'" stroke-width="'+w+'" '+opt+'/>';
+  const circ = (x,y,r,fill,edge='none',w=1,opt='') =>
+    '<circle cx="'+F(x)+'" cy="'+F(y)+'" r="'+F(r)+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="'+w+'" '+opt+'/>';
+  const txt = (x,y,s,sz=14,c=ink,weight=500) =>
+    '<text x="'+F(x)+'" y="'+F(y)+'" text-anchor="middle" font-size="'+sz+'" font-weight="'+weight+'" fill="'+c+'">'+s+'</text>';
+  const poly = (a,c,edge='none') =>
+    '<polygon points="'+a.map(pos).join(' ')+'" fill="'+c+'" stroke="'+edge+'" stroke-width=".85" stroke-linejoin="round"/>';
+  function arrow(a,b,c,w=2) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+    if(d<2)return circ(...a,3,c);
+    const u=dx/d,v=dy/d,h=Math.min(d*.42,w*3.9);
+    const q=[b[0]-u*h,b[1]-v*h];
+    return line(a,q,c,w)+poly([b,[q[0]-v*h*.46,q[1]+u*h*.46],
+      [q[0]+v*h*.46,q[1]-u*h*.46]],c);
+  }
+  function svg(v,s,desc) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+v+'" role="img" aria-label="'+desc+'">'+s+'</svg>';
+  }
+  const buttons = id => [...el(id).querySelectorAll('button')];
+  function mark(id, active) {
+    buttons(id).forEach((b, i) => b.setAttribute('aria-pressed', i === active));
+  }
+  // 圖中一單位邊長是 106。兩格永遠使用同一把尺。
+  const samples = [
+    [2, 0, '起點　暗有四塊，每塊 ½。亮是 0。'],
+    [1, 1, '起點　兩格邊長都是 1，面積各為 1。'],
+    [1.96, 0.04, '起點　暗的邊長是 1.4，亮的邊長是 0.2。']
+  ];
+  const divisors = [1, 2, 1.4, Math.SQRT2];
+  const names = ['原長', '邊長 ÷ 2', '邊長 ÷ 1.4', '邊長 ÷ √2'];
+  let sampleIndex = 0;
+
+  function drawPair(initial, areas) {
+    let fig = '';
+    const width = 106;
+    for (let i = 0; i < 2; i++) {
+      const x = 17 + 183 * i;
+      const y = 185;
+      const label = i ? '亮' : '暗';
+      const tone = i ? '#ae451d' : '#00655d';
+      const size = width * Math.sqrt(areas[i]);
+      const start = width * Math.sqrt(initial[i]);
+      fig += txt(x + 75, 21, label + '格', 16, tone, 700);
+      if (start > 0) {
+        fig += '<rect x="' + x + '" y="' + (y - size) + '" width="' + size +
+          '" height="' + size + '" fill="' + tone + '" opacity=".88" class="normPatch"/>';
+        fig += '<rect x="' + x + '" y="' + (y - start) + '" width="' + start +
+          '" height="' + start + '" fill="none" stroke="#315663" stroke-width="1.7" stroke-dasharray="5 4"/>';
+        if (!sampleIndex) {
+          for (const [a,b] of [
+            [[x + start/2,y - start], [x + start/2,y]],
+            [[x,y - start/2], [x + start,y - start/2]]
+          ]) {
+            fig += line(a,b,'#fff',3.2) + line(a,b,'#668b91',1.2,'stroke-dasharray="3 3"');
+          }
+        }
+      } else {
+        fig += txt(x + 75, 115, '邊長 0', 16, tone, 500);
+      }
+      fig += line([x,y + 1], [x + 150,y + 1], '#69808b', 1.3);
+      fig += txt(x + 75, 212, '面積 ' + F(areas[i]), 16, tone, 700);
+    }
+    return svg('0 0 367 227', fig, '面積由左到右，暗 ' + F(areas[0]) + '，亮 ' + F(areas[1]));
+  }
+
+  function resizePair(index) {
+    const initial = samples[sampleIndex];
+    const d = divisors[index];
+    const factor = index === 3 ? 2 : d * d;
+    const areas = [initial[0] / factor, initial[1] / factor];
+    const total = areas[0] + areas[1];
+    mark('normKeys', index);
+    mark('normCases', sampleIndex);
+    put('normStart', initial[2] + ' 原面積合計為 2。');
+    el('normDrawing').innerHTML = drawPair(initial, areas);
+    put('normDiv', names[index]);
+    const equations = [
+      '面積保持原來的大小',
+      '面積 ÷ (2 × 2) = 面積 ÷ 4',
+      '面積 ÷ (1.4 × 1.4) = 面積 ÷ 1.96',
+      '面積 ÷ (√2 × √2) = 面積 ÷ 2'
+    ];
+    put('normWork', equations[index]);
+    put('normSum', '合計　2 ÷ ' + F(factor) + (index === 2 ? ' ≈ ' : ' = ') + F(total));
+    el('normFill').querySelectorAll('span').forEach((part,i) => {
+      part.style.width = (areas[i] * 50) + '%';
+    });
+    const done = '正好到 1。暗 ' + pct(areas[0]) + '、亮 ' + pct(areas[1]) + '。';
+    const notes = [
+      '超過目標。面積合計是 2，還不能當作機率。試著讓邊長減半。',
+      (!sampleIndex ? '綠色只蓋住一塊。' : '') + '寬和高都減半，面積只剩四分之一。合計 0.5，縮得太多。',
+      '還多約 0.0204。1.4 乘自己略小於 2，邊長還要再縮一點。請試精確的除數。',
+      done + ['原來的四塊現在只占兩塊的面積。','兩格都減半，仍然一樣大。','兩格都減半，原來較大的仍然較大。'][sampleIndex]
+    ];
+    put('normNote', notes[index]);
+  }
+
+  buttons('normKeys').forEach((b,i) => { b.onclick = () => resizePair(i); });
+  function restartPair(i) {
+    sampleIndex = i;
+    resizePair(0);
+  }
+  buttons('normCases').forEach((b,i) => { b.onclick = () => restartPair(i); });
+  el('normReset').onclick = () => restartPair(0);
+  restartPair(0);
+})();
+</script>
+</body>
+</html>

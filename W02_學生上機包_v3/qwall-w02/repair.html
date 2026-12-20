@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>保存量測前的狀態，讓模擬器從第二步繼續｜W02 v8.38.3</title>
+<link href="reader.css" rel="stylesheet"/>
+<script>
+    function forwardOldSection() {
+      if (['#data','#row','#count','#quotedWalk','#testHere','#testResult'].includes(location.hash)) {
+        location.replace('records.html'+location.hash);
+      }
+    }
+    forwardOldSection();
+    window.addEventListener('hashchange',forwardOldSection);
+</script><style>
+main .path24 {display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin:1.4rem 0}
+main .path24 a {font-weight:700;text-underline-offset:.2em}
+main .try24 {margin:1.6em 0;padding:1em 1.2em;border:1px solid #a7c4bf;border-radius:.45rem;background:#fff}
+main .try24 h3 {margin:.1em 0 .6em;font-size:1.09em}
+main .try24 button {margin:.15em .12em;cursor:pointer}
+main .try24 button[aria-pressed="true"] {background:#005f58;color:#fff}
+main .try24 output {display:block;font-weight:700;color:#75410d;padding:.5em 0 .1em;line-height:1.72}
+main .track24 {display:block;height:.75rem;background:#e0ebe9;overflow:hidden;border-radius:2px;margin:.15em 0 .9em}
+main .track24 i {display:block;height:100%;background:#cf580f}
+main .track24.teal i {background:#007467}
+main .ink24 {color:#00594e;font-weight:bold;font-variant-numeric:tabular-nums}
+main .steps24 {margin:1.4em 0;background:#ebf3ee;padding:1em;border-left:4px solid #127469}
+main .steps24 p {margin:.35em 0}
+main .card24 {display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+main .card24 > div {background:#edf5f5;padding:.75rem;border-top:3px solid #006558;overflow-wrap:anywhere;min-width:0}
+main .card24 > div+div {background:#fff3eb;border-color:#af470e}
+main .card24 small {display:block;line-height:1.6}
+main .card24 b {font-size:1.14em}
+main .try24 code {white-space:normal;overflow-wrap:anywhere}
+main table {max-width:100%}
+main .shift24 {margin:.6em auto;max-width:530px;display:block;width:100%;height:auto}
+main .try24 svg text {font-family:"Microsoft JhengHei",sans-serif}
+main .return24 {font-size:.94em;margin:2rem 0}
+main em strong {font-style:italic;font-weight:750}
+main :is(h2,h3)[id] {scroll-margin-top:1rem}
+@media (max-width:550px){
+  main .try24 {padding:.75rem}
+  main .card24 {gap:.35rem}
+  main .card24 > div {padding:.55rem}
+  main table {width:100%;table-layout:fixed;font-size:.92rem}
+  main td,main th {padding:.32em;overflow-wrap:anywhere;white-space:normal}
+  main .try24 button {font-size:.91rem}
+}
+
+</style><style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<header>
+<nav aria-label="章節工具">
+<a href="index.html">W02　量子量測</a>
+<a href="index.html#contents">目錄</a>
+<a href="workshop.html#open" target="_blank">實作工作臺 ↗</a>
+<a href="repair.html" target="_blank">存檔實作 ↗</a>
+<a href="index.html#deliver" target="_blank" rel="noopener">回正文看交件清單 ↗</a>
+<a href="records.html">報表檢查</a></nav>
+</header>
+<main><div class="kicker">第 2 章　／　兩個五十　·　v8.38.3</div><h1>保存量測前的狀態，讓模擬器從第二步繼續</h1>
+<p id="identity">學生副本。測試只讀同一層的 patch.js。</p>
+<p>昨天同事用模擬器做了兩次實驗，都在第二步開始前存檔。他在工作紀錄裡寫道：「現在就量，兩次都有 64% 的機會亮。先做完第二步再量，第一次只剩 2%，第二次卻有 98%。」今天你接手，發現兩份檔案留下的數值完全相同。程式要靠什麼分出這兩種結果？</p>
+<p>這個實驗可以單獨做。先用紙筆追一次錯誤，再看兩張圖，等你知道應該保留哪兩個數，才需要改程式。圖表已備好資料。要動手修復，請將學生 ZIP 解壓，在 qwall-w02 資料夾開啟 repair.html。由「存檔實作」進來，也會到這一頁。</p>
+<div class="path24">
+<a href="#fix">找出遺失的資料</a><a href="#lamp">從數字預測亮燈</a>
+<a href="#saveStep">改一支函式</a><a href="#checkpoint">試算與下載</a><a href="#reopen24">讀回檔案</a><a href="#evidence">本頁交接・填五欄</a>
+</div>
+<h2 id="fix">L11　找出兩份進度檔從哪一步開始無法區分</h2>
+<p>想像同事交來兩張紙。第一張寫 0.6 和 0.8，第二張寫 0.6 和 −0.8。你要用左邊的數減右邊的數。第一張算得 0.6 − 0.8 = −0.2。第二張要減掉負數，等於 0.6 + 0.8 = 1.4。</p>
+<p>同事若在交接前先把每個數乘自己，兩張紙就都寫成 0.36 和 0.64。此時連哪一張應該算出 1.4 都分不出來了。即使負責讀檔的人沒有看錯一個字，也無法判斷右邊原本是正數還是負數。我們得從寫入檔案的那一步查起。</p>
+<h3>先找兩張紙在哪一步變得一樣</h3>
+<p>下圖左邊是交件前的兩個原數，右邊是檔案實際留下的值。先選「同向，存平方」，再選「反向，存平方」。只改右邊那個數的正負號。最後試「反向，存原數」，看看哪種做法能留下負號。這是計算示範，尚未改動你的檔案。</p>
+<div class="try24" id="store24">
+<h3>比較輸入與寫進檔案的內容</h3>
+<p>同向表示兩個數都正，反向表示第二個數為負。左右方括號裡依序有兩個數。</p>
+<button>同向，存平方</button>
+<button>反向，存平方</button>
+<button>反向，存原數</button>
+<div class="card24">
+<div><small>寫入以前</small><b id="input24"></b></div>
+<div><small>檔案裡的兩個數</small><b id="stored24"></b></div>
+</div>
+<output aria-live="polite" id="why24"></output>
+</div>
+
+<p>到這裡，你已經能提出一個修正方向，存入原來的兩個數。下一步要先算出修正後應看見的結果，才有辦法驗收程式。</p>
+<h2 id="lamp">從兩個數預測一盞燈的結果</h2>
+<p>模擬器處理的基本單位叫作<em><strong>量子位元</strong></em> 。對它做一次<em><strong>量測</strong></em> ，會得到 0 或 1。畫面用暗燈表示 0，亮燈表示 1。一回只會得到一個結果。</p>
+<p>量測之前，模擬器得預測兩種可能。替這一回畫一張卡，左欄給暗，右欄給亮。把同事第一張紙的兩個數放進去。左欄寫 a = 0.6，右欄寫 b = 0.8。用 (a, b) 合寫，就是 (0.6, 0.8)。這兩個帶方向的數各稱為一個<em><strong>振幅</strong></em> 。</p>
+<p>本例用正負號記方向。把數畫成指針，正數往上，負數往下。從 0 到 0.8 的距離是 0.8，從 0 到 −0.8 的距離也是 0.8，所以這兩支針方向相反，長度相同。</p>
+<h3>先預測現在直接讀的結果</h3>
+<p>量子力學有一條把指針長度換算成機率的規則。把指針想成正方形的一條邊。邊長乘自己，得到的面積就代表該欄的機率。請先看右欄的 0.8，沿著表向下算。</p>
+<table>
+<thead>
+<tr>
+<th>量測前的卡</th>
+<th>暗格 a</th>
+<th>亮格 b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>振幅</td>
+<td>0.6</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>長度</td>
+<td>0.6</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>長度平方</td>
+<td>0.6 × 0.6 = 0.36</td>
+<td>0.8 × 0.8 = 0.64</td>
+</tr>
+<tr>
+<td>直接量測的機率</td>
+<td>36%</td>
+<td>64%</td>
+</tr>
+</tbody>
+</table>
+<p>用<em><strong>振幅長度的平方</strong></em> 預測機率，這條物理規則叫作<em><strong>波恩規則</strong></em> （Born rule）。面積是幫助讀圖的算法。之所以採用平方，是因為這是量子模型的起算規則。兩個結果涵蓋所有可能，所以再核對 36% + 64% = 100%。</p>
+<p>現在換第二張紙。右格的 −0.8 長度仍為 0.8，直接量測一樣有 64% 機會亮。把兩個平方值存起來的程式能答對這一題，難怪只查這兩個百分比，會以為存檔功能正常。</p>
+<h3>從下一步的已知結果找出運算</h3>
+<p>同事還沒量測，他打算先做一次叫作「換」的運算。這一步會算出一張新卡。我們用兩張較容易心算的測試卡找出做法。</p>
+<p>兩張測試卡直接量測時暗、亮各半。長度乘自己要等於 ½，取正平方根得 r = √(½) = 1/√2。你可以把 1/√2 乘自己，核對分母是 2。甲的兩支針都向上，乙只把右針轉向下。</p>
+<table>
+<thead>
+<tr>
+<th>測試卡</th>
+<th>原數</th>
+<th>同事給的理想條件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲</td>
+<td>(r, r)</td>
+<td>換完一定暗</td>
+</tr>
+<tr>
+<td>乙</td>
+<td>(r, −r)</td>
+<td>換完一定亮</td>
+</tr>
+</tbody>
+</table>
+<p>同事還留了一張程式草稿。兩行各缺一個運算符號。這是這道練習給你的線索。</p>
+<table>
+<thead>
+<tr>
+<th>要寫入的新卡</th>
+<th>用原卡兩個數試算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>暗格</td>
+<td>a □ b</td>
+</tr>
+<tr>
+<td>亮格</td>
+<td>a □ b</td>
+</tr>
+</tbody>
+</table>
+<p>每個空格只能填「＋」或「−」。兩行各自選，填好後，甲和乙都照同一張草稿算。有人提議試 2a + b，這就得把原稿中的 a 改寫成 2a，已超出這次要補的兩個符號。只知道甲必暗、乙必亮，並不能推定所有量子運算都長成這樣。</p>
+<p>先拿整數練習找出 0。拿到 3 和 3，做減法才會得到 0。拿到 3 和 −3，就要做加法。把 3 換成 r，這個道理仍然適用。之後兩個結果還會同除以一個正數，原來是 0 的仍是 0。</p>
+<h3>從甲必暗，倒推草稿上要填的零</h3>
+<p>剛才是從振幅算出機率。現在倒著走。甲一定暗，就從不可能亮的那一欄開始。</p>
+<table>
+<thead>
+<tr>
+<th>倒著找亮格</th>
+<th>根據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>亮的機率是 0</td>
+<td>甲一定暗</td>
+</tr>
+<tr>
+<td>指針長度是 0</td>
+<td>只有 0 乘自己才會是 0</td>
+</tr>
+<tr>
+<td>亮格振幅是 0</td>
+<td>針尖停在圓心，往上和往下都沒有長度</td>
+</tr>
+<tr>
+<td>草稿的亮格已經是 0</td>
+<td>兩格稍後會按相同比例縮放。有長度的針縮短後仍有長度，只有零會留在圓心</td>
+</tr>
+</tbody>
+</table>
+<p>現在試算 r + r 和 r − r，哪一個能在甲的亮格得到 0？把選好的符號填入第二行。再看乙，這次不可能看見的是哪個結果？請照表倒著走一次，找出第一行該填的符號，再核對。</p>
+<details>
+<summary>核對兩張測試卡的選擇</summary>
+<p>甲不可能亮，只有 r − r = 0 能讓亮格歸零，所以亮格選減法。乙不可能暗，只有 r + (−r) = 0 能讓暗格歸零，所以暗格選加法。最後用回甲，得到 (2r, 0)。用回乙得到 (0, 2r)。</p>
+<p>兩格都加會讓乙變成 (0, 0)，連應該出現的亮也消失了。若不限制候選算式，光看兩個燈號不足以找出完整算法。</p>
+</details>
+<h3>先求草稿，再把平方和調回 1</h3>
+<p>把剛才找到的加減法用在第一張紙。暗格先求和，0.6 + 0.8 = 1.4。亮格先求差，0.6 − 0.8 = −0.2。兩個數平方後相加是 1.96 + 0.04 = 2。這會變成 200%，所以現在只能叫它草稿。</p>
+<p>先只看面積。為了維持兩欄原來的比例，總面積從 2 回到 1，每一格的面積都要減半。現在才輪到找邊長。若邊長除以 2，寬和高都減半，面積反而只剩四分之一。把每條邊共同的正除數寫作 d，面積就除以 d × d。面積要除以 2，所以 d × d = 2。先試 1.4，乘出 1.96，還差一點。能精確乘出 2 的正數，寫成 √2。逐欄核對，暗格面積變成 1.96 ÷ 2 = 0.98，亮格變成 0.04 ÷ 2 = 0.02，兩者加起來正好是 1。這樣按相同比例調整長度，使平方和回到 1，叫作<em><strong>正規化</strong></em> 。</p>
+<p>先求和與差，再各除以 √2，合起來就是剛才的「換」。正式名稱是<em><strong>哈達瑪閘</strong></em> （Hadamard gate，簡寫 H）。這裡的「閘」指一次指定的運算。練習的進度檔停在第二道 H 前，頁面已經替你準備好第一步結束時的測試卡。</p>
+<h3>用同一組數驗算存檔前後的差別</h3>
+<p>第一張紙的新亮格是 −0.2/√2。平方後分子得到 0.04，分母得到 2，所以亮的機率是 0.04 ÷ 2 = 0.02，也就是 2%。現在換第二張紙，先求差，再平方，最後除以 2。請算完才按「只翻右格」。</p>
+<div class="try24" id="signed24">
+<h3>分開比較直接讀與運算後再讀</h3>
+<p>每條的全長是 100%，橙色代表亮的機率。每次都從相同的原卡另做一回。按「原數」重來。</p>
+<button>原數</button><button>只翻右格</button><button>兩格同翻</button>
+<div class="card24">
+<div><small>振幅</small><b id="amps24"></b></div>
+<div><small>直接讀的兩個機率</small><b id="square24"></b></div>
+</div>
+<p id="raw24"></p>
+<span class="track24"><i id="barRaw24"></i></span>
+<p id="later24"></p>
+<span class="track24"><i id="barLater24"></i></span>
+<output aria-live="polite" id="diff24"></output>
+</div>
+
+<p>只翻右格時，差從 −0.2 變成 1.4。1.4 × 1.4 ÷ 2 = 0.98，亮的機率變成 98%。上面的橙色長條仍停在 64%，下面的橙色長條卻從 2% 伸到 98%。這是用來抓錯的測試。</p>
+<p>再回到原數，試著把兩格一起變號。差會變號，平方後仍然一樣。請先想清楚這個試法能不能抓到錯誤，再按「兩格同翻」驗算。</p>
+<p><a href="08-measure.html#reverse">另用數線和面積重做推理</a></p>
+<h3 id="saveStep">修改進度檔並從第二步接手</h3>
+<p>你已經算出兩個不同的預測。現在要請人工智慧（Artificial Intelligence，簡稱 AI）協助改一支函式。函式是程式裡專做一件事的小工具。先把同一個資料夾內的 patch.js 複製到資料夾外備份，再用文字編輯器開啟 qwall-w02 裡的 patch.js。找到 <code>function saveState(a, b, cursor)</code>。</p>
+<p>括號裡列出這支函式會收到的三個數。a、b 是剛才的兩個振幅。cursor 是模擬器產生下一個亂數時要用的整數。這台模擬器會照既定順序產生一串介於 0 和 1 之間的數，用來模擬每回的結果。你可以把 cursor 想成記錄現在讀到哪裡的書籤。保留這個整數，連續做完和讀檔續做才能用到同一個亂數。</p>
+<p>假設下一個亂數是 0.25，網站約定它小於亮的機率就讀到 1。對 2% 而言，0.25 大於 0.02，燈暗。對 98% 而言，0.25 小於 0.98，燈亮。若換成 0.01，兩盞都會亮。因此一次碰巧亮得一樣，仍不足以判定兩次計算相同。</p>
+<h3>先重現錯誤，再請 AI 修改</h3>
+<p>先到<a href="#checkpoint">第一區</a>用「同向」按「比較原狀態與本人存檔」，再換「反向」重做。原始程式把兩張卡都存成 [0.36, 0.64]，兩次都應看到「振幅不符」。把這兩筆資料和你算出的預期寫給 AI。從圖下的「回到修改步驟」可回到這裡。</p>
+<pre><code class="language-text">請只修改 JavaScript 的 saveState(a, b, cursor)。
+目前寫成 return { amps: [a*a, b*b], step: 2, cursor };
+輸入 (0.6, 0.8) 和 (0.6, -0.8) 時兩份檔案相同。
+我需要從第二步接手，做完 H 的亮燈機率應分別為 2% 和 98%。
+請保留原來兩個振幅的值、順序與正負號，step 固定為 2。
+原樣保存 cursor，不要先量測，也不要先取亂數。
+請說明哪一行造成錯誤，回傳這一支函式，再提出一組能揭露故障的新測試。
+</code></pre>
+<p>回覆裡應該有一支完整的函式。請留意，若多出 fetch(...)，程式還想另外發送請求。若多出 Math.random()，程式還會多抽一個亂數。兩者都超出這支函式的任務。遇到看不懂的動作，先請 AI 逐行說明，核對後再貼。</p>
+<p>檔案會以 JSON（JavaScript Object Notation）儲存。這是一種讓程式按欄名讀取數值的文字格式。請先看 AI 有沒有保留三個欄名，再對照範例。若仍然存平方，請直接追問「提供同向和反向兩份實際會寫出的資料。只看這兩份資料，下一步怎麼分出 2% 與 98%？」</p>
+<details>
+<summary>先畫出檔案應有的樣子，再看存檔範例</summary>
+<p>假設兩格是 1 和 0，亂數位置是 42。把電腦已經記下的兩個數放在方括號裡。每一個欄名和它的值配成一對，再用大括號把三對放在一起。檔案裡的 saved 應包含這一段。</p>
+<pre>{"amps":[1,0],"step":2,"cursor":42}</pre>
+<p>用 JavaScript 寫成 <code>return { amps: [a, b], step: 2, cursor: cursor };</code>。冒號左邊是資料的欄名，右邊是在這一回拿到的值。不要把範例裡的 1、0、42 寫死。換成自己的兩個數及另一個亂數位置，確定能讀回原值。</p>
+</details>
+<details>
+<summary>沒有 AI 時，逐行核對一個完整的修正</summary>
+<p>原程式中的星號是乘法。a*a 和 b*b 存入的都是平方值。這就是為什麼兩個方向不同的輸入最後寫成相同的數。下面將 a 和 b 直接放回方括號，不提前做下一步運算。</p>
+<pre id="saveReference">function saveState(a, b, cursor) {
+  return {
+    amps: [a, b],
+    step: 2,
+    cursor: cursor
+  };
+}</pre>
+<p>第一行的名稱和三個參數照舊。return 把大括號內整組資料交還網頁。amps 要留兩個原數，step 要保留下一步的編號，cursor 左邊是欄名，右邊是收到的整數。只寫 cursor 也有相同效果。</p>
+</details>
+<p>請先讀過回應，核對它只交回這三欄資料。若多做了連網、另存檔案或呼叫量測，請退回重寫。從 patch.js 的 function saveState 開始選到這一支函式最後單獨占一行的右大括號（原始檔最末行），整段替換，保留另外三支函式。只貼程式，去掉說明文字。按 Ctrl+S 存檔，回到網頁按 Ctrl+F5 讀回，再試同向和反向。若仍然不符，先核對編輯器和網址是否指向同一個資料夾，再查看欄位是不是還寫著乘法。</p>
+<figure id="checkpoint">
+<figcaption>第一區　現在試算與下載</figcaption>
+<label>目前準備
+    <select id="example">
+<option value="0">同向 (0.6, 0.8)</option>
+<option value="1">反向 (0.6, −0.8)</option>
+<option value="2">換題　自行輸入</option>
+</select>
+</label>
+<label>暗格 a<input id="aa" inputmode="decimal" value="0.6"/></label>
+<label>亮格 b<input id="bb" inputmode="decimal" value="0.8"/></label>
+<label>亂數狀態 cursor（0 到 4294967295 的整數）<input id="cursor" inputmode="numeric" value="42"/></label>
+<button id="dry">比較原狀態與本人存檔</button>
+<button id="save">下載合格的 checkpoint.json</button>
+<output id="dryOut"></output><p><a href="#saveStep">回到修改步驟</a></p>
+<p>先用同向和反向各試一次。若只存了平方值，畫面會指出存檔不符。修正重開後，選反向、按比較、下載。先將檔案留在下載位置，核對時間和名稱。第 12 節再複製到交件資料夾。</p>
+<div class="steps24" id="reopen24"><h3>第二區　從檔案恢復</h3><p>本區只讀你選的檔案。請核對這裡顯示的兩個振幅。上方的試算欄位保留原值，可以另外試算。</p><label>重新開啟 repair.html，從檔案接手
+    <input accept=".json" id="load" type="file"/>
+</label><output id="restored">尚未載入。請選剛才下載的進度檔。</output></div></figure>
+<p>先比對本人存檔，這只檢查記憶體中的資料。修好後選「反向」，保持 42，按比較。接著只改「亂數狀態」為 1000，選單會自動變成「換題　自行輸入」。再按比較，先比燈號，再比亂數狀態。</p>
+<p>再看實際的進度。42 表示亂數產生器現在記住的整數，和做了幾回實驗無關。改成 1000 後，下一個數會從約 0.252345 變成 0.623620。兩個數都小於 0.98，所以兩次都亮。假如別人寫的程式把 42 偷換成 1000，光看燈號就抓不到。讀檔時還得比對這個整數。</p>
+<p>將亂數狀態改回 42，選「反向」，按比較，下載 checkpoint.json，關掉本頁，再從同一個學生資料夾開啟 repair.html。在「從檔案接手」選取剛才的檔案，確認輸入是 [0.6, −0.8]、步驟 2、亂數狀態 42、亮的機率 98%。實際的下一個亂數約為 0.252345，小於 0.98，所以讀到 1。</p>
+<p>檔案同時保留一份原始輸入供核對。畫面會比較保存的振幅、步驟、亂數狀態與續算結果。這是課堂重播測試，不能證明檔案來源。軟體能複製它自己記下的數值，不能據此假設能從真實量子裝置任意讀回振幅。</p>
+<details>
+<summary>完成第一次測試後再看　核對方向與平方</summary>
+<p>同向時新亮格為 −0.2/√2，機率 2%。反向時新亮格為 1.4/√2，機率 98%。在兩條路都使用 42 時，下一個亂數約 0.2523，兩組分別暗、亮。輸入 (0.6, −0.8) 的 amps 應保留 [0.6, −0.8]。把兩個數同時變號再試，量測機率應維持原值。</p>
+</details>
+<details>
+<summary>審查 AI 回覆　程式改對了，測試還要另外驗算</summary>
+<p>一次實際協作中，AI 建議保存原來的兩個振幅，又建議用 (0.707, 0.707) 和 (−0.707, −0.707) 測出不同的亮燈機率。先試著找出這項建議的兩個問題。</p>
+<details>
+<summary>用平方和與兩格的差核對</summary>
+<p>兩個 0.707 的平方相加只有 0.999698，這個測試會先被輸入檢查擋下。即使改成精確的 r，r − r 和 (−r) − (−r) 都等於 0，兩組做 H 後都必暗。兩個振幅一起變號，差也只會變號，平方不變。</p>
+<p>可以採用保存原值的做法，並退回這個預測。請另選平方和為 1 的一對數，先只把右格變號，再回到原來那對數，這次把兩格一起變號。說明哪一次能揭露方向遺失。</p>
+</details>
+</details>
+<h2 id="evidence">L12　交給另一個人重做</h2>
+<p>請自己換一對數。可以把直角三角形兩股分別除以斜邊，平方和就會是 1。回到<a href="#checkpoint">第一區的「換題　自行輸入」</a>，欄位可以輸入小數，不能直接輸入分數算式。若有無限小數，請用計算機複製足夠位數。把實際採用的數寫進紀錄，避免接手者用不同的近似值。</p>
+<p>先算兩次的預測，記下一個足以退回錯誤程式的理由。把一個數變號，接著從原數重新開始，把兩個數同時變號。逐次核對，留下自己給 AI 的要求、它實際回了什麼、你採用和退回的部分。若只使用離線示範，AI 協作欄請註明待驗。</p>
+<p><strong><em>匯出前先載入</em></strong>　如果剛開啟新分頁，請在<a href="#reopen24">第二區「從檔案恢復」</a>重新選取反向卡的 <code>checkpoint.json</code>。找不到檔案時，先到<a href="#checkpoint">第一區</a>選反向、確認亂數狀態為 42，按比較，再下載。只有第一區試算成功，第二區仍會顯示「尚未載入」。</p>
+<p>在這個分頁核對「已從檔案重開」和亮率 98%，再回到<a href="#evidence">本節交接</a>。下方五欄記自己的結果。看完另開的交件清單，請切回這個分頁。若已關閉或重整，請在第二區重新選取剛才的 checkpoint.json，確認「已從檔案重開」和 98%，再匯出。若未有人接手，最後一欄先填「待驗」。</p>
+<section id="notes"></section>
+<p id="ready38" role="status">這個分頁還沒讀回進度檔。即使五欄都有文字，目前只能下載待驗草稿。請先在<a href="#reopen24">第二區</a>選取本版反向卡的 checkpoint.json，核對亂數狀態 42 和亮率 98%。</p>
+<button id="export">下載 handoff.md</button>
+<output id="status"></output>
+<p>匯出的 handoff.md 會列出本人程式的資料測試和本次進度檔驗證。若只做本頁，前三支報表函式可以保留待修，兩種成績各自判讀。全章交件還需要工作臺的原批、紀錄和截圖。先按下方「另開正文核對交件清單」，把五個附件和改過的兩個程式檔放入完整的網站副本，再壓縮。接手者另解壓到空目錄，先讀 handoff.md，再用 repair.html 第二區載入你的檔案。請勿填入帳號、密碼或私人對話。未完成的欄位會標為待驗。</p>
+<p><a href="records.html">另一個獨立任務　檢查報表的三支函式</a></p>
+<a href="index.html#deliver" target="_blank" rel="noopener">另開正文核對交件清單 ↗</a>
+<a href="workshop.html#practice">匯出工作臺紀錄</a>
+<p class="return24">報表故障、進度檔與色條練習為教學設計。量測與 H 的運算可查 <a href="https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information">IBM 的單一量子系統說明</a>。網頁內的測試可離線執行。</p></main>
+<script src="patch.js"></script>
+<script src="repair.js"></script>
+<script>
+(()=>{
+  const by = id => document.getElementById(id);
+  function modes(key, show) {
+    const box = by(key);
+    if (!box) return;
+    const keys = [...box.querySelectorAll('button')];
+    function select(i) {
+      keys.forEach((button,n)=>button.setAttribute('aria-pressed',String(i===n)));
+      show(i);
+    }
+    keys.forEach((button,n)=>button.addEventListener('click',()=>select(n)));
+    select(0);
+  }
+  modes('trail24',i=>{
+    by('zero24').textContent=i>0?'0':'？';
+    by('scratch24').textContent=i===2?'0':'？';
+    ['prob24','zero24','scratch24'].forEach((id,n)=>{
+      by(id).style.backgroundColor=i===n?'#ffdaa8':'';
+      by(id).style.color=i===n?'#612606':'';
+    });
+    by('clue24').textContent=[
+      '從最下面一列開始。甲必暗，所以亮的機率是 0%。',
+      '長度乘自己要得到 0，只有長度 0 做得到。新卡的亮格填 0。',
+      '除以正數後是 0，原來也得是 0。草稿的亮格也填 0。'
+    ][i];
+  });
+  modes('flatMap',i=>{
+    const inputs=[[1,0],[0,1],[Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2]];
+    const [a,b]=inputs[i];
+    const z=Math.round(a*a-b*b);
+    const x=Math.round(2*a*b);
+    const diff=v=>['0 − 1 = −1','½ − ½ = 0','1 − 0 = +1'][v+1];
+    const px=185+105*x, py=135-105*z;
+    by('spot24').setAttribute('cx',px);
+    by('spot24').setAttribute('cy',py);
+    by('arm24').setAttribute('x2',px);
+    by('arm24').setAttribute('y2',py);
+    by('pos24').textContent='直接讀，Z 高度　'+diff(z)+'。先 H 再讀，X 位置　'+diff(x)+'。';
+    by('where24').textContent=['必暗 (1, 0)，最上端。','必亮 (0, 1)，最下端。','甲 (r, r)，在 +X。','乙 (r, −r)，在 −X。'][i];
+  });
+  modes('signed24',i=>{
+    const b=i===0?.8:-.8;
+    const a=i===2?-.6:.6;
+    const fmt=x=>String(+x.toFixed(3)).replace('-','−');
+    const p=x=>Math.round(100*x);
+    const raw=p(b*b), later=p((a-b)**2/2);
+    by('amps24').textContent='('+fmt(a)+', '+fmt(b)+')';
+    by('square24').textContent='('+fmt(a*a)+', '+fmt(b*b)+')';
+    by('raw24').textContent='直接讀，亮 '+raw+'%';
+    by('barRaw24').style.width=raw+'%';
+    by('later24').textContent='再做一步才讀，亮 '+later+'%';
+    by('barLater24').style.width=later+'%';
+    by('diff24').textContent='先算差　'+fmt(a)+' − '+(b<0?'('+fmt(b)+')':fmt(b))+
+      ' = '+fmt(a-b)+'。差的平方是 '+fmt((a-b)**2)+'，再除以 2 得到 '+fmt(later/100)+'。';
+  });
+  modes('store24',i=>{
+    const a=.6, b=i ? -.8 : .8;
+    const values=i===2?[a,b]:[a*a,b*b];
+    const clean=n=>Number(n.toFixed(4));
+    by('input24').textContent=JSON.stringify([a,b]);
+    by('stored24').textContent=JSON.stringify(values.map(clean));
+    by('why24').textContent=i===2?'兩個數與原始輸入相同。下一步可以用原來的方向。':
+      '平方後存入的兩個值都沒有負號。單靠這份存檔，無法確定右邊原本是哪一個數。';
+  });
+})();
+
+</script></body>
+</html>

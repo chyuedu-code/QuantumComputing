@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>用關聯規則減少儲存空間｜W02 v8.38.3</title>
+<link href="data:," rel="icon"/>
+<style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #132f43;
+      --dim: #425f69;
+      --sea: #006964;
+      --edge: #b5cecb;
+      --red: #a04514;
+    }
+    body {
+      margin: 0;
+      background: #fbfaf5;
+      color: var(--ink);
+      font: 18px/1.84 "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+    main, header, footer { width: min(900px, 92%); margin: auto; }
+    header, nav, .controls, .flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    header, footer { padding: 16px 0; border-top: 4px solid var(--ink); }
+    header { justify-content: space-between; }
+    nav, header, footer, small, figcaption { font-size: 16px; color: var(--dim); }
+    a { color: var(--sea); text-underline-offset: .2em; }
+    h1, h2, h3 { line-height: 1.38; text-wrap: balance; margin: .6em 0; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    h2 { font-size: 1.45em; margin-top: 1.4em; }
+    p { margin: .65em 0; }
+    .intro { font-size: 1.13em; }
+    .kicker, strong, output { color: var(--sea); font-weight: 800; font-style: italic; }
+    .kicker { letter-spacing: .06em; }
+    .lab, details, .quiz {
+      background: white;
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: clamp(14px, 2.3vw, 24px);
+      margin: 1em 0;
+      min-width: 0;
+    }
+    .lab { border-top: 4px solid var(--sea); }
+    .quiz { background: #fff6e6; border-color: #eccba1; }
+    .note { padding: 6px 16px; border-left: 4px solid var(--red); background: #fff2df; }
+    button, select {
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 650;
+      color: var(--sea);
+      background: white;
+      border: 1px solid var(--sea);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    button[aria-pressed=true], .go { background: var(--sea); color: white; }
+    button:disabled { opacity: .55; cursor: default; }
+    #full, #possible { font-size: 1.06em; font-variant-numeric: tabular-nums; }
+    #grid { margin-bottom: 14px; }
+    button:hover { box-shadow: inset 0 -4px #eca03d; }
+    :focus-visible { outline: 3px solid #be590b; outline-offset: 3px; }
+    input[type=range] { width: min(100%, 260px); accent-color: var(--sea); }
+    label, summary { font-weight: 700; }
+    summary { cursor: pointer; color: var(--sea); }
+    .flex > * { flex: 1 1 210px; min-width: 0; }
+    .panel { padding: 12px; background: #eff6f5; border-radius: 8px; }
+    output { display: block; font-size: 1.23em; overflow-wrap: anywhere; }
+    code, pre, .mono { font: 1em/1.6 Consolas, monospace; overflow-wrap: anywhere; }
+    pre { padding: 14px; background: #f1f5f5; white-space: pre-wrap; font-size: 16px; }
+    figure { margin: 1em 0; }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    th, td { border: 1px solid var(--edge); padding: 6px; text-align: center; overflow-wrap: anywhere; }
+    th { background: #eaf4f3; }
+    caption { margin: 8px 0; text-align: left; }
+    .matrix td { font: bold 1.05em/1.7 Consolas, monospace; }
+    .hit { color: #fff; background: #00736d; }
+    .miss { background: #ebf0f2; }
+    .half { background: #ffe5b4; color: #613608; }
+    .dial { width: 98px; display: block; margin: auto; }
+    .pointer { text-align: center; }
+    #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    #grid span { text-align: center; border: 1px solid var(--edge); padding: 5px; border-radius: 5px; }
+    .track { height: 12px; background: #dae6e4; border-radius: 7px; overflow: hidden; }
+    .track div { height: 100%; background: var(--sea); }
+    .quiz p[role=status]:empty { margin: 0; }
+    .quiz p[role=status] { font-weight: bold; }
+    .chain { text-align: center; font-size: 1.4em; letter-spacing: .08em; color: var(--sea); }
+    .links { padding: 18px 0; border-top: 1px solid var(--edge); margin-top: 2em; }
+    @media (max-width: 520px) {
+      body { font-size: 17px; }
+      th, td { padding: 4px 1px; font-size: 15px; }
+      #grid { grid-template-columns: repeat(2, 1fr); }
+      .flex > .pointer { flex: 1 1 110px; }
+      .chain { font-size: 1.15em; }
+    }
+  </style>
+<style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<header>
+<span>第 2 章　／　兩個五十　·　v8.38.3</span>
+<nav><a href="workshop.html#toc">章目錄</a><a href="spheres.html#proof">回圖 E</a>
+<a href="F-sparse.html">F　少存零格</a>
+<a href="H-chain.html">H　從中間切開</a></nav>
+</header>
+<main>
+<article>
+<div class="kicker">選讀 G　／　大規模模擬　·　可單獨閱讀</div>
+<h1>用關聯規則減少儲存空間</h1>
+<p class="intro">你替同學做一個顯示三盞燈的網站。三盞燈各自都有一半機會亮。
+        有人說「只要記住三個 50% 就能重做整個實驗」。你會怎麼檢查？</p>
+<p>每次重新準備，直接量每個量子位元（qubit）一次。用燈表示結果，暗記 0，亮記 1。
+        三盞從左到右叫甲、乙、丙。101 就是甲、丙亮，乙暗。只要會列舉和算比例就可以做這一節。</p>
+<h2>1　比較同一回合的兩盞燈</h2>
+<p>第一台讓每盞各自等可能亮或暗，而且彼此獨立。
+        只看甲乙，00、01、10、11 四對各占四分之一。其中 00 和 11 相同，所以同值機率是 2 ÷ 4 ＝ 50%。
+        第二台每回合只抽一次公平的籤，讓三盞燈一起照做。每盞仍各半，但甲乙一定相同。</p>
+<figure class="lab">
+<h3>辨認一起亮暗的兩盞燈</h3>
+<p>每一格把列名與欄名配成一對。數字是這一對結果相同的理論機率。深青表示 100%，淺黃表示 50%。
+          先用左邊的「甲」橫著找到上方的「乙」。斜對角把自己跟自己比，所以永遠相同。</p>
+<div class="controls" id="machines">
+<button aria-pressed="true">各自準備</button>
+<button>共同抽籤</button>
+<button>第三台</button>
+</div>
+<table id="heat">
+<caption>同一回合，兩燈同值的機率</caption>
+<thead><tr><th>配對</th><th>甲</th><th>乙</th><th>丙</th></tr></thead>
+<tbody></tbody>
+</table>
+<div aria-live="polite">
+<p class="mono" id="rows"></p>
+<p id="read"></p>
+</div>
+<figcaption>這種用色塊比較數字的圖叫熱圖。按「共同抽籤」比較甲乙，再按第三鍵。最後按「各自準備」復原。</figcaption>
+</figure>
+<p>第二、三台的熱圖完全相同。這張圖記下「最後量到的結果」，卻沒有記下「量之前還能做什麼」。
+        先把這兩台放在旁邊，拿一盞燈試一個會露出差異的動作，再回來判斷三盞。</p>
+<h2>2　一盞燈，兩次做同一個動作</h2>
+<p>這一段只要能讀懂兩列流程。從一定暗的狀態出發，做一次操作，直接量就有一半機會亮。
+        這個操作叫 <strong>H 閘</strong> （Hadamard gate，哈達瑪閘）。「閘」是電路裡的一步動作。
+        如果它只是抽一次籤，再抽一次也該亮一半吧？</p>
+<p>先看這個實驗的理論預測。第一次只做 H，第二次另起一回合，連做兩次 H，中間不量。
+        請留意第二個流程多了一個 H，沒有多一次抽籤。下一段會算給你看。</p>
+<div class="lab">
+<h3>同一盞燈，改變量之前的動作</h3>
+<p>先按「準備後直接量」。第二次從頭重做，這次按「多做一次 H 再量」。兩次都只在最後量一次。</p>
+<div class="controls" id="testOne">
+<button>準備後直接量</button><button>多做一次 H 再量</button>
+</div>
+<p class="panel" id="onePath"></p>
+<p id="oneValue" role="status"></p>
+<p>按第一鍵復原。若亮的機率還是 50%，先看流程裡有幾個 H。只換你看燈的角度，不會讓電路多做一次 H。</p>
+</div>
+<p>一樣的準備，可以在兩種檢查中給出不同結果。直接量這個做法叫 <strong>沿 Z 軸量測</strong> 。
+        先多做一次 H 再量叫 <strong>沿 X 軸量測</strong> 。這兩個名稱對應到不同的測法，在這裡只要看流程裡多了哪一步。</p>
+<h2>3　先算一盞，找出能記在紙上的規則</h2>
+<p>想像水面上兩股一樣大的波相遇。兩個波峰碰上會加強，波峰碰上波谷卻會抵銷。
+        只記「一樣大」分不出兩種情況。所以我們在 0 和 1 這兩格，除了記大小，還要記方向。</p>
+<h3>先畫一支針，再讀一個百分比</h3>
+<p>在紙上畫一條水平線，把中心標成零。從零向右畫長度 1 的箭頭記成 +1，向左畫同樣長度記成 −1。
+        這支有長度與方向的指針叫 <strong>振幅</strong> 。方向可以繞一整圈轉，轉過的角度叫相位。這裡先只用向右和向左。</p>
+<p>量子力學有一條從指針預測結果的規則，叫 <strong>波恩定則</strong> 。直接量到一串的機率等於它那支針的長度平方。
+        這是實驗檢驗的物理規則，水波比喻只幫助想像方向。+1 和 −1 都是長度 1，所以機率同為 100%。
+        若機率是一半，長度就要反過來開平方根。因為 (1/√2)² ＝ 1/2，所以把這段長度暫記成 r，約為 0.707。</p>
+<p>想像把指針的長度當作正方形的邊長。邊長 1，面積就是 1。若把邊長切成一半，面積只剩四分之一。
+        所以機率要保留一半，指針就得比一半長一點。拿 0.707 × 0.707 驗算，約等於 0.5。</p>
+<p>回到那盞燈。把 0 格的指針叫 A，1 格的叫 B。H 永遠做相同的兩件事。
+        送往暗的是 A 加 B，送往亮的是 A 減 B。相減就是把 B 掉頭再加。
+        兩個結果都還要除以 √2，下一列可以看出原因。</p>
+<table>
+<caption>沿每一列從左往右看。第二列拿第一列的兩個輸出當輸入。</caption>
+<thead><tr><th>起點 A、B</th><th>到暗<br/>和 ÷ √2</th><th>到亮<br/>差 ÷ √2</th></tr></thead>
+<tbody>
+<tr><th>必暗<br/>1 和 0</th><td>(1 ＋ 0) ÷ √2<br/>＝ r</td><td>(1 − 0) ÷ √2<br/>＝ r</td></tr>
+<tr><th>同向<br/>r 和 r</th><td>(r ＋ r) ÷ √2<br/>＝ 1</td><td>(r − r) ÷ √2<br/>＝ 0</td></tr>
+</tbody>
+</table>
+<p>第一列，原本必暗，亮的那支長度為 0。和、差都是 1。若直接平方，總共會有 200%。
+        讓兩支針各除以 √2，平方後就各減半，這才得到 50% 和 50%。</p>
+<p>第二列，第一步的兩支針同向又等長，所以亮的出口 r − r ＝ 0。
+        暗的出口是 2r ÷ √2 ＝ 2 ÷ (√2 × √2) ＝ 1。這就解釋了為什麼多做一次 H，亮的機率會從 50% 變成 0%。</p>
+<p>換個方向想。如果我告訴你「再做 H 就必暗」，你能猜回原先那兩支嗎？
+        亮要消失，兩支相減必須是零，所以它們同向、等長。總機率是 1，就能反推每格各半。
+        把第一支向右當基準，第二支也向右。一句話就能把這對指針找回來。</p>
+<h2>4　從一句話到一百條規則</h2>
+<p>回到第一台「各自準備」。從全暗開始，每盞各做一次 H，亮暗各半。因為各自獨立，
+        000 的機率是 ½ × ½ × ½ ＝ ⅛，其餘七串也都相同。每串都有一支非零指針。</p>
+<p>只存有機會出現的字串和指針，叫 <strong>稀疏法</strong> 。這次八格沒有一格能刪。
+        換個辦法，每盞寫一張「再做 H 就必暗」的便條。三盞互不影響，只要三張就能還原整組。換成一百盞呢？</p>
+<p>下方每次按鍵都重新準備。</p>
+<figure class="lab">
+<h3>同一種準備，兩種檢查</h3>
+<p>每盞從暗開始各做一次 H。先看 3 盞，再改 100 盞。比較各列的「可能結果數」與「必暗規則數」。</p>
+<div class="controls" id="size"><button>3 盞</button><button>10 盞</button><button>100 盞</button></div>
+<div aria-live="polite">
+<p>沿 Z 軸直接量，可能結果數</p><output id="possible"></output>
+<p>沿 X 軸量，每盞各一條必暗規則</p><output id="rules"></output>
+<p id="repeat"></p>
+</div>
+<figcaption>按「3 盞」復原。這裡依規則算數量，沒有列出所有結果。規則本身也要記下檢查哪一盞和怎麼檢查。</figcaption>
+</figure>
+<p>能用一組這樣的確定性規則完整記下量子態，再隨每一道閘更新規則，這種方法叫
+        <strong>穩定子模擬</strong> （stabilizer simulation）。「穩定」指狀態通過指定的檢查會得到確定的答案。
+        在這一百盞互不影響的例子中，一百張便條就能各管一盞。若三盞彼此牽連，就得連同它們之間的關係一起檢查。</p>
+<p class="note">今天只讀到這裡也可以。請指著一百盞的兩個數字說明，為什麼每格都非零，電腦仍不必存下每一格？
+        檢查自己的解釋時，要能說出一條規則，以及怎麼從它推回單燈的兩支針。</p>
+<h2>5　選讀　回到兩張一樣的熱圖</h2>
+<p>現在把單燈的加減法搬到三盞。把 000 和 111 各畫成一格。
+        一份資料從某格出發，到下一步換到另一格，這段經過就叫一條路。若兩條路最後都對同一個結果有貢獻，兩支針就要一起算。</p>
+<p>第三台在量測前，000 和 111 各有一支長 r、向右的針。所以計算時要同時保留兩條路，一條從 000 出發，另一條從 111 出發。
+        後續操作若把兩份貢獻送到同一個出口，就有機會相抵。
+        這叫 <strong>GHZ 態</strong> （Greenberger、Horne、Zeilinger 三位研究者姓氏的縮寫）。
+        這個例子值得研究，因為每一盞單獨看都像抽籤，但整組還留著可以用下一個實驗查出的方向關係。
+        共同抽籤每回合只選一串。抽到 000 就是 000 有一支長 1 的針，111 的長度為 0。若抽到 111，兩個長度互換。</p>
+<h3>讓兩條路只差最後一位</h3>
+<p>另外準備一批，途中不量。若丙是 1，先翻甲，再翻乙。翻的意思是 0、1 對調，所以 111 → 011 → 001。
+        丙是 0 就不翻，所以 000 沒變。每次讓一位控制另一位翻不翻，叫受控反閘（controlled X，簡寫 CX）。
+        每支針跟著它代表的字串移動，現在 000 和 001 的甲乙都是 00，差別只剩丙。可以在丙這一位合併兩路了。</p>
+<h3>讓兩支針進入同一台加減器</h3>
+<p>要讓同方向的兩支針能在一個出口加強、在另一個出口抵銷，可以設計兩個出口。一個取和，另一個取差。
+        電路裡有一道這樣的操作，叫 <strong>H 閘</strong> （Hadamard gate，哈達瑪閘）。它約定暗的出口取和，亮的出口用第一支減第二支。
+        這裡的第一支取自丙是 0 的那格 000，第二支取自丙是 1 的那格 001。
+        若只有一支進來，另一個輸入就填 0。相減就是把第二支掉頭再相加。例如 +1 減 +1，先向右走 1，再向左走 1，就回到零。</p>
+<div class="panel">
+<p>把兩支針先取名。A 是 000 的指針，B 是 001 的指針。兩個出口都要用到 A 和 B。</p>
+<table id="both">
+<caption>橫讀一列就是一個出口。先做加減，最後才調整長度。</caption>
+<thead><tr><th>要算的結果</th><th>取自 000</th><th>取自 001</th><th>合併</th></tr></thead>
+<tbody>
+<tr><th>000 丙暗</th><td>保留 A</td><td>保留 B</td><td>A ＋ B</td></tr>
+<tr><th>001 丙亮</th><td>保留 A</td><td>翻轉 B</td><td>A − B</td></tr>
+</tbody>
+</table>
+<p>讀第二列。來自 000 的 A，和來自 001、已掉頭的 B，都送到丙亮這個出口。
+          若 A 和 B 原來等長同向，B 掉頭後剛好和 A 抵銷。這就是不同格子的兩份貢獻在同一出口相遇。</p>
+</div>
+<p>先試只有第一支，兩個輸入是 1 和 0。和是 1，差也是 1。若直接平方，總機率會是 1 ＋ 1 ＝ 2，超過 100%。
+        所以要讓兩個平方值都減半。每支新針的長度除以 √2，平方後就剛好除以 2。兩個出口現在各占 50%。</p>
+<figure class="lab" id="addition">
+<h3>圖解　從輸入算到丙燈</h3>
+<p>每列先讀「合併」，再讀「除以 √2」，最後把長度平方。→ 指向右，← 指向左，點表示長度為零。
+          第一支對應 000，第二支對應 001。r 是剛才的 1/√2。</p>
+<div class="controls" id="feed">
+<button>抽到 000</button><button>抽到 111</button><button>兩條路一起</button>
+</div>
+<div aria-live="polite">
+<p class="chain" id="needles"></p>
+<table id="sumtable">
+<thead><tr><th>丙燈</th><th>合併</th><th>除以 √2</th><th>機率</th></tr></thead>
+<tbody></tbody>
+</table>
+<p id="tell"></p>
+</div>
+<figcaption>先按「抽到 111」，原本的 111 已移到 001。再按「兩條路一起」，看亮那一列怎麼變成零。按「抽到 000」復原。</figcaption>
+</figure>
+<p>共同抽籤無論抽哪張，丙亮都是 50%。第三台的兩支同向，亮的出口相減得到零。
+        我們分出兩台的關鍵，是在量之前改做了哪些操作。</p>
+<section class="quiz">
+<h3>只收到一張全是 100% 的同值熱圖</h3>
+<p>在這三台中，能確定來自哪一台嗎？先選，再按本題下方出現的「看另一次實驗」。</p>
+<div class="controls" id="answers">
+<button>只有第三台</button><button>只有抽籤那台</button><button>還不能確定</button>
+</div>
+<p id="feedback" role="status"></p>
+<button hidden="" id="compare">看另一次實驗</button>
+<p id="result" role="status"></p>
+</section>
+<p>第三台的例子提醒我們，有些檢查規則要把幾盞合起來看。剛才這個「先翻兩位，再把丙送進 H，最後丙必暗」就是一條。
+        它跟熱圖上的同值規則合起來，才能分出這兩台機器。</p>
+<h2>6　選讀　更換量子閘後驗證規則</h2>
+<p>保持從全暗出發，只用 H、CX 和把指針轉四分之一圈或半圈的操作，標準穩定子法就能精確處理。
+        即使某一串的機率很小，也不必為了節省空間把它刪掉。這些操作屬於 <strong>Clifford 閘</strong> （克利福德閘）。把 1 那支針相對 0 那支轉 θ 度的動作記成 P(θ)，θ 代表角度。整圈 360°，四分之一圈就是 90°。這種 P 閘的角度是 90° 的整數倍才在這組閘裡。
+        只轉 60° 後，第三台兩支等長的指針不再同向。直接量仍各半，現在讓它們相減就不再是零。</p>
+<div class="lab">
+<p>在第三台準備完、尚未量測時，只對丙做一次 P。先試 90°，再改 60°。按 0° 復原。</p>
+<div class="controls" id="gate"><button>0°</button><button>90°</button><button>180°</button><button>60°</button><button>45°</button></div>
+<p id="fit" role="status"></p>
+<small>本頁依閘的種類檢查適用條件，沒有啟動通用穩定子模擬器。</small>
+</div>
+<p class="note">直接量的熱圖只能告訴我們兩燈是否同值，無法單獨證明量子糾纏，也就是整組的量子關係無法只用各自準備和共同抽籤重現。
+        即使只存規則能省空間，要求顯示一百盞的所有圓仍要列出 2¹⁰⁰ 格。</p>
+<p>請用自己的話解釋，為何一百盞各做 H 時，稀疏法無格可省，穩定子法仍有用？如果把一支針轉了 60°，下一節試著從左右兩半的配對找另一種規律。</p>
+</article>
+<nav class="links">接著讀　<a href="H-chain.html">H　從中間切開</a></nav>
+<aside class="links">
+<h3>選做　試跑一千條線</h3>
+<p>想知道連起所有線，要做幾次受控翻轉？在
+      <a href="lab/index.html?engine=stim#ghz1000" rel="noopener" target="_blank">Qubit Lab v0.3 執行 1000 位元 GHZ</a>。
+      這個範例先用 H 讓第一位有兩種可能，再以它為控制端，逐條用 CX 連到其餘線。
+      本頁的圖解保留原本的計算方式，連結另開 Stim 實算。</p>
+<p>按「初始狀態」再按「下一步」，核對第 3 行的 H。
+      再前進一步，看第 6 行如何連到 q1。跳到「最後一步」，核對目標是否為 q999。
+      第 6 行重複 999 次，加上開頭的 H 共 1000 步。
+      個別球心只表示單獨量一位時各半。還要檢查整體關聯，不能單憑球心判斷所有位都相同。</p>
+</aside>
+</main>
+<footer>
+    自編教學設計。解壓縮全部後，直接在瀏覽器開啟 qwall-w02 裡的 G-rules.html，無須安裝或上網。
+    重新整理會清除本頁練習。以下延伸閱讀需要連線。
+    <ul>
+<li><a href="https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.AerSimulator">Qiskit Aer · 完整表容量與模擬方法</a></li>
+<li><a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.circuit.library.HGate">IBM · H 閘</a></li>
+<li><a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.circuit.library.PhaseGate">IBM · 相位閘</a></li>
+<li><a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.quantum_info.Clifford">IBM · Clifford 閘與規則表</a></li>
+<li><a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.circuit.library.CXGate">IBM · 受控反閘</a></li>
+</ul>
+</footer>
+<script>
+    "use strict";
+    const get = id => document.getElementById(id);
+
+    function activate(group, selected) {
+      for (const b of get(group).querySelectorAll("button")) {
+        b.setAttribute("aria-pressed", String(b === selected));
+      }
+    }
+
+    function quiz(messages) {
+      const buttons = Array.from(get("answers").querySelectorAll("button"));
+      buttons.forEach((b, i) => {
+        b.addEventListener("click", () => {
+          activate("answers", b);
+          get("feedback").textContent = messages[i];
+        });
+      });
+    }
+    const machines = get("machines").querySelectorAll("button");
+    const all = Array.from({length: 8}, (_, i) => i.toString(2).padStart(3, "0"));
+    machines.forEach((b, i) => b.onclick = () => {
+      activate("machines", b);
+      const data = i === 0 ? all : ["000", "111"];
+      const body = get("heat").tBodies[0];
+      body.replaceChildren();
+      for (let a = 0; a < 3; a++) {
+        const row = body.insertRow();
+        const label = document.createElement("th");
+        label.textContent = "甲乙丙"[a];
+        row.append(label);
+        for (let c = 0; c < 3; c++) {
+          const match = data.filter(bits => bits[a] === bits[c]).length;
+          const cell = row.insertCell();
+          cell.className = match === data.length ? "hit" : "half";
+          cell.textContent = (100 * match / data.length) + "%";
+        }
+      }
+      get("rows").textContent = data.join("、") + "，各占 1/" + data.length;
+      get("read").textContent = [
+        "甲乙同值的是 000、001、110、111。八串中有四串。",
+        "甲乙在兩張籤上都相同。每回合只抽到其中一張。",
+        "直接量也只有這兩串。與共同抽籤的結果完全相同，下一段會換一種方法分辨。"
+      ][i];
+    });
+    machines[0].click();
+    quiz([
+      "再看共同抽籤。兩張籤都滿足每一對同值。",
+      "再看第三台。量到全暗或全亮時，每一對也都同值。",
+      "答對了。第二台和第三台都能給出同一張熱圖，要換一種測法。"
+    ]);
+    get("answers").onclick = e => {
+      if (e.target.tagName === "BUTTON") get("compare").hidden = false;
+    };
+    get("compare").onclick = () => {
+      get("result").textContent = "另做兩道 CX 和一道 H，再量丙。共同抽籤亮 50%，兩條路保留同向的第三台亮 0%。";
+    };
+    const sizes = get("size").querySelectorAll("button");
+    sizes.forEach((b, i) => b.onclick = () => {
+      activate("size", b);
+      const n = [3, 10, 100][i];
+      get("possible").textContent = (2n ** BigInt(n)).toLocaleString("en-US") + " 串";
+      get("rules").textContent = n + " 條";
+      get("repeat").textContent = "第 1 盞到第 " + n + " 盞沿 X 軸量都必暗。沿 Z 軸量則每盞各半。";
+    });
+    sizes[0].click();
+    const gates = get("gate").querySelectorAll("button");
+    gates.forEach((b, i) => b.onclick = () => {
+      activate("gate", b);
+      const angle = [0, 90, 180, 60, 45][i];
+      const label = ["不旋轉", "四分之一圈，又稱 S 閘", "半圈，又稱 Z 閘", "六分之一圈", "八分之一圈，又稱 T 閘"][i];
+      get("fit").textContent = "P(" + angle + "°)　" + label + "。" +
+        (angle % 90 === 0 ? "標準穩定子法適用。" : "超出標準穩定子法可直接處理的角度。本例仍只要存兩支指針。") +
+        "直接量仍只有 000、111，各半。";
+    });
+    gates[0].click();
+
+    const feeds = get("feed").querySelectorAll("button");
+    const examples = [
+      ["1 →　和　0 ·", "1 ＋ 0 ＝ 1", "1 − 0 ＝ 1", "r →", "r →", 1, 0,
+        "只有一支。兩個出口的長度都是 r，機率各半。"],
+      ["0 ·　和　1 →", "0 ＋ 1 ＝ 1", "0 − 1 ＝ −1", "r →", "−r ←", 0, 1,
+        "亮出口向左，長度仍是 r。負號記方向，機率不會變成負數。"],
+      ["r →　和　r →", "r ＋ r ＝ 2r", "r − r ＝ 0", "1 →", "0 ·", Math.SQRT1_2, Math.SQRT1_2,
+        "暗出口是 2r ÷ √2 ＝ 2 ÷ (√2 × √2) ＝ 1。亮出口兩針相減，長度為零。"]
+    ];
+    feeds.forEach((b, i) => b.onclick = () => {
+      activate("feed", b);
+      const [pair, plus, minus, dark, light, a, c, why] = examples[i];
+      get("needles").textContent = pair;
+      const body = get("sumtable").tBodies[0];
+      body.replaceChildren();
+      for (const [name, sum, scaled, value] of [
+        ["暗", plus, dark, a + c],
+        ["亮", minus, light, a - c]
+      ]) {
+        const row = body.insertRow();
+        for (const word of [name, sum, scaled, Math.round(value ** 2 / 2 * 100) + "%"]) {
+          row.insertCell().textContent = word;
+        }
+      }
+      get("tell").textContent = why;
+    });
+    feeds[0].click();
+
+    const testOne = get("testOne").querySelectorAll("button");
+    testOne.forEach((b, i) => b.onclick = () => {
+      activate("testOne", b);
+      get("onePath").textContent = i
+        ? "暗 → H（準備） → H（檢查） → 量"
+        : "暗 → H（準備） → 量";
+      get("oneValue").textContent = i
+        ? "兩次 H 中間沒有量。亮 0%，暗 100%。"
+        : "只做一次 H。亮 50%，暗 50%。";
+    });
+    testOne[0].click();
+  </script>
+</body>
+</html>

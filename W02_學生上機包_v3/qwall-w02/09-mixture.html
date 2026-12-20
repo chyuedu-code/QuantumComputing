@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>混合態的分支加權與量測預測｜W02 v8.38.3</title>
+<style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #143249;
+      --teal: #00655d;
+      --rust: #a33f14;
+      --line: #c6d8d6;
+      --pale: #edf6f3;
+    }
+    body {
+      margin: 0;
+      background: #fbfaf6;
+      color: var(--ink);
+      font: 18px/1.85 "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .shell { width: min(880px, 92%); margin: auto; }
+    nav, footer, .controls, .ends, .track {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .55rem;
+    }
+    nav, footer, .ends { justify-content: space-between; }
+    nav, footer { font-size: .92rem; padding: 1rem 0; color: #496475; }
+    nav { border-top: 5px solid var(--ink); border-bottom: 1px solid var(--line); }
+    footer { border-top: 1px solid var(--line); margin: 2rem 0 4rem; }
+    a { color: var(--teal); text-underline-offset: .22em; }
+    header { margin: 2rem 0 0; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.42; }
+    h1 { font-size: clamp(2rem, 5vw, 3.15rem); letter-spacing: .01em; }
+    .kicker, .eyebrow { color: var(--teal); letter-spacing: .08em; font-weight: 750; }
+    .kicker { margin-bottom: .45rem; }
+    .lead { font-size: 1.19em; line-height: 1.7; }
+    section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin: 2.2rem 0; }
+    h2 { margin-bottom: 1em; font-size: clamp(1.32rem, 3vw, 1.7rem); color: var(--teal); }
+    h3 { font-size: 1.14em; margin: 1.1em 0 .5em; }
+    p, li { margin: .78rem 0; }
+    ol { padding-left: 1.6rem; }
+    li::marker { color: var(--teal); font-weight: 800; }
+    em strong { font-weight: 800; font-style: italic; color: var(--teal); }
+    .example, .equation, .takeaway {
+      padding: 1rem 1.35rem;
+      border-left: 4px solid var(--teal);
+      background: var(--pale);
+      margin: 1.3rem 0;
+    }
+    .example > :first-child, .lab > :first-child { margin-top: 0; }
+    .example > :last-child, .lab > :last-child { margin-bottom: 0; }
+    .equation { font-size: 1.04em; }
+    .takeaway { background: #fff2e5; border-color: #c96629; }
+    .lab, fieldset, details {
+      margin: 1.35rem 0;
+      padding: clamp(.85rem, 2.5vw, 1.5rem);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      min-width: 0;
+      background: #fff;
+    }
+    .lab { box-shadow: 0 6px 22px #193a4608; }
+    summary, legend { color: #104c56; cursor: pointer; font-weight: 720; }
+    legend { padding: 0 .25rem; cursor: auto; max-width: 100%; }
+    details { padding-block: .8rem; }
+    button {
+      color: #113f51;
+      font-family: inherit;
+      font-weight: 650;
+      font-size: 1rem;
+      line-height: 1.5;
+      border: 1px solid #88a9b2;
+      border-radius: 8px;
+      background: white;
+      padding: .56rem .98rem;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    button:hover { background: #e1f3ee; }
+    button:disabled { background: #eff2f1; border-color: #dce5e4; color: #64767a; cursor: default; }
+    button[aria-pressed="true"], #advance:enabled, #same:enabled { background: var(--teal); border-color: var(--teal); color: white; }
+    :focus-visible { outline: 3px solid #df7f38; outline-offset: 3px; }
+    .plain { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+    .timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: 1.15rem 0; }
+    .timeline > div { background: #f0f6f7; padding: .9rem; border-radius: 8px; }
+    .timeline span { color: #44626b; font-size: .93rem; }
+    .timeline b { display: block; margin-top: .4rem; font-size: 1.17em; }
+    .result, .right, .wrong { padding: .75rem 1rem; background: var(--pale); color: #005a53; }
+    .wrong { background: #fff2e6; color: #8d360d; }
+    .steps { border-left: 2px solid var(--line); padding-left: 1.4rem; }
+    .steps h3 { color: #96521f; }
+    .plot { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: center; gap: 1.4rem; }
+    .sphere { text-align: center; }
+    #ball { max-width: 345px; margin: auto; touch-action: none; cursor: grab; user-select: none; }
+    #ball:active { cursor: grabbing; }
+    #ball svg { width: 100%; display: block; pointer-events: none; }
+    #home { min-height: 36px; font-size: .94rem; padding: .25rem .75rem; }
+    .track { margin: 1rem 0 0; font-size: 1rem; }
+    .track span { padding: .25rem .85rem; border-radius: 6px; background: #f1f4f5; }
+    .track .now { color: white; background: var(--rust); }
+    .track .past { color: #04574f; background: #d5eee7; }
+    .meter { margin-top: 1rem; font-size: 1rem; }
+    .bar { height: 10px; background: #d26935; border-radius: 6px; overflow: hidden; }
+    .bar div { height: 100%; background: var(--teal); }
+    .ends span:first-child { color: var(--teal); }
+    .ends span:last-child { color: var(--rust); }
+    .pairLab { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .pairLab svg { display: block; width: min(100%, 220px); margin: auto; }
+    .pairLab p { font-size: 1rem; line-height: 1.5; }
+    .pairLab > div { display: flex; flex-direction: column; }
+    .pairLab .meter { margin-top: auto; }
+    @media(max-width: 530px) { .pairLab { grid-template-columns: 1fr; } }
+    .deck { display: flex; gap: .6rem; margin: 1em 0; }
+    .deck span {
+      width: clamp(42px, 8vw, 66px);
+      aspect-ratio: 4/5;
+      display: grid;
+      place-content: center;
+      border-radius: 8px;
+      background: #d9efe9;
+      border: 1px solid #80bdb4;
+      color: #00504c;
+      font-size: 1.25rem;
+      font-weight: 750;
+    }
+    .deck span.alt { background: #ffebda; color: #8b320b; border-color: #df9e75; }
+    table { width: 100%; border-collapse: collapse; text-align: center; background: white; }
+    th, td { border: 1px solid var(--line); padding: .6rem; }
+    thead { background: var(--pale); }
+    .source, .hint { font-size: .95rem; color: #43626c; }
+    fieldset p:empty { display: none; }
+    @media (max-width: 670px) {
+      body { font-size: 17px; }
+      .timeline { grid-template-columns: 1fr 1fr; }
+      .plot { grid-template-columns: 1fr; gap: .25rem; }
+      #ball { max-width: 265px; }
+      .sphere { margin-bottom: 1em; }
+      button { flex: auto; padding: .5rem .65rem; }
+      .track { gap: .2rem; font-size: .9rem; }
+      .track span { padding: .2rem .4rem; }
+      th, td { padding: .45rem .2rem; }
+      .ends { gap: .25rem; }
+    }
+
+
+    .areaPair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: .5rem 1.4rem;
+      margin: .85rem auto;
+    }
+    #areaDraw { width: min(100%, 234px); }
+    #areaDraw svg { display: block; width: 100%; }
+    #areaRead { flex: 0 1 315px; }
+    #areaRead h4, #areaRead p { margin: .45rem 0; }
+    .oddsRows, .signShow, .geoGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .oddsRows > div, .signShow > div, .geoGrid > div {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .75rem 1rem;
+      background: #fcfefd;
+      min-width: 0;
+    }
+    .oddsRows h3, .signShow h3, .geoGrid h4 {
+      color: var(--ink);
+      margin: 0 0 .5rem;
+    }
+    .oddsRows .meter { margin-top: .5rem; }
+    .covered {
+      margin: 1.1rem 0 .4rem;
+      padding: .6rem;
+      color: #345564;
+      text-align: center;
+      border: 1px dashed #89a5ac;
+      border-radius: 8px;
+    }
+    .geoGrid svg, .signShow svg {
+      display: block;
+      width: min(100%, 270px);
+      margin: auto;
+    }
+    #walkFace svg { width: 100%; }
+    .signShow ol { padding-left: 1.4rem; }
+    .signShow > div { display: flex; flex-direction: column; gap: .4rem; }
+    .signShow .meter { margin-top: auto; }
+    .geoGrid h4 { font-size: 1rem; text-align: center; }
+    .angleRow {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin: 1rem 0;
+    }
+    #turnAngle { flex: 1 1 205px; min-width: 0; width: 100%; accent-color: var(--teal); }
+    #angleLabel { font-weight: 700; color: var(--rust); }
+    #ySteps button:enabled:not(.plain) { background: var(--teal); color: white; }
+    .mathStep { margin: .65rem 0; font-size: 1rem; }
+    @media (max-width: 680px) {
+      .geoGrid, .signShow { grid-template-columns: minmax(0, 1fr); }
+      .oddsRows { gap: .5rem; }
+      .oddsRows > div { padding: .45rem; }
+      .oddsRows .meter, .oddsRows .covered { font-size: .85rem; }
+      .oddsRows .ends { gap: .12rem; }
+      .angleRow { gap: .3rem; }
+      .geoGrid svg, #walkFace svg { width: min(100%, 290px); }
+    }
+
+    #firstDials { width: min(100%, 410px); margin: 0 auto 1.3rem; }
+    #firstDials svg { display: block; width: 100%; }
+    .firstLabels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .2rem;
+      color: var(--teal);
+      font-weight: 700;
+      font-size: .94rem;
+      text-align: center;
+    }
+    .firstLabels span:last-child { color: var(--rust); }
+    .scalePair, .ruleColumns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+      margin: 1rem 0;
+    }
+    #tileBoard svg, .walkCase svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      max-width: 335px;
+    }
+    .stepName {
+      margin: .55rem 0;
+      font-size: 1.14rem;
+      color: var(--teal);
+      font-weight: 750;
+    }
+    .walkCase {
+      text-align: center;
+      background: #f7fbfa;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .6rem .45rem .5rem;
+      line-height: 1.55;
+    }
+    .walkCase h4 { margin: 0; font-size: 1.08em; }
+    .walkSum { font-weight: 700; color: #142e41; }
+    .walkMatch { color: var(--teal); min-height: 1.5em; }
+    .walkCase[data-miss="yes"] .walkMatch { color: #a43e14; }
+    .rulePick { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+    .rulePick .controls { margin: .32rem 0; }
+    .rulePick > span { font-weight: 700; }
+    #scaleLab .equation { margin: .6rem 0; font-size: 1.07rem; }
+    #tileStory { margin-bottom: 0; }
+    @media (max-width: 680px) {
+      .scalePair, .ruleColumns { grid-template-columns: minmax(0,1fr); gap: .55rem; }
+      #tileBoard svg { max-width: 275px; }
+      .rulePick { margin-top: .55rem; gap: .3rem; }
+      .rulePick .controls { margin: 0; flex: auto; }
+      .walkCase svg { max-width: 245px; }
+      .walkCase { font-size: .96rem; }
+      .stepName { font-size: 1rem; }
+    }
+  </style>
+<style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="章節">
+<span>W02　兩個五十　／　v8.38.3</span>
+<a href="index.html#task10">回到本節實作</a>
+</nav>
+<main>
+<header>
+<p class="kicker">09　／　混合態</p>
+<h1>混合態的分支加權與量測預測</h1>
+<p class="lead">這次先做一次固定運算 H，再量測。這套讀法簡稱 X。沿用兩種準備方法，甲一定暗，乙一定亮。接下來只改一件事，準備的人不再告訴你他抽中了哪一張卡。</p>
+</header>
+<section>
+<h2>一　先算一盒四張卡</h2>
+<p>每一回都從盒裡抽一張卡，依照卡片準備量子位元，再用 X 讀取。燈暗記作 0，亮記作 1。圖中綠色代表暗，橙色代表亮。若第一次接觸量測，可以先把甲、乙當成兩種已知結果的準備方法。</p>
+<div class="example">
+<h3>有兩種準備方法</h3>
+<p>抽到「甲」，照這個方法讀，必暗。抽到「乙」，照這個方法讀，必亮。
+          卡上的甲、乙是準備方法的名字。每次都先抽卡，再準備，最後才讀燈。下一回合先把卡放回，再重新抽。</p>
+</div>
+<p>盒中是甲、甲、甲、乙。若準備者給你看「乙」，你就能確定這一次會亮。
+        現在換一回合，準備者只告訴你盒裡的比例，沒有告訴你抽到哪一張。怎麼預測？</p>
+<ol>
+<li>四張中有三張甲，所以用甲的機率是 3/4。甲必暗，貢獻的亮燈機率是 3/4 × 0 = 0。</li>
+<li>有一張乙，所以用乙的機率是 1/4。乙必亮，貢獻的亮燈機率是 1/4 × 1 = 1/4。</li>
+<li>這兩條路不會同時發生。亮的總機率是 0 + 1/4 = 25%。暗的機率是剩下的 75%。</li>
+</ol>
+<p>先按「查看乙」，再按「只知比例」。同一回合做過的準備沒有改變，改變的是你能用哪些資料預測。
+        這兩個按鈕只切換已知條件，沒有碰量子位元。按「查看甲」和「查看乙」是分別檢查兩種可能。</p>
+<div class="lab" id="boxLab">
+<h3>實驗一　比較已知分支和只知比例</h3>
+<div id="cards"></div>
+<div class="controls" id="condition">
+<button>查看甲</button><button>查看乙</button><button>只知比例</button>
+</div>
+<div role="status">
+<p class="result" id="cardPrediction"></p>
+<div id="boxChance"></div>
+</div>
+<div class="controls">
+<button id="equalBox">改成兩甲兩乙</button>
+<button class="plain" id="usualBox">還原三甲一乙</button>
+</div>
+</div>
+<p>換成兩甲兩乙。只知比例時，兩種結果各半，但看見抽到哪一張就仍能確定結果。
+        這裡是先隨機選一種方法再準備。當我們只知道各種準備的機率，就要把它們的預測按比例合起來。
+        這種用不同狀態按機率合成的描述，叫<em><strong>混合態</strong></em> 。</p>
+</section>
+<details><summary>先備實驗　從指針重建甲乙的讀法</summary><section>
+<h2>二　用第二種讀法區分相同的機率紀錄</h2>
+<p>抽卡實驗只用了一種固定的測試，能把甲、乙分開。現在打開裝置看看裡面做了什麼。
+        先拿一張確定是甲的卡，再拿一張確定是乙的卡，暫時不抽籤。這樣就能單獨比較兩種準備。</p>
+<h3>辨認百分比表沒有保留的資訊</h3>
+<p>想像機器上有「讀」和「換」兩個按鈕。「讀」只顯示暗或亮，這種讀法叫直接讀，代號 Z。
+        「換」會先改變量子位元的狀態，<em><strong>不會讀出結果</strong></em> 。可以只按「讀」，也可以按「換」再按「讀」。</p>
+<p>先做兩批實驗。第一批每次照甲準備，第二批每次照乙準備。只按「讀」時，兩批的預測都一樣。
+        假如你只收到下圖的兩條紀錄，能斷定先按「換」之後，兩批還會一樣嗎？</p>
+<div class="lab" id="oddsLab">
+<h3>同一台機器，兩種準備</h3>
+<p class="hint">綠色是暗，橙色是亮。整條代表 100%。每次比較都重新準備，圖中顯示理想預測。</p>
+<div class="oddsRows" id="oddsRows"></div>
+<p id="oddsTask">只憑兩條「直接讀」的紀錄，哪個說法有根據？按一項核對。</p>
+<div class="controls" id="oddsChoices">
+<button>換後一定都各半</button>
+<button>換後一定不同</button>
+<button>光憑這張表無法斷定</button>
+</div>
+<p class="result" id="oddsFeedback" role="status">先看兩批直接讀的機率，想想表中有沒有記下「換」的效果。</p>
+<button class="plain" id="oddsReset">只看直接讀</button>
+</div>
+<details id="odds381">
+<summary>先選一項，再展開兩種讀法的理由</summary>
+<p>核對時先比兩欄上面的長條，再比下面的長條。甲直接讀有一半機會亮，先換再讀卻必暗。乙直接讀也是一半，先換再讀卻必亮。
+        如果換之前只抄下「暗 ½、亮 ½」，兩張紀錄完全一樣。同一套算法拿到兩份相同的輸入，只能給出相同的答案。
+        但這裡需要 0% 和 100% 兩個答案。所以<em><strong>只記一種讀法的機率，少記了能影響下一步的差別</strong></em> 。</p>
+<p>這不妨礙我們用機率回答「現在就讀會怎樣」。難處在於還想預測「先換再讀」。
+        這兩批的結果來自下方要拆開看的量子運算規則。單靠兩條各半的紀錄，推不出那條規則。</p>
+</details>
+</section><section>
+<h2>二之一　用振幅保留長度與方向</h2>
+<p>想想高中數學的平方。3 和 −3 的平方都是 9，只拿到 9，沒辦法還原原本的正負號。
+        如果後面還要接著算，先別急著把正負號丟掉。</p>
+<p>把預測分成「暗」和「亮」兩欄。<em><strong>一顆量子位元，為什麼要寫兩欄？</strong></em>
+        因為讀之前要對兩種可能分別做預測。讀一次只會得到其中一個結果。就像同一份天氣預報可以列出下雨和沒下雨的機率，並不需要有兩個天空。</p>
+<p>若只想知道今天會不會下雨，寫一個機率，另一個用 1 去減就好。剛才的實驗卻多了一個要求，還要預測先按「換」的結果。
+        甲乙兩張表連兩欄的機率都一模一樣，再多抄幾位小數也分不出來。回想剛才的 3 和 −3。能不能讓一個記號翻轉時，直接讀的機率保持不變，先按「換」的結果卻改變？我們試著用<em><strong>同向或反向</strong></em> 來記。正負號只記方向，機率永遠不能是負的。</p>
+<p>先看看下面兩格。左邊的綠色指針管暗，固定朝十二點鐘，當作比較的基準。右邊橙色指針管亮。
+        兩支一開始都向上。按「乙　把亮的指針轉半圈」，留意哪一個方向變了，再讀兩個百分比。</p>
+<div class="lab" id="directionLab">
+<h3>比較同向和反向的指針</h3>
+<div id="firstDials" role="status"></div>
+<div class="controls" id="firstTurns">
+<button>甲　兩支都朝上</button>
+<button>乙　把亮的指針轉半圈</button>
+</div>
+<p class="result" id="firstNote"></p>
+</div>
+<p>乙的橙色指針指向六點鐘，和綠色指針相反。把兩個圓遮住，剩下的 50% 和 50% 便無法告訴你這是甲還是乙。
+        把圖露出來，就能指出差別。按「甲」可以回到兩支同向的起點。</p>
+<p>量子模型把每欄這個有長度、有方向的數叫做<em><strong>振幅</strong></em> 。圖中的指針是畫在紙上的計算工具，儀器裡沒有兩根小指針。
+        它有兩種用途。</p>
+<ol>
+<li>現在直接讀，就把每一支的長度乘自己，得到那一欄的機率。只改方向不會改變這個答案。</li>
+<li>先按「換」，機器會把兩支放在一起運算，這時同向和反向就有差。把新的長度平方，才能預測最後的燈號。</li>
+</ol>
+<p>「長度平方就是機率」是這套量子模型的基本規則。平方能把不同方向變成同一個機率，但不能只靠剛才的 50% 推出這條規則。
+        下面先練第一種用法，再看第二種。</p>
+<h3>先把方向放一旁，只找長度</h3>
+<p>把指針平放，當作一個小正方形的邊。<em><strong>邊長乘邊長就是面積</strong></em> 。
+        例如邊長 1 的大正方形面積是 1。邊長縮成一半，寬和高各減半，就只剩四分之一。這張圖只用來幫你算平方。</p>
+<p>現在要讓「亮」的機率等於 50%，就要讓橙色小正方形占大正方形的一半。
+        先看邊長 0.5 的示範。試著按「0.7」，判斷還差多少。最後按「剛好一半」核對。</p>
+<div class="lab" id="areaLab">
+<h3>由一半的面積求邊長</h3>
+<div class="controls" id="areaKeys">
+<button>0.5</button>
+<button>0.7</button>
+<button>剛好一半</button>
+</div>
+<div class="areaPair">
+<div id="areaDraw"></div>
+<div id="areaRead" role="status"></div>
+</div>
+<p class="hint">外框邊長 1，虛線把它分成四塊。橙色邊長代表亮的振幅長度，橙色面積代表亮的機率。按「0.5」重來。</p>
+</div>
+<p>0.7 × 0.7 只有 0.49，距離一半還差 0.01。要找出那個「自己乘自己恰好是 ½」的正數，數學上就寫成 √(½)，念作「二分之一的平方根」。它約是 0.7071。</p>
+<p>給這個長度一個短名字 r。因為 r × r = ½，所以也可以寫 r = 1/√2。驗算一次，(1/√2) × (1/√2) = 1/2。暗的機率也要一半，第一支也用同樣的長度。</p>
+<h3>把方向放回來</h3>
+<p>讓第一支向上，把向上寫成正、向下寫成負。兩支同向的情況記為甲 (r, r)，第二支反過來的情況記為乙 (r, −r)。
+        想像兩列波，波峰遇上波峰能加強，波峰遇上波谷能抵銷。這只幫我們想像方向，下一步仍得照機器的規則算。</p>
+<p>先驗算乙。負號代表向下，長度仍是 r，所以直接讀到亮的機率是 (−r) × (−r) = r² = ½。甲的 r × r 也等於 ½。
+        兩次預測都符合剛才的表。接著要查，哪一步能把方向的差別變成燈號的差別。</p>
+</section><section>
+<h2>二之二　用同一套加減法驗證甲乙</h2>
+<h3>先替亮那格挑一個算式</h3>
+<p>先把「換」當成一台還沒看過內部的機器。翻回兩個 50% 的實驗，或直接用這兩筆結果。</p>
+<ul>
+<li>甲是 (r, r)，兩支等長、同向。先換再讀必暗。要讓亮的機率是 0，亮那格的振幅就得變成 0。兩支的效果剛好抵銷，叫<em><strong>相消</strong></em> 。</li>
+<li>乙是 (r, −r)，兩支等長、反向。先換再讀必亮。這次亮那格不能消掉，兩支的效果要合起來，叫<em><strong>加強</strong></em> 。</li>
+</ul>
+<p>能不能找同一個算式，讓<em><strong>亮那格在甲相消，在乙加強</strong></em> ？
+        先只試兩種辦法。第一個數都保留，第二個數可以加上去，也可以減掉。減法固定是第一支減第二支。</p>
+<div class="example">
+<h3>先學會在數線上走</h3>
+<p>每走一格代表一個 r。向右走是正，向左走是負。第一支是 r，所以從 0 向右走一格，停在 r。</p>
+<p>若第二支向左，加上它，就順著它往左走。減掉它，就反過來往右走。
+          算完只看終點。回到 0 表示相消，走到 2r 表示這一步加強了。先別把終點當成亮燈機率。</p>
+</div>
+<p>現在換你操作。先猜亮那格要選哪一種，按一下，讓甲乙同時試算。
+        若其中一張卡沒有到達目標，讀完提示再換另一個算式。兩張都符合後，接著替暗那格選。每一格都必須用同一條規則處理兩張卡。</p>
+<div class="lab" id="ruleLab">
+<h3>讓兩張卡通過同一個測試</h3>
+<div class="stepName" id="goalText"></div>
+<div class="ruleColumns" id="rulePlots"></div>
+<p class="hint">綠箭頭先走第一支，橙箭頭接著走。橙色圓點是終點。兩步分成上下兩行，數字沿同一條水平線讀。</p>
+<div class="rulePick">
+<span>亮那格</span>
+<div class="controls" id="lightOps">
+<button>亮用加法</button><button>亮用減法</button>
+</div>
+</div>
+<div class="rulePick">
+<span>暗那格</span>
+<div class="controls" id="darkOps">
+<button disabled="">暗用加法</button><button disabled="">暗用減法</button>
+</div>
+</div>
+<div class="result" id="ruleNote" role="status"></div>
+<button class="plain" id="ruleReset">清除選擇再試</button>
+</div>
+<details>
+<summary>驗算亮格的抵銷</summary>
+<p>甲要回到 0。加法讓 r 再加 r，會停在 2r。減法才讓 r − r = 0。再拿同一個減法試乙，得到 r − (−r) = r + r = 2r。兩張卡都符合，亮那格用差。</p>
+<p>暗那格的要求剛好交換。甲必暗，所以要加強，r + r = 2r。乙必亮，所以暗那格要消掉，r + (−r) = 0。兩張卡都符合，暗那格用和。</p>
+</details>
+<h3>把剛才選的辦法寫成通用的兩格</h3>
+<p>用 a 代替原來第一支的數，b 代替第二支的數。按暗、亮的順序寫回去，就得到 (a + b, a − b)。
+        這一步只是在加法和減法兩個候選中選出符合兩張卡的做法。光憑兩次亮燈測試，不能斷定所有機器內部只有這種設計。</p>
+<p>先檢查甲。暗那格是 2r，亮那格是 0。若現在就平方，(2r)² = (2 × r) × (2 × r) = 4r²。
+        想像每排兩塊方磚，共兩排，四塊各有 ½ 的面積，合計是 2。這只是中途的平方值，還要把它調回 1。</p>
+<p>要讓面積變成一半，兩邊各除以 √2 就好，因為 √2 × √2 = 2。
+        所以兩個算式都除以 √2。等長的甲得到 (1, 0)，乙得到 (0, 1)，剛好符合先換再讀的結果。</p>
+<div class="equation">輸入　(a, b)<br/>暗那格　(a + b) / √2<br/>亮那格　(a − b) / √2</div>
+<p>你剛才拼出來的操作叫<em><strong>哈達瑪閘（Hadamard gate，簡寫 H）</strong></em> 。
+        一道閘是一次改變狀態的運算。甲和乙用的是同一道 H，不必先知道手上拿的是哪張卡。</p>
+<p><strong><em>換題　同向但不等長的指針</em></strong>　左邊朝上，長 0.8。右邊也朝上，長 0.6。先換再讀，亮的機率是多少？先在紙上算亮格振幅，再平方。若答案是 0，請檢查兩支指針真的一樣長嗎？</p>
+<details id="unequal381">
+<summary>寫完預測，再看這兩支指針的驗算</summary>
+<p>原本的長度符合 0.8² + 0.6² = 0.64 + 0.36 = 1。兩支同向卻沒有等長，所以差是 0.8 − 0.6 = 0.2，沒有完全消掉。</p>
+<p>亮的振幅是 0.2 / √2。平方得 0.04 / 2 = 0.02，還有 2% 機會亮。暗的機率是 1.4² / 2 = 0.98，合計正好 1。</p>
+</details>
+<p>現在用精確的長度驗算。只翻轉第二支，先回想亮那格會相消還是加強，再按「乙」核對。讀圖時由上往下，先看指針，再看亮的那一格。</p>
+<div class="lab" id="signLab">
+<h3>換一個方向，追蹤亮的那一格</h3>
+<div class="controls" id="signKeys">
+<button>甲　同向</button>
+<button>乙　反向</button>
+</div>
+<div class="signShow" id="signShow" role="status"></div>
+<p class="hint">圓的半徑代表 1。按「甲」回到起點。比較兩條機率時，每一條都從新準備的一顆開始。</p>
+</div>
+<p>乙的第二支向下。減掉向下的 r，就像取消往下走的一步，等於再往上走 r。
+        因此亮那格先得 2r，再除以 √2，得到 2 / (√2 × √2) = 1。最後平方仍是 1，必亮。
+        暗那格則是 r + (−r) = 0。這就解開兩張百分比表看不出的差別了。</p>
+<details>
+<summary>驗證 H 保持振幅平方和</summary>
+<p>用 a、b 分別代表原本暗、亮的兩個帶正負號的振幅。直接讀的兩種機率合計為 a² + b² = 1。</p>
+<p>和的平方是 a² + 2ab + b²，差的平方是 a² − 2ab + b²。相加時中間兩項抵銷，得到 2(a² + b²) = 2。
+          把和與差先各除以 √2 再平方，兩個平方和就是 2 / 2 = 1。</p>
+</details>
+<p>現在可以替兩種讀法取名字了。只按「讀」叫<em><strong>沿 Z 讀</strong></em> 。先按「換」再按「讀」，也就是先做 H 再直接讀，叫<em><strong>沿 X 讀</strong></em> 。
+        抽卡實驗固定用的就是 X，所以甲必暗，乙必亮。若用 Z，無論抽到誰都各半。</p>
+</section></details><section><h2>二之三　區分直接讀和先做 H 再讀</h2><p>直接讀叫作 Z，甲、乙都各半。用 r 表示 1/√2，甲的兩格振幅是 (r, r)，乙是 (r, −r)。直接讀亮的機率是第二格的長度平方，兩張卡都得到 ½。</p><p>抽卡實驗用的是 X，先做 H，亮格變為兩個原振幅的差除以 √2。甲的差是 0，所以必暗。乙的差是 2r，除以 √2 正好是 1，所以必亮。若想把方向畫在球上，還需要第三個讀法。</p></section>
+
+
+<section>
+<h2>用第三種讀法辨認橫向的指針</h2>
+<p>甲乙的兩支都一樣長。同向時相減為零，反向時相減得到兩倍長。若兩支剛好垂直，差會多長？
+        為了試這個介於兩端的情況，我們從甲重新開始。第一支保持向上，只把第二支像時鐘一樣順時針轉四分之一圈，也就是 90°。</p>
+<p>轉動沒有改變長度，若立刻直接讀，亮仍是 r² = ½。現在多做 H 才讀，亮就要看兩支的差。
+        <em><strong>第二支先順時針轉 90°，再做 H，最後直接讀</strong></em> ，這整套操作叫沿 Y 讀。X、Y、Z 是三種測試的名字，稍後會把結果排成球的三個座標。</p>
+<div class="example">
+<h3>先用甲，沿著箭頭走一次</h3>
+<ol>
+<li>甲的第二支原來朝上。轉動後，它從十二點鐘指向三點鐘，也就是向右，仍長 r。</li>
+<li>從起點沿第一支往上走 r。要算「第一支減第二支」，就從現在的位置沿第二支的<em><strong>反方向</strong></em> 走。第二支向右，所以往左走 r。</li>
+<li>起點到終點的直線就是差。上下和左右互相垂直，形成兩條直角邊都長 r 的三角形。把斜邊長叫做 d。依畢氏定理，d² = r² + r² = ½ + ½ = 1，所以 d = 1。</li>
+<li>還差 H 的最後一步。亮的振幅長度為 d / √2，亮的機率是 (d / √2)² = d² / 2 = ½。</li>
+</ol>
+</div>
+<p>跟做一次。保留「甲」，按「轉到 90°」，再按「接上反向箭頭」和「連起點與終點」。先找直角小方框，再找紫色斜邊。
+        接著按「乙」回到它的起點。乙的第二支原來向下，先猜轉完向哪邊，又要往哪邊走，才重做三步。</p>
+<div class="lab" id="yLab">
+<h3>沿 Y 讀　把減法畫成一段路</h3>
+<div class="controls" id="yCards">
+<button>甲　由上開始</button>
+<button>乙　由下開始</button>
+</div>
+<div class="angleRow">
+<label for="turnAngle">第二支順時針轉 <output id="angleLabel">0°</output></label>
+<input id="turnAngle" max="90" min="0" step="1" type="range" value="0"/>
+</div>
+<div class="controls" id="ySteps">
+<button id="turn90">1　轉到 90°</button>
+<button disabled="" id="reverse">2　接上反向箭頭</button>
+<button disabled="" id="join">3　連起點與終點</button>
+<button class="plain" id="yReset">這張卡重來</button>
+</div>
+<div class="geoGrid">
+<div><h4>看方向　虛線保留原方向</h4><div id="turnFace"></div></div>
+<div><h4>算差　先往上走 r</h4><div id="walkFace"></div></div>
+</div>
+<div aria-live="polite">
+<p class="result" id="yRead"></p>
+<div id="yMath"></div>
+</div>
+<p class="hint">綠箭頭是第一支。橙箭頭在圓內表示第二支，在路線上表示倒過來走的那一步。滑桿可試轉，只有轉滿 90° 再做 H、直接讀，才算沿 Y 讀。</p>
+</div>
+<details class="predict34" id="turnReview35"><summary>先用乙重做三步，再核對方向</summary>
+<p>核對乙。六點鐘順時針轉到九點鐘，第二支向左，減去它就往右走。甲的三角形在左，乙的在右。
+        兩條直角邊都沒變長，所以兩個斜邊一樣長。兩張卡沿 Y 讀也都各半。若左右畫反了，回到第二步，先指著橙色指針，再說出它的反方向。</p>
+</details>
+<h3>同一張卡，換一種測試</h3>
+<p>每次都重新照卡片準備。先按「直接讀 Z」，再換 X，最後換 Y。圓內畫的是直接讀或做 H <em><strong>之前</strong></em> 的兩支指針。下方的機率條才是走完整套測試的預測。</p>
+<div class="lab" id="methods">
+<h3>比較讀法　固定兩張卡，只換測試方法</h3>
+<div class="controls" id="methodKeys">
+<button>直接讀 Z</button>
+<button>先做 H，讀 X</button>
+<button>先轉 90° 再做 H，讀 Y</button>
+</div>
+<div class="pairLab" id="methodDemo" role="status"></div>
+</div>
+<p>把三種方法的結果並排。先橫讀甲那列，再讀乙那列。「各半」指暗、亮各有 50% 的機會。</p>
+<div class="tableWrap">
+<table>
+<thead><tr><th>準備方法</th><th>沿 X 讀</th><th>沿 Y 讀</th><th>沿 Z 讀</th></tr></thead>
+<tbody>
+<tr><th>甲</th><td>必暗</td><td>各半</td><td>各半</td></tr>
+<tr><th>乙</th><td>必亮</td><td>各半</td><td>各半</td></tr>
+</tbody>
+</table>
+</div>
+<p>只用 Z 測，哪一張卡都給出 50% 的亮燈機率。換成 X 測，甲、乙的差別就出現了。
+        這個例子也告訴我們，只看見一種讀法各半，還不能斷定它是混合態。</p>
+</section>
+<section>
+<h2>三　把三個預測放進球裡</h2>
+<p>給暗記 +1 票，給亮記 −1 票。若有四次結果是暗、暗、暗、亮，平均得 (1 + 1 + 1 − 1)/4 = 0.5 票。
+        也可以用 3/4 − 1/4 = 0.5 算。換成準備時已知的機率，就能在讀以前先做長期平均的預測。</p>
+<div class="equation">每個方向的座標 = 那種讀法的暗機率 − 亮機率<br/>
+        必暗 → +1　　各半 → 0　　必亮 → −1</div>
+<p>把三個分數固定照 (X, Y, Z) 排好。回看本頁的表，甲是 (+1, 0, 0)，乙是 (−1, 0, 0)。
+        畫一顆半徑 1 的球，球心是 (0, 0, 0)，三條軸互相垂直。從球心朝 X 正向走到表面是甲，朝反方向走到表面是乙。
+        球上標 X、Y 的一端表示各自的正向，北極是 Z 的正向，南極是 Z 的負向。這顆記錄單一量子位元狀態的球叫<em><strong>布洛赫球（Bloch sphere）</strong></em> 。</p>
+<h3>等比例混合時的球心</h3>
+<p>準備者已抽卡，但你只知道兩種比例各為一半。下面的乘法依序是「用這種方法的機率」乘以「這種方法的平均票數」。</p>
+<div class="equation">
+        X = ½ × (+1) + ½ × (−1) = 0<br/>
+        Y = ½ × 0 + ½ × 0 = 0<br/>
+        Z = ½ × 0 + ½ × 0 = 0
+      </div>
+<p>三個方向都走 0，終點仍在球心。這表示三種讀法都各半。每一次實際準備的是甲或乙，個別箭頭仍長 1。
+        球心這個點記的是<em><strong>不知道抽卡結果時的共同預測</strong></em> 。一旦知道抽到乙，便改用乙自己的箭頭。</p>
+<p>再算一次三甲一乙。X = ¾ × 1 + ¼ × (−1) = ½，Y、Z 維持 0。
+        所以 (0.5, 0, 0) 是從球心往甲走半徑的一半。第一個實驗算出的 75% − 25% 也正好是 0.5。</p>
+</section>
+<section>
+<h2>四　只改甲的張數</h2>
+<p>這一盒重新從兩甲兩乙開始。先按「三甲」，看 X 怎麼從 0 走到 0.5。再按「一甲」，想想箭頭會不會換邊。
+        拖球只換視角。若正對箭頭只看到一點，按「回正」並核對文字。深綠代表暗，橙色代表亮。</p>
+<div class="lab" id="mixLab">
+<h3>實驗二　四張卡的配比</h3>
+<div class="controls" id="mixKeys">
+<button>零甲</button><button>一甲</button><button>兩甲</button><button>三甲</button><button>四甲</button>
+</div>
+<div class="plot">
+<div class="plotText" role="status">
+<p class="eyebrow" id="ratio"></p>
+<div id="mixCards"></div>
+<p id="mixSum"></p>
+<h3 id="mixPosition"></h3>
+<div id="mixBars"></div>
+</div>
+<div class="sphere">
+<div aria-label="布洛赫球。拖曳或使用方向鍵轉動視角" id="ball" tabindex="0"></div>
+<button id="home">回正</button>
+</div>
+</div>
+<p class="result" id="mixRead"></p>
+</div>
+<p>若四張全是同一種方法，就沒有兩種不同狀態可以混合，箭頭回到球面。這樣描述的狀態稱為<em><strong>純態</strong></em> 。
+        球內的混合態有許多種，只有甲乙各半時才在這條線的正中央。由球心也無法倒推準備者當初一定用了哪兩種方法。</p>
+</section>
+<section>
+<h2>五　同樣一半亮，有兩種原因</h2>
+<p>第一盒全是甲。第二盒兩甲兩乙，蓋住抽到哪張的紀錄。兩盒直接讀 Z，亮的機率都是 50%。
+        但若改讀 X，第一盒必暗，第二盒亮的機率是 50%。一個是同一種準備本來就可能讀出兩個結果，另一個還牽涉抽到哪張卡。</p>
+<p>把抽卡換成一台機器也一樣。機器先讀一顆量子位元，0、1 各半。若中途讀到 0 就準備甲，若讀到 1 就準備乙。
+        把這條流程叫 C。看得到中途紀錄就用甲或乙的預測。只知比例時就用兩甲兩乙的算法。抽卡只是用來算準備比例，沒有假設每顆量子位元預藏了三種讀法的答案。</p>
+<details>
+<summary>區分平均機率與平均振幅</summary>
+<p>振幅是用來計算機率的兩支指針，長度平方才是直接讀到暗、亮的機率。取甲 (r, r) 與乙 (r, −r)，其中 r = 1/√2，r² = ½。直接把振幅平均只會得到 (r, 0)。
+          兩個機率相加變成 ½ + 0，沒有湊滿 1。這裡要平均的是各種準備對結果的預測，所以先分別算機率，再按比例加起來。</p>
+</details>
+</section>
+<section>
+<h2>六　換個條件，先預測再核對</h2>
+<p>三題各自從題目給的條件開始。選答案後會看到理由，也可以改選。「重做三題」只清除這份自測。</p>
+<div id="quiz"></div>
+<div class="controls"><span id="score" role="status"></span><button class="plain" id="retry">重做三題</button></div>
+</section>
+<p class="takeaway">先向同學解釋，為什麼轉動第二支不改變直接讀的機率，卻會改變先做 H 的結果。碰到抽卡，再問「我知道抽到哪一張，還是只知道盒裡的比例？」再問「我要沿哪個方向讀？」兩個問題一起決定預測。</p>
+<p class="source">抽卡、指針及走三角形是本課的教學設計。理想模型依據 IBM 的
+      <a href="https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information">振幅與 H 閘</a>、
+      <a href="https://quantum.cloud.ibm.com/docs/en/api/qiskit/qiskit.circuit.library.SdgGate">第二支指針順時針轉 90° 的運算</a>、
+      <a href="https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information/density-matrices/convex-combinations">按機率混合狀態</a>與
+      <a href="https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information/density-matrices/bloch-sphere">布洛赫球</a>。外部資料需連網，練習可離線完成。</p>
+<p><a href="index.html#task10">繼續本節實作與下一節 →</a></p></main>
+<footer>
+<a href="workshop.html#abRuns">工作臺　電路實驗</a>
+<a href="08-measure.html">← 08　量測</a>
+</footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const put = (id, s) => { el(id).textContent = s; };
+  const rad = d => Math.PI * d / 180;
+  const clip = (a,l,h) => Math.min(h,Math.max(l,a));
+  const F = x => Number(x.toFixed(4));
+  const pct = p => F(p*100)+'%';
+  const pos = a => a.map(F).join(',');
+  const col = ['#086c71','#bb4e22'];
+  const ink = '#12324b';
+  const paper = '#fafcfb';
+  const line = (a,b,c=ink,w=1,opt='') =>
+    '<line x1="'+F(a[0])+'" y1="'+F(a[1])+'" x2="'+F(b[0])+'" y2="'+F(b[1])+'" stroke="'+c+'" stroke-width="'+w+'" '+opt+'/>';
+  const circ = (x,y,r,fill,edge='none',w=1,opt='') =>
+    '<circle cx="'+F(x)+'" cy="'+F(y)+'" r="'+F(r)+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="'+w+'" '+opt+'/>';
+  const txt = (x,y,s,sz=14,c=ink,weight=500) =>
+    '<text x="'+F(x)+'" y="'+F(y)+'" text-anchor="middle" font-size="'+sz+'" font-weight="'+weight+'" fill="'+c+'">'+s+'</text>';
+  const poly = (a,c,edge='none') =>
+    '<polygon points="'+a.map(pos).join(' ')+'" fill="'+c+'" stroke="'+edge+'" stroke-width=".85" stroke-linejoin="round"/>';
+  function arrow(a,b,c,w=2) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+    if(d<2)return circ(...a,3,c);
+    const u=dx/d,v=dy/d,h=Math.min(d*.42,w*3.9);
+    const q=[b[0]-u*h,b[1]-v*h];
+    return line(a,q,c,w)+poly([b,[q[0]-v*h*.46,q[1]+u*h*.46],
+      [q[0]+v*h*.46,q[1]-u*h*.46]],c);
+  }
+  function svg(v,s,desc) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+v+'" role="img" aria-label="'+desc+'">'+s+'</svg>';
+  }
+  const cameras = {};
+  function globe(key,v,small=false) {
+    const [az,up]=cameras[key]||[-35,21];
+    const a=rad(az),e=rad(up),r=119;
+    function project([x,y,z]) {
+      const f=x*Math.cos(a)-y*Math.sin(a);
+      return [176+r*(x*Math.sin(a)+y*Math.cos(a)),166+r*(Math.sin(e)*f-z*Math.cos(e)),
+        Math.cos(e)*f+Math.sin(e)*z];
+    }
+    const o=[176,166],id='glow'+key;
+    let s='<defs><radialGradient id="'+id+'" cx="32%" cy="22%" r="84%">'+
+      '<stop offset="0" stop-color="#ffffff"/><stop offset=".63" stop-color="#e2f4f3"/>'+
+      '<stop offset="1" stop-color="#b6d6de"/></radialGradient></defs>';
+    s+=circ(...o,r,'url(#'+id+')','#335870',1.5);
+    function ring(z,theta,primary=false) {
+      let prev=null,paths=['',''],side=-1;
+      for(let i=0;i<=108;i++){
+        const t=Math.PI*i/54,b=Math.sqrt(1-z*z);
+        const pt=project(theta===null?[b*Math.cos(t),b*Math.sin(t),z]:
+          [Math.cos(t)*Math.cos(theta),Math.cos(t)*Math.sin(theta),Math.sin(t)]);
+        if(prev){
+          const h=pt[2]>0?1:0;
+          paths[h]+=(side===h?'':'M'+pos(prev.slice(0,2)))+'L'+pos(pt.slice(0,2));
+          side=h;
+        }
+        prev=pt;
+      }
+      return paths.map((d,i)=>'<path fill="none" stroke="'+(primary?'#147074':'#527686')+
+        '" stroke-opacity="'+(primary?.84:i?.30:.17)+'" stroke-width="'+(primary?1.8:.8)+
+        '" '+(i?'':'stroke-dasharray="4 4"')+' d="'+d+'"/>').join('');
+    }
+    if(!small){
+      for(const z of [-.75,-.4,.4,.75])s+=ring(z,null);
+      for(let i=0;i<6;i++)s+=ring(0,Math.PI*i/6);
+    } else s+=ring(0,0)+ring(0,Math.PI/2);
+    s+=ring(0,null,true);
+    for(const [i,lab] of ['x','y','z'].entries()){
+      const end=k=>project([0,1,2].map(j=>i===j?k:0)).slice(0,2);
+      s+=line(end(-1.10),o,'#547488',1.1,'stroke-dasharray="3 4"');
+      s+=arrow(o,end(1.13),'#496779',1.35);
+      const u=end(1.26);
+      s+=txt(u[0],u[1]+5,i===2?'北極':lab.toUpperCase(),small?21:15,ink,600);
+      if(i===2)s+=txt(176,end(-1.25)[1]+6,'南極',small?21:15);
+    }
+    const q=project(v),end=q.slice(0,2);
+    const h=Math.hypot(...v);
+    if(h>.0001){
+      if(!small){
+        const foot=project([v[0],v[1],0]).slice(0,2);
+        s+=line(foot,end,col[1],1.45,'stroke-dasharray="4 3"')+line(o,foot,col[1],1.3,'stroke-dasharray="4 3"');
+      }
+      const liveInk=col[1];
+      s+=arrow(o,end,liveInk,small?5:3.8);
+      s+=circ(...end,small?7:5,q[2]<-0.001?'white':liveInk,liveInk,2.4);
+    }else s+=circ(...o,9,col[1],'white',2);
+    if(h>.001)s+=circ(...o,3,ink);
+    return svg('0 0 352 332',s,'Bloch 向量 ('+v.map(F).join(', ')+')');
+  }
+  const buttons = id => [...el(id).querySelectorAll('button')];
+  function mark(id, active) {
+    buttons(id).forEach((b, i) => b.setAttribute('aria-pressed', i === active));
+  }
+  function bar(p, label = '若現在直接讀') {
+    return '<div class="meter">' + label +
+      '<div class="bar"><div style="width:' + pct(1 - p) + '"></div></div>' +
+      '<div class="ends"><span>暗 ' + pct(1 - p) + '</span><span>亮 ' + pct(p) + '</span></div></div>';
+  }
+  let current = [0, 0, 1];
+  function draw(v) {
+    current = v;
+    const box = el('ball');
+    box.dataset.xyz = v.join(',');
+    box.innerHTML = globe('ball', v);
+  }
+  const box = el('ball');
+  let pointer;
+  function spin(dx, dy) {
+    const [a, b] = cameras.ball || [-35, 21];
+    cameras.ball = [a + dx * .6, clip(b + dy * .45, -58, 58)];
+    draw(current);
+  }
+  box.onpointerdown = e => {
+    box.setPointerCapture(e.pointerId);
+    pointer = [e.clientX, e.clientY];
+  };
+  box.onpointermove = e => {
+    if (!pointer || !box.hasPointerCapture(e.pointerId)) return;
+    spin(e.clientX - pointer[0], e.clientY - pointer[1]);
+    pointer = [e.clientX, e.clientY];
+  };
+  box.onlostpointercapture = () => { pointer = null; };
+  el('home').onclick = () => {
+    cameras.ball = [-35, 21];
+    draw(current);
+  };
+  box.onkeydown = e => {
+    const step = {ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20]};
+    if (e.key in step) {
+      e.preventDefault();
+      spin(...step[e.key]);
+    }
+    if (e.key === 'Home') el('home').click();
+  };
+  // 先保留相同的直接讀預測，再比較兩種準備通過 H 的結果。
+  function pairPrediction(index) {
+    const a = Math.SQRT1_2;
+    const b = index === 0 ? a : -a;
+    return { direct: b * b, after: (a - b) ** 2 / 2 };
+  }
+  function odds(choice = -1) {
+    const reveal = choice !== -1;
+    mark('oddsChoices', choice);
+    el('oddsRows').innerHTML = ['甲', '乙'].map((name, i) => {
+      const state = pairPrediction(i);
+      return '<div><h3>' + name + '</h3>' + bar(state.direct, '只按「讀」') +
+        (reveal ? bar(state.after, '先「換」再「讀」') : '<p class="covered">先換再讀　？</p>') + '</div>';
+    }).join('');
+    const why = [
+      '第一條只告訴你直接讀的結果。比較第二條，甲必暗，乙必亮。原來的兩條各半無法保證下一步也各半。',
+      '這台機器剛好讓兩批不同，但表裡只記了直接讀。遮住第二條，沒有辦法從兩個 50% 推出「一定」。',
+      '沒錯，表中沒有「換」的效果。加上這個測試才看出差別，甲必暗，乙必亮。'
+    ];
+    put('oddsFeedback', reveal ? why[choice] : '先看兩批直接讀的機率，想想表中有沒有記下「換」的效果。');
+  }
+  buttons('oddsChoices').forEach((button, i) => { button.onclick = () => odds(i); });
+  el('oddsReset').onclick = () => odds();
+  odds();
+
+  function drawArea(i) {
+    const lengths = [0.5, 0.7, Math.SQRT1_2];
+    const labels = ['0.5', '0.7', '約 0.7071'];
+    const formulas = ['0.5 × 0.5 = 0.25', '0.7 × 0.7 = 0.49', '√(½) × √(½) = ½'];
+    const notes = ['只填滿一小格。', '還差 1 個百分點。', '面積等於兩小格，剛好是 50%。'];
+    const size = lengths[i] * 146;
+    const probability = lengths[i] ** 2;
+    mark('areaKeys', i);
+    let graph = '<rect x="39" y="27" width="146" height="146" fill="#f6f8f9" stroke="#304e60" stroke-width="2"/>';
+    graph += '<rect id="amount" x="39" y="' + (173 - size) + '" width="' + size +
+      '" height="' + size + '" fill="#ffc18b" stroke="#a43e14" stroke-width="2"/>';
+    graph += line([112, 27], [112, 173], '#526978', 1.4, 'stroke-dasharray="4 4"');
+    graph += line([39, 100], [185, 100], '#526978', 1.4, 'stroke-dasharray="4 4"');
+    graph += txt(112, 18, '整條邊長 1', 14, ink, 600);
+    graph += txt(76, 142, pct(probability), 17, '#67300c', 700);
+    graph += txt(112, 195, '橙色邊長 ' + labels[i], 15, '#80350f', 700);
+    el('areaDraw').innerHTML = svg('0 0 224 202', graph, '小正方形占 ' + pct(probability));
+    el('areaRead').innerHTML = '<h4>邊長 × 邊長</h4><p>' + formulas[i] + '</p>' +
+      '<p>亮的機率是 ' + pct(probability) + '。' + notes[i] + '</p>';
+  }
+  buttons('areaKeys').forEach((b, i) => { b.onclick = () => drawArea(i); });
+  drawArea(0);
+  function dials(which, degrees = 0) {
+    const dir = which === 0 ? 1 : -1;
+    const a = rad(degrees);
+    const r = 49 * Math.SQRT1_2;
+    const dark = '#00645b', bright = '#a43e14';
+    const toward = degrees === 90 ? (which ? '左' : '右') :
+      degrees === 0 ? (which ? '下' : '上') : (which ? '左下' : '右上');
+    const b = [199 + dir * r * Math.sin(a), 56 - dir * r * Math.cos(a)];
+    let dial = circ(63, 56, 49, '#e6f5f1', dark, 1.25) + circ(199, 56, 49, '#fff1e4', bright, 1.25);
+    if (degrees) {
+      dial += line([199, 56], [199, 56 - dir * r], '#a67a64', 2, 'stroke-dasharray="3 4"');
+      dial += '<path d="M199 ' + (56 - dir * 44) + ' A44 44 0 0 1 ' +
+        pos([199 + dir * 44 * Math.sin(a), 56 - dir * 44 * Math.cos(a)]) +
+        '" stroke="#bc5927" stroke-width="2" fill="none"/>';
+    }
+    dial += arrow([63, 56], [63, 56 - r], dark, 3) + arrow([199, 56], b, bright, 3);
+    dial += circ(63, 56, 2.5, dark) + circ(199, 56, 2.5, bright);
+    dial += txt(63, 126, '暗　向上', 15, dark, 700) + txt(199, 126, '亮　向' + toward, 15, bright, 700);
+    return svg('0 0 262 136', dial, '暗指針向上，亮指針向' + toward + '，兩支都長 r');
+  }
+  function showSign(i) {
+    mark('signKeys', i);
+    const state = pairPrediction(i);
+    const calc = i === 0 ? ['甲　(r, r)', 'r − r = 0', '0 / √2 = 0', '0² = 0'] :
+      ['乙　(r, −r)', 'r − (−r) = 2r', '2r / √2 = 1', '1² = 1'];
+    el('signShow').innerHTML =
+      '<div><h3>' + calc[0] + '</h3>' + dials(i) + bar(state.direct, '直接讀') + '</div>' +
+      '<div><h3>先做 H，再讀</h3><ol><li>先求差　' + calc[1] +
+      '</li><li>調整長度　' + calc[2] + '</li><li>再平方　' + calc[3] +
+      '</li></ol>' + bar(state.after, '做 H 後的預測') + '</div>';
+  }
+  buttons('signKeys').forEach((b, i) => { b.onclick = () => showSign(i); });
+  showSign(0);
+
+  function initialPair(i) {
+    mark('firstTurns', i);
+    const drawing = dials(i).replace('，兩支都長 r', '，兩支一樣長');
+    el('firstDials').innerHTML = drawing +
+      '<div class="firstLabels"><span>直接讀暗 50%</span><span>直接讀亮 50%</span></div>';
+    put('firstNote', i ? '乙　暗向上，亮向下。長度沒變，兩個百分比也沒變。' :
+      '甲　兩支都向上。先猜如果只讓右邊那支掉頭，長度會改變嗎？');
+  }
+  buttons('firstTurns').forEach((b, i) => { b.onclick = () => initialPair(i); });
+  initialPair(0);
+
+  // 兩次試算都用同一組輸入。先追蹤數線終點，再做長度調整。
+  let lightChoice = -1, darkChoice = -1;
+  function numberWalk(negative, operation, aim) {
+    const first = [44, 33], middle = [144, 33];
+    const input = negative ? '乙　(r, −r)' : '甲　(r, r)';
+    let graph = line([44, 83], [244, 83], '#819499', 1.7);
+    for (let j = 0; j <= 2; j++) {
+      const x = 44 + 100 * j;
+      graph += line([x, 21], [x, 86], '#a7bdbc', 1.1, 'stroke-dasharray="3 4"');
+      graph += txt(x, 103, ['0', 'r', '2r'][j], 15, ink, 650);
+    }
+    graph += arrow(first, middle, '#00655d', 3.2);
+    graph += txt(94, 21, '第一步', 14, '#00655d', 650);
+    let result = '等你選擇', finish = -1;
+    if (operation !== -1) {
+      const signedSecond = negative ? -1 : 1;
+      finish = 1 + (operation === 0 ? signedSecond : -signedSecond);
+      const end = [44 + finish * 100, 64];
+      graph += arrow([144, 64], end, '#b44713', 3.2);
+      graph += circ(end[0], 64, 4.1, '#b44713');
+      graph += txt((144 + end[0]) / 2, 54, '第二步', 14, '#a43e14', 650);
+      result = 'r ' + (operation === 0 ? '+ ' : '− ') + (negative ? '(−r)' : 'r') +
+        ' = ' + (finish === 0 ? '0' : '2r');
+    }
+    const check = finish === -1 ? '' : finish === aim ? '符合' : '再試一次';
+    const target = aim === 0 ? '相消到 0' : '加強到 2r';
+    return '<div class="walkCase" data-finish="' + finish + '" data-miss="' +
+      (finish !== -1 && finish !== aim ? 'yes' : 'no') + '">' +
+      '<h4>' + input + '</h4><div>目標　' + target + '</div>' +
+      svg('0 0 288 114', graph, input + '，' + result) +
+      '<div class="walkSum">' + result + '</div><div class="walkMatch">' + check + '</div></div>';
+  }
+  function updateRule() {
+    const focusDark = darkChoice !== -1;
+    const op = focusDark ? darkChoice : lightChoice;
+    mark('lightOps', lightChoice);
+    mark('darkOps', darkChoice);
+    buttons('darkOps').forEach(b => { b.disabled = lightChoice !== 1; });
+    put('goalText', focusDark ? '試算暗那格　甲要加強，乙要相消' : '試算亮那格　甲要相消，乙要加強');
+    el('rulePlots').innerHTML = numberWalk(false, op, focusDark ? 2 : 0) +
+      numberWalk(true, op, focusDark ? 0 : 2);
+    let note = '先選亮那格。甲要回到 0，第二步該往左，還是往右？';
+    if (lightChoice === 0) {
+      note = '甲走到 2r，乙卻回到 0，和亮那格的要求相反。想想怎樣讓甲的第二步往回走。';
+    } else if (lightChoice === 1) {
+      note = '亮那格用減法，甲回到 0，乙減去負數會走到 2r。現在換暗那格，甲要到 2r，乙要回到 0。';
+    }
+    if (darkChoice === 1) {
+      note = '暗也用減法，甲的兩格都成了 0，連一種結果都不剩。試試另一種走法。';
+    } else if (darkChoice === 0) {
+      note = '兩格都符合。暗用加法，亮用減法。按暗、亮的順序，甲得到 (2r, 0)，乙得到 (0, 2r)。接著還要調整長度。';
+    }
+    put('ruleNote', note);
+  }
+  buttons('lightOps').forEach((b, i) => {
+    b.onclick = () => { lightChoice = i; darkChoice = -1; updateRule(); };
+  });
+  buttons('darkOps').forEach((b, i) => {
+    b.onclick = () => { darkChoice = i; updateRule(); };
+  });
+  el('ruleReset').onclick = () => { lightChoice = -1; darkChoice = -1; updateRule(); };
+  updateRule();
+
+  function exercises(items) {
+    const quiz = el('quiz');
+    function start() {
+      const correct = new Set();
+      const score = () => put('score', '本次答對 ' + correct.size + ' / ' + items.length + ' 題');
+      score();
+      quiz.replaceChildren();
+      items.forEach(([question, answers, right, hints], index) => {
+        const group = document.createElement('fieldset');
+        group.innerHTML = '<legend>' + (index + 1) + '　' + question + '</legend>' +
+          '<div class="controls">' + answers.map(a => '<button>' + a + '</button>').join('') +
+          '</div><p role="status"></p>';
+        const options = [...group.querySelectorAll('button')];
+        options.forEach((b, i) => {
+          b.onclick = () => {
+            const ok = i === right;
+            if (ok) correct.add(index);
+            else correct.delete(index);
+            options.forEach(btn => btn.setAttribute('aria-pressed', btn === b));
+            const text = group.querySelector('p');
+            text.className = ok ? 'right' : 'wrong';
+            text.textContent = (ok ? '答對了。' : '請再試一次。') + hints[i];
+            score();
+          };
+        });
+        quiz.append(group);
+      });
+    }
+    el('retry').onclick = () => {
+      start();
+      quiz.querySelector('button').focus();
+    };
+    start();
+  }
+
+  function cards(n) {
+    return '<div class="deck">' + [0, 1, 2, 3].map(i =>
+      i < n ? '<span>甲</span>' : '<span class="alt">乙</span>').join('') + '</div>';
+  }
+  // 螢幕向右為正 x，向下為正 y。兩支都長 r，圖上畫成 88 像素。
+  let cardIndex = 0;
+  let stage = 0;
+  function walkDiagram(which, angle, step) {
+    const origin = [158, 137], corner = [158, 49];
+    const direction = which ? -1 : 1;
+    const end = [158 - direction * 88 * Math.sin(rad(angle)),
+      49 + direction * 88 * Math.cos(rad(angle))];
+    const dark = '#00645b', bright = '#a43e14', purple = '#6041a3';
+    const side = which ? 1 : -1;
+    let graph = '';
+    if (step === 3) graph += poly([origin, corner, end], '#eee9fc');
+    graph += arrow(origin, corner, dark, 3) + circ(...origin, 3, dark);
+    graph += txt(158, 158, '起點', 15, ink, 600);
+    graph += txt(158 - side * 15, 97, 'r', 17, dark, 700);
+    if (step >= 2) {
+      graph += arrow(corner, end, bright, 3);
+      graph += txt(158 + side * 44, 34, '反向走 r', 15, bright, 650);
+      graph += txt(end[0] + side * 25, 54, '終點', 15, ink, 600);
+      graph += '<path class="rightAngle" d="M158 61 h' + (side * 12) +
+        ' v-12" fill="none" stroke="#355872" stroke-width="2"/>';
+    } else {
+      graph += txt(158, 28, step ? '下一步往哪邊？' : '先看第一支', 15, ink, 650);
+    }
+    if (step === 3) {
+      graph += line(origin, end, purple, 3.5, 'class="hypotenuse"');
+      graph += txt(158 + side * 72, 111, 'd = 1', 16, purple, 700);
+    }
+    const description = '第一支向上' + (step >= 2 ? '，再往' + (which ? '右' : '左') + '走 r' : '') +
+      (step === 3 ? '，紫色斜邊長 1' : '');
+    return svg('0 0 316 168', graph, description);
+  }
+  function renderY() {
+    const angle = Number(el('turnAngle').value);
+    const turn = cardIndex ? '左' : '右', opposite = cardIndex ? '右' : '左';
+    const which = cardIndex ? '乙' : '甲';
+    mark('yCards', cardIndex);
+    put('angleLabel', angle + '°');
+    el('turnAngle').setAttribute('aria-valuetext', angle + ' 度');
+    el('turnFace').innerHTML = dials(cardIndex, angle);
+    el('walkFace').innerHTML = walkDiagram(cardIndex, angle, stage);
+    el('turn90').disabled = stage !== 0;
+    el('reverse').disabled = stage !== 1;
+    el('join').disabled = stage !== 2;
+    const notes = [
+      which + '的第二支' + (angle ? '已試轉 ' + angle + '°' : '還沒轉') +
+        '。長度沒變，直接讀仍各半。先轉到 90°，再看怎麼做減法。',
+      '第二支已向' + turn + '。想一想，減掉這支，從綠箭頭的尖端應該往哪裡走？',
+      '指針向' + turn + '，相減就往' + opposite + '走。小方框標出 90°。連起點與終點，看看差有多長。',
+      '沿 Y 讀' + which + '。紫色斜邊是兩支的差，還沒除以 √2。'
+    ];
+    put('yRead', notes[stage]);
+    let work = '';
+    if (stage === 3) {
+      work = '<p class="mathStep">① 長度平方　d² = ½ + ½ = 1，所以 d = 1。<br>' +
+        '② 做 H　亮的長度 = d / √2 = 1/√2。<br>③ 求機率　(1/√2)² = ½。</p>' +
+        bar(0.5, '沿 Y 讀的預測');
+    } else if (stage === 0) {
+      const s = cardIndex ? -1 : 1;
+      const bx = s * Math.sin(rad(angle)), by = s * Math.cos(rad(angle));
+      const distanceSquared = (bx * bx + (1 - by) ** 2) / 2;
+      const light = Math.round(distanceSquared / 2 * 10000) / 10000;
+      work = bar(light, angle === 0 ? '還未轉動，若做 H 再讀（沿 X）' :
+        '試轉中，若此刻做 H 再讀（近似值，還沒到 Y）');
+    } else {
+      work = '<p class="hint">先保留你的猜想，連完斜邊再核對機率。</p>';
+    }
+    el('yMath').innerHTML = work;
+  }
+  function setAngle(value) {
+    el('turnAngle').value = value;
+    stage = Number(value) === 90 ? 1 : 0;
+    renderY();
+  }
+  buttons('yCards').forEach((button, i) => {
+    button.onclick = () => { cardIndex = i; setAngle(0); };
+  });
+  el('turnAngle').oninput = event => setAngle(event.target.value);
+  el('turn90').onclick = () => setAngle(90);
+  el('reverse').onclick = () => { stage = 2; renderY(); };
+  el('join').onclick = () => { stage = 3; renderY(); };
+  el('yReset').onclick = () => setAngle(0);
+  setAngle(0);
+
+  function displayMethods(index) {
+    mark('methodKeys', index);
+    const rows = [
+      ['r² = ½', '(−r)² = ½'],
+      ['(r − r)/√2 = 0，平方得 0', '(r + r)/√2 = 1，平方得 1'],
+      ['第二支向右，作差往左。d² / 2 = ½', '第二支向左，作差往右。d² / 2 = ½']
+    ];
+    el('methodDemo').innerHTML = ['甲', '乙'].map((label, k) => {
+      const title = index === 2 ? '　轉完 90°' : (k === 0 ? '　(r, r)' : '　(r, −r)');
+      const light = index === 1 ? pairPrediction(k).after : .5;
+      return '<div><h3>' + label + title + '</h3>' + dials(k, index === 2 ? 90 : 0) +
+        '<p>' + rows[index][k] + '</p>' + bar(light, '預測') + '</div>';
+    }).join('');
+  }
+  buttons('methodKeys').forEach((btn, i) => { btn.onclick = () => displayMethods(i); });
+  displayMethods(0);
+  let count = 3, seen = 2;
+  function preview() {
+    const labels = ['已知抽到甲，必暗。', '已知抽到乙，必亮。',
+      '只知比例。亮的機率 = ' + count + '/4 × 0 + ' + (4 - count) + '/4 × 1 = ' + pct(1 - count / 4) + '。'];
+    mark('condition', seen);
+    el('cards').innerHTML = cards(count);
+    put('cardPrediction', labels[seen]);
+    el('boxChance').innerHTML = bar(seen === 2 ? 1 - count / 4 : seen, '這一回合的預測');
+  }
+  buttons('condition').forEach((b, i) => {
+    b.onclick = () => { seen = i; preview(); };
+  });
+  el('equalBox').onclick = () => { count = 2; seen = 2; preview(); };
+  el('usualBox').onclick = () => { count = 3; seen = 2; preview(); };
+  preview();
+  function mix(n) {
+    const weight = n / 4;
+    const x = weight * 1 + (1 - weight) * -1;
+    const side = x < 0 ? '朝乙' : '朝甲';
+    const number = String(x).replace('-', '−');
+    mark('mixKeys', n);
+    put('ratio', n + ' 張甲，' + (4 - n) + ' 張乙');
+    el('mixCards').innerHTML = cards(n);
+    put('mixSum', 'X = ' + n + '/4 × 1 + ' + (4 - n) + '/4 × (−1) = ' + number);
+    put('mixPosition', '(X, Y, Z) = (' + number + ', 0, 0)');
+    el('mixBars').innerHTML = bar(1 - weight, '沿 X 讀') + bar(.5, '沿 Y 或 Z 讀');
+    put('mixRead', x === 0 ? '兩種各半。三種讀法都各半，球心只留下一點。' :
+      side + (Math.abs(x) === 1 ? '走到球面，這一盒只有一種準備方法。' : '走半徑的一半。另一種準備仍可能被抽到。'));
+    draw([x, 0, 0]);
+  }
+  buttons('mixKeys').forEach((b, i) => { b.onclick = () => mix(i); });
+  mix(2);
+  exercises([
+    ['盒中三甲一乙。已看見這一回合抽到乙，沿 X 讀會亮的機率是多少？',
+      ['25%', '75%', '100%'], 2,
+      ['這是蓋住卡片時的預測。題目已經告訴你抽到哪一張。', '三張甲佔 75%，但已知抽到乙。查表看乙在 X 方向的結果。', '知道是乙，直接看乙那一列。沿 X 讀必亮。']],
+    ['換成一甲三乙，只知比例。球上的 X 座標是多少？',
+      ['−0.5', '+0.5', '0.75'], 0,
+      ['暗佔 ¼，亮佔 ¾。暗減亮是 −½，箭頭朝乙。', '看哪種卡比較多。亮的票記為 −1。', '這是亮的機率，座標要再算暗減亮。']],
+    ['第一盒全甲，第二盒兩甲兩乙。只知比例，哪一種讀法能讓兩盒的亮燈機率不同？',
+      ['沿 Z 讀', '沿 X 讀', '沿 Y 讀'], 1,
+      ['甲乙直接讀都各半，改比例後仍各半。', '沿 X 讀，第一盒亮 0%，第二盒亮 50%。一次讀到暗還無法斷定是哪一盒。', '看表的 Y 欄，兩種卡給出的預測相同。']]
+  ]);
+
+
+})();
+</script>
+</body>
+</html>

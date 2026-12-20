@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>切分狀態與計算傳遞的標記｜W02 v8.38.3</title>
+<link href="data:," rel="icon"/>
+<style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #132f43;
+      --dim: #425f69;
+      --sea: #006964;
+      --edge: #b5cecb;
+      --red: #a04514;
+    }
+    body {
+      margin: 0;
+      background: #fbfaf5;
+      color: var(--ink);
+      font: 18px/1.84 "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+    main, header, footer { width: min(900px, 92%); margin: auto; }
+    header, nav, .controls, .flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    header, footer { padding: 16px 0; border-top: 4px solid var(--ink); }
+    header { justify-content: space-between; }
+    nav, header, footer, small, figcaption { font-size: 16px; color: var(--dim); }
+    a { color: var(--sea); text-underline-offset: .2em; }
+    h1, h2, h3 { line-height: 1.38; text-wrap: balance; margin: .6em 0; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    h2 { font-size: 1.45em; margin-top: 1.4em; }
+    p { margin: .65em 0; }
+    .intro { font-size: 1.13em; }
+    .kicker, strong, output { color: var(--sea); font-weight: 800; font-style: italic; }
+    .kicker { letter-spacing: .06em; }
+    .lab, details, .quiz {
+      background: white;
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: clamp(14px, 2.3vw, 24px);
+      margin: 1em 0;
+      min-width: 0;
+    }
+    .lab { border-top: 4px solid var(--sea); }
+    .quiz { background: #fff6e6; border-color: #eccba1; }
+    .note { padding: 6px 16px; border-left: 4px solid var(--red); background: #fff2df; }
+    button, select {
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 650;
+      color: var(--sea);
+      background: white;
+      border: 1px solid var(--sea);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    button[aria-pressed=true], .go { background: var(--sea); color: white; }
+    button:disabled { opacity: .55; cursor: default; }
+    #full, #possible { font-size: 1.06em; font-variant-numeric: tabular-nums; }
+    #grid { margin-bottom: 14px; }
+    button:hover { box-shadow: inset 0 -4px #eca03d; }
+    :focus-visible { outline: 3px solid #be590b; outline-offset: 3px; }
+    input[type=range] { width: min(100%, 260px); accent-color: var(--sea); }
+    label, summary { font-weight: 700; }
+    summary { cursor: pointer; color: var(--sea); }
+    .flex > * { flex: 1 1 210px; min-width: 0; }
+    .panel { padding: 12px; background: #eff6f5; border-radius: 8px; }
+    output { display: block; font-size: 1.23em; overflow-wrap: anywhere; }
+    code, pre, .mono { font: 1em/1.6 Consolas, monospace; overflow-wrap: anywhere; }
+    pre { padding: 14px; background: #f1f5f5; white-space: pre-wrap; font-size: 16px; }
+    figure { margin: 1em 0; }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    th, td { border: 1px solid var(--edge); padding: 6px; text-align: center; overflow-wrap: anywhere; }
+    th { background: #eaf4f3; }
+    caption { margin: 8px 0; text-align: left; }
+    .matrix td { font: bold 1.05em/1.7 Consolas, monospace; }
+    .hit { color: #fff; background: #00736d; }
+    .miss { background: #ebf0f2; }
+    .half { background: #ffe5b4; color: #613608; }
+    .dial { width: 98px; display: block; margin: auto; }
+    .pointer { text-align: center; }
+    #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    #grid span { text-align: center; border: 1px solid var(--edge); padding: 5px; border-radius: 5px; }
+    .track { height: 12px; background: #dae6e4; border-radius: 7px; overflow: hidden; }
+    .track div { height: 100%; background: var(--sea); }
+    .quiz p[role=status]:empty { margin: 0; }
+    .quiz p[role=status] { font-weight: bold; }
+    .chain { text-align: center; font-size: 1.4em; letter-spacing: .08em; color: var(--sea); }
+    .links { padding: 18px 0; border-top: 1px solid var(--edge); margin-top: 2em; }
+    @media (max-width: 520px) {
+      body { font-size: 17px; }
+      th, td { padding: 4px 1px; font-size: 15px; }
+      #grid { grid-template-columns: repeat(2, 1fr); }
+      .flex > .pointer { flex: 1 1 110px; }
+      .chain { font-size: 1.15em; }
+    }
+  </style>
+<style>
+math.print34 {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+  font-size: 1.10em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  color: inherit;
+  white-space: nowrap;
+}
+math.print34 mi, var.letter34 {
+  font-family: Cambria, "Times New Roman", serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+math.print34 mn, math.print34 mo, math.print34 mtext { font-style: normal; }
+math.print34 mtext { font-family: system-ui, sans-serif; }
+#gate34 { padding-block: .8em; }
+#gate34 .pair34 { display:flex; gap:1.4em; align-items:center; line-height:1.45; }
+#gate34 .pair34 + .pair34 { margin-top:1.05em; }
+#gate34 .print34 { font-size:1.4em; }
+details.predict34 { margin-block: .85em; }
+details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
+</style>
+<script>
+/* 本章的離線數學排版。只有顯示層使用原生 MathML，練習輸入與程式保留原樣。 */
+(() => {
+  const namespace = 'http://www.w3.org/1998/Math/MathML';
+  function make(tag, text) {
+    const element = document.createElementNS(namespace, tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+  function letter(row, c) {
+    const mi = make('mi', c);
+    mi.setAttribute('mathvariant', 'italic');
+    row.append(mi);
+  }
+  function radical(token) {
+    const equation = make('math');
+    equation.classList.add('print34');
+    equation.setAttribute('aria-label', token);
+    equation.dataset.linear = token;
+    const root = make('msqrt');
+    equation.append(root);
+    let inside = token.slice(1);
+    if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
+    if (inside === '機率') {
+      root.append(make('mtext', inside));
+    } else {
+      const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
+      for (const part of parts) {
+        if (/[A-Za-z]/.test(part)) letter(root, part);
+        else if (part === '²') {
+          const sup = make('msup');
+          sup.append(root.lastElementChild, make('mn', '2'));
+          root.append(sup);
+        } else if (/^[\d½]/.test(part)) root.append(make('mn', part));
+        else root.append(make('mo', part === '＋' ? '+' : part));
+      }
+    }
+    return equation;
+  }
+  const skip = 'math,script,noscript,style,option,textarea,code,pre:not(.formula34),kbd,samp,var,[contenteditable],.plain34,[data-raw]';
+  const tokens = /√(?:\[(?:[^\[\]\r\n]{1,40})\]|\((?:p\(1−p\)|[^()\r\n]{1,35})\)|\d+(?:\.\d+)?|機率|[½pX])|(?<![A-Za-z_\u0024.])(?:ab|[a-zφθψαβ]|[HPXYZ])(?![A-Za-z_\u0024]|\.\w)/gu;
+  function render(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip)) return;
+    const s = node.data;
+// 讓短分式跟著根號一起換行，保留原符號與複製順序。
+    if (!parent.closest('svg,.ratio38') && /\/\s*√2/.test(s)) {
+      const short = /[+−-]?(?:\([a-z0-9.]+\s*[+−-]\s*[a-z0-9.]+\)|\d+(?:\.\d+)?[a-z]?|[a-z])\s*\/\s*√2/gu;
+      const segments = [];
+      const out = document.createDocumentFragment();
+      let cursor = 0;
+      function addPart(value, fraction) {
+        if (!value) return;
+        const text = document.createTextNode(value);
+        segments.push(text);
+        if (fraction) {
+          const group = document.createElement('span');
+          group.className = 'ratio38';
+          group.style.whiteSpace = 'nowrap';
+          group.style.display = 'inline-block';
+          group.append(text);
+          out.append(group);
+        } else {
+          out.append(text);
+        }
+      }
+      for (const part of s.matchAll(short)) {
+        addPart(s.slice(cursor,part.index),false);
+        addPart(part[0],true);
+        cursor = part.index + part[0].length;
+      }
+      if (cursor) {
+        addPart(s.slice(cursor),false);
+        node.replaceWith(out);
+        segments.forEach(render);
+        return;
+      }
+    }
+
+    if (!/[√a-zφθψαβHPXYZ]/.test(s)) return;
+    let cursor = 0;
+    const out = document.createDocumentFragment();
+    const svg = parent.closest('svg');
+    for (const item of s.matchAll(tokens)) {
+      const t = item[0];
+      const i = item.index;
+      if (t.length === 1 && /[A-Z]/.test(t) && /\d/.test(s[i+1] || '')) continue;
+      if (t.length === 1 && s[i-1] === '#' || t === 's' && /\d/.test(s[i-1]||'')) continue;
+      if (svg && !parent.closest('text')) continue;
+      out.append(s.slice(cursor, i));
+      if (svg) {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        const isRoot = t.startsWith('√');
+        if (isRoot) {
+          out.append('√');
+          span.setAttribute('text-decoration','overline');
+        }
+        span.setAttribute('class','ink34');
+        span.textContent = isRoot ? t.slice(1) : t;
+        if (!isRoot || t === '√X') span.setAttribute('font-style','italic');
+        out.append(span);
+      } else if (t.startsWith('√')) {
+        out.append(radical(t));
+      } else {
+        const v = document.createElement('var');
+        v.className = 'letter34';
+        v.textContent = t;
+        out.append(v);
+      }
+      cursor = i + t.length;
+    }
+    if (cursor) {
+      out.append(s.slice(cursor));
+      node.replaceWith(out);
+    }
+  }
+  function scan(container) {
+    if (container.nodeType === 3) return render(container);
+    if (container.nodeType !== 1 || container.closest(skip + ',.ink34')) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const items = [];
+    while (walker.nextNode()) items.push(walker.currentNode);
+    items.forEach(render);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver(records => {
+      observer.disconnect();
+      for (const record of records) {
+        if (record.type === 'characterData') scan(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+      watch();
+    });
+    function watch() {
+      observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+    }
+    scan(document.body);
+    watch();
+  }, {once: true});
+  document.addEventListener('copy', event => {
+    const s = window.getSelection();
+    if (event.defaultPrevented || !s || s.isCollapsed || !s.rangeCount ||
+        /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const range = s.getRangeAt(0);
+    const piece = range.cloneContents();
+    const anchor = range.commonAncestorContainer;
+    const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    const gate = parent.closest('#gate34');
+    if (gate) {
+      const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
+        .map(e => {
+          const name = e.querySelector('span');
+          const math = e.querySelector('math');
+          if (!range.intersectsNode(math)) return '';
+          return (range.intersectsNode(name) ? name.textContent : '') + math.dataset.linear;
+        }).filter(Boolean);
+      if (lines.length) {
+        event.clipboardData.setData('text/plain', lines.join('\n'));
+        event.preventDefault();
+        return;
+      }
+    }
+    if (!piece.querySelector('math[data-linear]')) return;
+    piece.querySelectorAll('.pair34').forEach(row => {
+      const math = row.querySelector('math');
+      if (math) row.textContent = (row.querySelector('span')?.textContent || '') + math.dataset.linear;
+    });
+    piece.querySelectorAll('math[data-linear]').forEach(m => m.replaceWith(m.dataset.linear));
+    piece.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    piece.querySelectorAll('p,li,tr,.pair34').forEach(p => p.append('\n'));
+    event.clipboardData.setData('text/plain', piece.textContent.trim());
+    event.preventDefault();
+  });
+})();
+
+</script>
+</head>
+<body>
+<header>
+<span>第 2 章　／　兩個五十　·　v8.38.3</span>
+<nav><a href="workshop.html#toc">章目錄</a><a href="spheres.html#proof">回圖 E</a>
+<a href="F-sparse.html">F　少存零格</a>
+<a href="G-rules.html">G　改記規則</a></nav>
+</header>
+<main>
+<article>
+<div class="kicker">選讀 H　／　大規模模擬　·　可單獨閱讀</div>
+<h1>切分狀態與計算傳遞的標記</h1>
+<p class="intro">四盞燈的畫面有十六種排列。把畫面從中間切開，左邊交給同學看，右邊由你負責。
+        如果同學只能送一個標記過來，你需要幾種不同標記，才知道右半邊該有哪些可能？</p>
+<p>每一盞顯示一個量子位元（qubit）的直接量測結果。0 是暗，1 是亮。從左到右叫甲、乙、丙、丁。
+        例如 01｜10 表示左半甲暗乙亮，右半丙亮丁暗。直線只標切口。這裡用紙上分工理解電腦怎麼記資料，沒有讓量子位元真的互傳訊息。</p>
+<h2>1　儲存振幅的方向</h2>
+<p>先把兩支鉛筆想成有方向的指針。在數線上，向右半格寫成 +½，向左半格寫成 −½。
+        它們的長度都是一半。用指針記錄量子狀態時，這支針叫 <strong>振幅</strong> 。量到某串的機率等於那一串指針的長度平方。
+        這條物理規則稱為波恩定則。所以不論向左或向右，長度 ½ 都給 ½ × ½ ＝ ¼，也就是 25%。</p>
+<p>假設電路讓兩條路通到同一個、無法分辨來路的出口。要先加指針，才把結果的長度平方。
+        兩次都向右半格，合計走了一格。若第二次改向左，就回到出發點。這種相遇時加強或抵銷的現象叫干涉。</p>
+<div class="lab">
+<h3>先合併，再平方</h3>
+<p>這是同一出口收到的兩份貢獻。第一支固定向右。箭頭是方向，數字前的正負號也是方向。</p>
+<div class="controls" id="signs"><button>第二支向右</button><button>第二支向左</button></div>
+<div aria-live="polite">
+<p class="chain" id="arrows"></p>
+<p id="combined"></p>
+</div>
+<p>改變第二支的方向，再按第一鍵復原。若每回合只抽一張籤決定走哪條路，就沒有兩份同時進這個出口。不同回合只能各算機率再取平均，不能把不同回合的指針相加。</p>
+</div>
+<p class="note">下一張表只顯示機率，看不出針向哪一邊。本節先限定每一例中有機會出現的指針都同向、等長，而且各列的接法完全一樣或完全不重疊。
+        在這些例子才可以直接數不同的接法。如果有一支掉頭，光看機率就可能數錯。</p>
+<h2>2　先學會讀一列</h2>
+<p>讓四盞全暗和全亮這兩種可能各占一半，量測前兩條路還能像波一樣加強或抵銷。
+        這種準備叫 <strong>GHZ 態</strong> （取自 Greenberger、Horne、Zeilinger 三人的姓）。
+        想像左邊傳來「全暗」，你只能接 00。傳來「全亮」就只能接 11。兩種接法不能混用，否則會多出 00｜11。</p>
+<figure class="lab">
+<h3>同一個切口，換三種接法</h3>
+<div class="chain">甲　乙　｜　丙　丁</div>
+<p>左半查列，右半查欄。深青色的數字代表這整串的機率，灰色零表示不會出現。
+          先看 00 這一列，向右找 11 欄。再看 11 列的同一欄。</p>
+<div class="controls" id="patterns">
+<button>全暗或全亮</button><button>四盞各自準備</button><button>兩對跨過切口</button>
+</div>
+<table class="matrix" id="matrix">
+<caption>左半配右半的整串機率</caption>
+<thead><tr><th>左＼右</th><th>00</th><th>01</th><th>10</th><th>11</th></tr></thead>
+<tbody></tbody>
+</table>
+<div aria-live="polite">
+<p id="how"></p>
+<label for="row">逐列讀左半</label>
+<select id="row"><option>00</option><option>01</option><option>10</option><option>11</option></select>
+<p id="match"></p>
+<div class="panel">這個切口需要的標記種類<output id="rank"></output></div>
+</div>
+<figcaption>按「四盞各自準備」，換左半四種值，右半清單有沒有變？再按「兩對跨過切口」，試 01。按第一鍵回到起點。本圖只比較三種簡單例子。每個例子裡有機會出現的各串，其指針都同向、等長。</figcaption>
+</figure>
+<h3>用標記數估算儲存難度</h3>
+<p>試「四盞各自準備」。每盞各半、互不影響。每一串的機率是四個 1/2 相乘，得 1/16。
+        無論左邊怎麼選，右邊永遠是同一份清單。十六格都用到，卻只要一種標記，甚至不用問左邊。</p>
+<p>試「兩對跨過切口」。甲與丙總是一樣，乙與丁總是一樣，兩對互不影響。各對都是全暗和全亮兩條路等權相加的量子準備。
+        左半若是 01，丙必為 0，丁必為 1，所以右半只能是 01。四列各指定不同的一欄，需要四種標記。
+        每格非零機率是 1/2 × 1/2 ＝ 1/4。</p>
+<section class="quiz">
+<h3>換個排法再預測</h3>
+<p>保留完全相同的兩對，電腦把資料改排成「甲丙｜乙丁」。你現在知道甲丙的結果，會改變乙丁能用的清單嗎？</p>
+<div class="controls" id="answers">
+<button>要四種標記</button><button>要兩種標記</button><button>只要一種標記</button>
+</div>
+<p id="feedback" role="status"></p>
+<button hidden="" id="order">查看重排後的表</button>
+<div hidden="" id="newOrder">
+<div class="chain">甲　丙　｜　乙　丁</div>
+<table class="matrix" id="paired">
+<caption>改排後同一個中間切口</caption>
+<thead><tr><th>左＼右</th><th>00</th><th>01</th><th>10</th><th>11</th></tr></thead>
+<tbody></tbody>
+</table>
+<p>有效的兩列相同。左邊給 00 或 11，右邊都可接 00、11。中間只要一種，切在第一盞後仍會切到一對，要兩種。</p>
+</div>
+</section>
+<h2>3　把每個切口串起來</h2>
+<p>從左到右，讓每一盞都接收前面的標記，根據這一位的 0 或 1 傳下一個標記。
+        以 GHZ 的 1111 為例，第一盞選「全亮」，往後每盞都接到「全亮」並繼續傳它。
+        如果途中碰到 0，這條路的權重就變成零。從 0000 開始也有一條對稱的路。加到一百盞，每個切口仍只需兩種。</p>
+<p>先分清兩個「一半」。「先合併，再平方」的 ½ 是指針長度，所以機率只有 ¼。
+        現在全暗、全亮各有一半的機率。已知機率 ＝ 長度²，倒著找長度就要開平方。
+        長度 ＝ √機率 ＝ √0.5，約 0.707。算回去，0.707 × 0.707 約是 0.5。</p>
+<figure class="lab">
+<h3>沿著四盞燈，算一串的機率</h3>
+<p>先看 1111。第一盞有兩個等可能的選擇，分給每條路的指針長度是 √0.5。
+          後面每通過一盞，若跟第一盞一致，就乘 1 保持原長。若不一致，就乘 0，這條路從此沒有貢獻。</p>
+<div class="controls" id="trails">
+<button>1111</button><button>1101</button><button>0000</button><button>0100</button>
+</div>
+<div aria-live="polite" class="panel">
+<div class="chain" id="tape"></div>
+<p id="explain"></p>
+<p class="mono" id="product"></p>
+</div>
+<div class="controls">
+<button id="back">上一步</button>
+<button class="go" id="forward">讀下一盞</button>
+<button id="again">從第一盞重來</button>
+</div>
+<figcaption>● 是亮，○ 是暗，問號代表還沒讀。先按三次「讀下一盞」，看完 1111。
+          再選 1101，預測在哪一盞遇到 0。選字串就會從頭開始。</figcaption>
+</figure>
+<p>可以把剛才的規則寫成一張兩列兩欄的小表。列是收到的「全暗、全亮」，欄是送出的「全暗、全亮」。
+        若讀到 1，只有全亮接全亮那一格填 1，其他三格填 0。
+        若讀到 0，只有全暗接全暗那一格填 1。</p>
+<div class="flex">
+<table>
+<caption>讀到 0　收到的標記 ↓　送出 →</caption>
+<thead><tr><th>收＼送</th><th>全暗</th><th>全亮</th></tr></thead>
+<tbody>
+<tr><th>全暗</th><td class="hit">1</td><td>0</td></tr>
+<tr><th>全亮</th><td>0</td><td>0</td></tr>
+</tbody>
+</table>
+<table>
+<caption>讀到 1　收到的標記 ↓　送出 →</caption>
+<thead><tr><th>收＼送</th><th>全暗</th><th>全亮</th></tr></thead>
+<tbody>
+<tr><th>全暗</th><td>0</td><td>0</td></tr>
+<tr><th>全亮</th><td>0</td><td class="hit">1</td></tr>
+</tbody>
+</table>
+</div>
+<p>小表的數字是要乘的數，深青 1 是放行，0 是擋下。再讀一次 1101。
+        第一盞是 1，選定全亮。第二盞也是 1，查「讀到 1」表的全亮列與全亮欄，乘 1。
+        第三盞是 0，改查「讀到 0」表的全亮列，兩格都為 0。不管打算送出什麼，路都中斷。</p>
+<h3>串接相鄰的兩張表</h3>
+<p>先不管第一盞和最後一盞，只看中間兩盞。假設左邊傳入「全亮」，你想知道右邊送出「全亮」的那一格應填幾。
+        第一張表送出的標記就是第二張表收到的標記。
+        請沿著第一張的全亮列向右讀，再沿第二張的全亮欄向下讀。列的第一個數乘欄的第一個數，第二個數也這樣配，最後兩個積相加。中間只有兩種可能，逐條算，再相加。</p>
+<div class="lab" id="join">
+<h3>固定起點和終點，試兩種中間標記</h3>
+<p>先看 1111 的中間兩盞，查兩次「讀到 1」。每個箭頭下方的乘數，都來自上方對應的收、送兩格交會處。</p>
+<div class="controls" id="joinKeys">
+<button>中間讀到 11</button><button>中間讀到 10</button>
+</div>
+<div aria-live="polite">
+<table id="joined">
+<caption>每列是一條接法。先向右讀完一列，再將兩列的積相加。</caption>
+<thead><tr><th>接法</th><th>第一張</th><th>第二張</th><th>相乘</th></tr></thead>
+<tbody>
+<tr><th>全亮 → 全暗 → 全亮</th><td>0</td><td>0</td><td>0 × 0 ＝ 0</td></tr>
+<tr><th>全亮 → 全亮 → 全亮</th><td>1</td><td id="lastWeight"></td><td id="pathTotal"></td></tr>
+</tbody>
+</table>
+<p id="cellValue"></p>
+</div>
+<p>選「中間讀到 10」就對應 1101。現在第二張換成「讀到 0」，全亮接全亮從 1 變成 0。
+          換回第一鍵就復原。算出的數還要乘上起頭的 √0.5，再平方才是這一串的機率。</p>
+</div>
+<p>像這樣排成橫列和直欄的數表叫 <strong>矩陣</strong> 。剛才算的就是兩個矩陣相乘後的「全亮接全亮」一格。
+        換起點和終點，照樣能填完另外三格。電腦可以重複接小表，算出指定一串的指針，省下整張大表。</p>
+<p>回到開頭的分工。若每次只需要回答某一串的機率，你只要依次查表，和同學約好傳哪一種標記。
+        這樣就能省下列出每一串的空間。用剛才的方法，試著向同學解釋 1111 與 1101 差在哪一格。能說清楚，就已完成本節的計算。</p>
+<p>每一盞存一張「讀到 0」和一張「讀到 1」的小表，依照指定的字串挑表相乘，再接上起點與終點。
+        這套記法叫 <strong>矩陣乘積態</strong> （Matrix Product State，MPS）。
+        想像在每兩盞之間都畫一條切線。每個切口用的標記種類數叫 <strong>鍵維度</strong> （bond dimension）。
+        GHZ 的每個切口都只需全暗、全亮兩種，所以是 2。</p>
+<h3>把剛才的兩張表疊起來</h3>
+<p>書上說「三個索引」，其實就是找一個數要回答三個問題。第一，這一盞讀到 0 或 1，該找哪張表？
+        第二，收到全暗還是全亮，該找哪一列？第三，送出什麼，該找哪一欄？這些用來定位的選擇就叫索引。</p>
+<figure class="lab" id="layers">
+<h3>找出 1101 的第三盞在哪一格中斷</h3>
+<p>兩層對應剛才的兩張表。左側標收到的列，上緣標送出的欄。橘框圈住正在查的格子。每格的數字是乘數。
+          先讀上層全亮接全亮，值為 1。把「讀到」改成 0，另外兩項都不動，看看橘框移到哪一層。</p>
+<div class="controls">
+<label>讀到 <select id="slice"><option>0</option><option selected="">1</option></select></label>
+<label>收到 <select id="inTag"><option>全暗</option><option selected="">全亮</option></select></label>
+<label>送出 <select id="outTag"><option>全暗</option><option selected="">全亮</option></select></label>
+<button id="layerReset">回到第二盞</button>
+</div>
+<svg aria-label="以分層斜視圖顯示兩張二乘二的小表，橘框為選定的那一格" id="stack" role="img" style="width:100%;max-width:500px;display:block;margin:auto" viewbox="0 0 410 365"></svg>
+<p class="panel" id="picked" role="status"></p>
+<figcaption>再試讀到 0、收到全暗、送出全暗，應找到下層的 1。按「回到第二盞」還原。</figcaption>
+</figure>
+<p>只看一層，兩個索引就能在矩陣裡找到一格。把兩層合在一起，要再加上選層這一步。
+        像圖中這樣用三個索引查的整組數，就是這個位置的 <strong>張量</strong> 。
+        圖上的高度只用來把兩層分開。兩層對應 0 和 1，並沒有多出一盞燈。</p>
+<p>把一盞送出的標記接到下一盞收到的標記，就能把這些張量接成一條鏈。
+        這條鏈就是剛才算過的 MPS。把小表照共用的標記接在一起，統稱為 <strong>張量網路</strong> 。
+        你已經用這種接法查出 1101 的第三盞走不通。</p>
+<h3>估算標記數對記憶體的影響</h3>
+<p>只算鏈中間的一盞。若左右切口各有兩種標記，收到有兩列，送出有兩欄，讀到 0 和 1 各要一層。
+        存滿兩張表就是 2 層 × 2 列 × 2 欄 ＝ 8 格。若兩邊都改成四種，會變成 2 × 4 × 4 ＝ 32 格。
+        兩邊都加倍，格數就變成四倍。這是存滿小表的成本，還沒利用其中的零格。鏈的兩端只有一邊要接標記。</p>
+<details>
+<summary>選讀　用一個符號速記</summary>
+<p>書上常用希臘字母 χ 表示鍵維度。當左右兩邊都是 χ 種，這一盞的小表就有 2 × χ × χ 格。
+          若有 n 盞，可以用 n × 2 × χ × χ 估計一條鏈的格數上限，其中 χ 取各切口用到的最大值。</p>
+</details>
+<p class="note">什麼時候可以只數接法？回想第一張圖。改變方向不會改變單支針的長度，卻能讓加強變成抵銷。
+        一般要看一列的指針能否由其他列一起伸縮、轉向或相加拼出來。若可以，就能共用原來的標記。第二段配對圖的三種設定特別選成相同列或互不重疊的列，才可以直接數接法。只看機率表不夠。</p>
+<details>
+<summary>選讀反例　機率全是四分之一，方向卻讓標記數改變</summary>
+<p>把兩盞切成一左一右。第一台的兩列指針都是（+½，+½）。正號向右，負號向左。
+          第二台只把 11 掉頭，第二列變成（+½，−½）。四格長度平方仍各是 ¼。
+          第一台兩列相同，只需一種。第二台無法把第一列的兩支針一起轉或一起縮放，就讓其中一支單獨掉頭，所以要兩種。</p>
+</details>
+<h2>4　替模擬網站選一種方法</h2>
+<p>每一串用一個圓和一支針表示時，五十盞光是畫完整圖就有 2 的 50 次方個圓。
+        若只要幾個機率，就不用把所有圓都畫出來。以下是四種需求的比較。按一個情境看理由，按第一鍵復原。
+        這裡只需用剛學會的查表方法，判斷需要幾種標記。
+        這是依結構判斷的教學示範，沒有量測執行秒數，也沒有啟動通用 MPS 引擎。</p>
+<div class="lab">
+<div class="controls" id="cases">
+<button>三盞畫全圖</button><button>百盞 GHZ 轉 60°</button>
+<button>百盞各自等分</button><button>大量跨線配對</button>
+</div>
+<p id="decision" role="status"></p>
+</div>
+<details>
+<summary>進一步選擇　如果準備過程有隨機干擾</summary>
+<p>假設每次有一半機會讓一支針掉頭。小系統可把每種準備對機率與干涉的貢獻一起存入一張方表，叫密度矩陣。
+          n 盞有 2ⁿ 串，表中每一列和每一欄都各列出這些字串。同一串對自己記它的機率，兩串交會的格子記下可能彼此干涉的資訊。因此每串都要與每串配對，表格有 2ⁿ × 2ⁿ ＝ 4ⁿ 格。三盞就有 8 × 8 ＝ 64 格。</p>
+<p>也可每次抽一條干擾歷程，算完再把很多次的結果平均，稱為量子軌跡法。少數幾次的比例可能偏離真正機率。
+          若單次模擬本來就很難，重複抽樣也無法自動解決。</p>
+</details>
+<details>
+<summary>選做　請人工智慧（AI）替你找反例</summary>
+<p>先手算兩對跨線和四盞各自準備。再把下面兩行完整貼到慣用的人工智慧（Artificial Intelligence，AI）對話框。
+          指定切口和方向，才能核對它有沒有只數非零格。無法連線可用下方示例。</p>
+<pre id="ask">四盞由左至右為甲乙丙丁，從中間切開。每例的非零振幅同向等長。
+比較四盞獨立各半，與甲丙同值、乙丁同值的兩個獨立量子對。列出左半為 01 時可接的右半，說明兩例各需幾種標記。</pre>
+<p>示例錯答「四盞獨立有十六格，所以最難」。退回時請它固定左半 01，再改 10。
+          兩次都可以接全部四種，只要一種標記。跨線則分別只能接 01、10，再核對 00、11，一共四種。
+          把你的判斷與一列證據寫在紙上，重開本頁重做核對。</p>
+</details>
+<p>試著回答同學的問題。為什麼一千盞的 GHZ，有時比五十盞的另一條電路容易算？
+        請分別說明途中需要保留的關係、使用的操作，以及最後要求顯示多少結果。</p>
+<details>
+<summary>核對各種簡化方式的適用條件</summary>
+<p>一千盞從全暗開始，先讓一盞等分兩路，再讓其餘依序跟著它翻。全程最多兩條路，最後只取全亮機率就得到 50%。
+          五十盞若有二十五對分別跨過同一切口，固定這個排法，每對各有兩種接法，要 2 的 25 次方種標記。
+          重排配對能省下來。若改要求列出所有地址，光是輸出五十位的完整表就需要 2 的 50 次方格。
+          因此這是特定排法與輸出需求的比較，不能只靠燈數判斷難易。</p>
+</details>
+</article>
+<nav class="links"><a href="spheres.html#proof">回到 E，重做還原實驗</a></nav>
+<aside class="links">
+<h3>選做　換一個模擬方式，觀察相同的首尾關聯</h3>
+<p>想知道連起所有線，要做幾次受控翻轉？在
+      <a href="lab/index.html?engine=stim#ghz10" rel="noopener" target="_blank">Qubit Lab v0.3 執行 10 位元 GHZ</a>。
+      這個範例先用 H 讓第一位有兩種可能，再以它為控制端，逐條用 CX 連到其餘線。
+      本頁的圖解保留原本的計算方式，連結另開 Stim 實算。</p>
+<p>按「初始狀態」再按「下一步」，核對第 3 行的 H。
+      再前進一步，看第 6 行如何連到 q1。跳到「最後一步」，核對目標是否為 q9。
+      第 6 行重複 9 次，加上開頭的 H 共 10 步。
+      個別球心只表示單獨量一位時各半。還要檢查整體關聯，不能單憑球心判斷所有位都相同。</p>
+</aside>
+</main>
+<footer>
+    自編教學設計。解壓縮全部後，直接在瀏覽器開啟 qwall-w02 裡的 H-chain.html，無須安裝或上網。
+    重新整理會清除本頁練習。以下延伸閱讀需要連線。
+    <ul>
+<li><a href="https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.AerSimulator">Qiskit Aer · 完整表容量與模擬方法</a></li>
+<li><a href="https://qiskit.github.io/qiskit-aer/tutorials/7_matrix_product_state_method.html">Qiskit Aer · 矩陣乘積態</a></li>
+<li><a href="https://quimb.readthedocs.io/en/latest/autoapi/quimb/tensor/tensor_builder/index.html">quimb · MPS_ghz_state 的鍵維度</a></li>
+<li><a href="https://qutip.readthedocs.io/en/stable/guide/dynamics/dynamics-monte.html">QuTiP · 量子軌跡與平均</a></li>
+</ul>
+</footer>
+<script>
+    "use strict";
+    const get = id => document.getElementById(id);
+
+    function activate(group, selected) {
+      for (const b of get(group).querySelectorAll("button")) {
+        b.setAttribute("aria-pressed", String(b === selected));
+      }
+    }
+
+    function quiz(messages) {
+      const buttons = Array.from(get("answers").querySelectorAll("button"));
+      buttons.forEach((b, i) => {
+        b.addEventListener("click", () => {
+          activate("answers", b);
+          get("feedback").textContent = messages[i];
+        });
+      });
+    }
+    const signs = get("signs").querySelectorAll("button");
+    signs.forEach((b, i) => b.onclick = () => {
+      activate("signs", b);
+      const sum = 0.5 + (i ? -0.5 : 0.5);
+      get("arrows").textContent = i ? "→ ½　＋　← ½" : "→ ½　＋　→ ½";
+      get("combined").textContent = (i ? "½ ＋ (−½)" : "½ ＋ ½") +
+        " ＝ " + sum + "。長度平方是 " + sum ** 2 + "，出口機率 " + 100 * sum ** 2 + "%。";
+    });
+    signs[0].click();
+
+    const bits = ["00", "01", "10", "11"];
+
+    function table(id, mode) {
+      const paths = [];
+      for (let i = 0; i < 16; i++) {
+        const s = i.toString(2).padStart(4, "0");
+        if (mode === 0 && i !== 0 && i !== 15) continue;
+        if (mode >= 2 && s.slice(0, 2) !== s.slice(2)) continue;
+        paths.push(mode === 3 ? s[0] + s[2] + s[1] + s[3] : s);
+      }
+      const rows = bits.map(a => bits.filter(b => paths.includes(a + b)));
+      const body = get(id).tBodies[0];
+      body.replaceChildren();
+      rows.forEach((choices, i) => {
+        const row = body.insertRow();
+        const label = document.createElement("th");
+        label.textContent = bits[i];
+        row.append(label);
+        for (const b of bits) {
+          const cell = row.insertCell();
+          cell.className = choices.includes(b) ? "hit" : "miss";
+          cell.textContent = choices.includes(b) ? "1/" + paths.length : "0";
+        }
+      });
+      return rows;
+    }
+
+    function show(mode) {
+      const rows = table("matrix", mode);
+      const lists = new Set(rows.filter(r => r.length).map(r => r.join("、")));
+      get("rank").textContent = lists.size + " 種";
+      get("how").textContent = [
+        "全暗與全亮各半。00 只能配 00，11 只能配 11。",
+        "每一列都能接上同樣四種右半。",
+        "甲配丙、乙配丁。每列能接的右半都不同。"
+      ][mode];
+      const select = get("row");
+      select.value = "00";
+      select.onchange = () => {
+        const chosen = rows[select.selectedIndex];
+        get("match").textContent = "左半 " + select.value +
+          (chosen.length ? " 可接右半 " + chosen.join("、") + "。" : " 不會出現，這一列全為零。");
+      };
+      select.onchange();
+    }
+
+    const patterns = get("patterns").querySelectorAll("button");
+    patterns.forEach((b, i) => b.onclick = () => {
+      activate("patterns", b);
+      show(i);
+    });
+    patterns[0].click();
+
+    quiz([
+      "四種是重排前的情況。現在甲丙在同一邊，請再看一次切口。",
+      "右邊有兩種結果。想一想，左邊改變時，右邊的清單跟著變嗎？",
+      "答對了。左邊整對與右邊整對互不影響，右邊只需一份清單。"
+    ]);
+    get("answers").onclick = e => {
+      if (e.target.tagName === "BUTTON") get("order").hidden = false;
+    };
+    get("order").onclick = () => {
+      table("paired", 3);
+      get("newOrder").hidden = false;
+    };
+    const cases = get("cases").querySelectorAll("button");
+    cases.forEach((b, i) => b.onclick = () => {
+      activate("cases", b);
+      get("decision").textContent = [
+        "完整狀態向量。只有 2 × 2 × 2 ＝ 8 格，每一格都要畫，直接存八支指針方便核對。",
+        "稀疏狀態向量只存全暗和全亮兩支指針與地址。只轉全亮指針 60° 不增添新地址。MPS 也仍只需兩種標記。",
+        "每盞都準備成兩支等長同向的指針。各自獨立，每個切口只需一種標記。即使沒有零格可刪，MPS 也能省空間。",
+        "先試著把成對的位元排在一起。若同一切口仍跨過許多獨立量子對，每多一對，標記可能加倍。若捨棄較小的貢獻來省空間，須說明近似誤差。"
+      ][i];
+    });
+    cases[0].click();
+
+    const trails = get("trails").querySelectorAll("button");
+    let word = "1111";
+    let position = 1;
+
+    function drawTrail() {
+      const seen = word.slice(0, position);
+      const factors = Array.from(seen.slice(1), x => Number(x === word[0]));
+      const alive = factors.every(x => x === 1);
+      const dots = Array.from(seen, x => x === "1" ? "●" : "○").join("");
+      get("tape").textContent = dots.padEnd(4, "?").split("").join("　");
+      const status = word[0] === "1" ? "全亮" : "全暗";
+      const mismatch = factors.indexOf(0) + 2;
+      get("explain").textContent = "已讀到第 " + position + " 盞。第一盞選了「" + status +
+        "」。" + (alive ? "到目前為止都符合。" : "第 " + mismatch + " 盞第一次不合，乘上零，往後不能救回。");
+      get("product").textContent = ["√0.5", ...factors].join(" × ") +
+        " ＝ " + (alive ? "√0.5" : "0") +
+        (position === 4 ? "。長度平方後，這一串機率是 " + (alive ? "50%" : "0%") + "。" : "");
+      get("back").disabled = position === 1;
+      get("forward").disabled = position === 4;
+    }
+    trails.forEach(b => b.onclick = () => {
+      activate("trails", b);
+      word = b.textContent;
+      position = 1;
+      drawTrail();
+    });
+    get("back").onclick = () => { position--; drawTrail(); };
+    get("forward").onclick = () => { position++; drawTrail(); };
+    get("again").onclick = () => { position = 1; drawTrail(); };
+    trails[0].click();
+
+    const joinKeys = get("joinKeys").querySelectorAll("button");
+    joinKeys.forEach((b, i) => b.onclick = () => {
+      activate("joinKeys", b);
+      const factor = i === 0 ? 1 : 0;
+      get("lastWeight").textContent = factor;
+      get("pathTotal").textContent = "1 × " + factor + " ＝ " + factor;
+      get("cellValue").textContent = "全亮接全亮的那一格　0 ＋ " + factor + " ＝ " + factor +
+        (factor ? "。這條路保留原長。" : "。兩條接法都走不通。");
+    });
+    joinKeys[0].click();
+
+    function drawLayers() {
+      const pick = ["slice", "inTag", "outTag"].map(id => get(id).selectedIndex);
+      const names = ["全暗", "全亮"];
+      let drawing = '<g font-size="18" text-anchor="middle" fill="#142f43">';
+      const label = (x, y, s) => '<text x="' + x + '" y="' + y + '">' + s + '</text>';
+      for (const level of [1, 0]) {
+        const y = level ? 50 : 232;
+        drawing += label(56, y - 16, "讀到 " + level);
+        for (let col = 0; col < 2; col++) {
+          drawing += label(200 + 99 * col, y - 13, "送" + names[col]);
+        }
+        for (let row = 0; row < 2; row++) {
+          drawing += label(102 - row * 27, y + row * 54 + 34, "收" + names[row]);
+          for (let col = 0; col < 2; col++) {
+            const active = pick[0] === level && pick[1] === row && pick[2] === col;
+            const value = level === row && level === col ? 1 : 0;
+            const x = 150 + col * 99 - row * 27;
+            const top = y + row * 54;
+            drawing += '<path d="M' + x + ' ' + top + 'h99l-27 54h-99Z" fill="' +
+              (active ? "#ffe3b0" : value ? "#acdcd1" : "#edf4f5") + '" stroke="#6a9295"/>';
+            drawing += label(x + 36, top + 34, value);
+            if (active) {
+              drawing += '<path d="M' + (x + 3) + ' ' + (top + 3) +
+                'h90l-24 48h-90Z" fill="none" stroke="#ae4100" stroke-width="4"/>';
+            }
+          }
+        }
+      }
+      get("stack").innerHTML = drawing + "</g>";
+      const [level, row, col] = pick;
+      const value = level === row && level === col ? 1 : 0;
+      get("picked").textContent = "讀到 " + level + "，收" + names[row] + "，送" + names[col] +
+        "。乘 " + value + (value ? "，這條路保留。" : "，這條路中斷。");
+    }
+    for (const id of ["slice", "inTag", "outTag"]) get(id).onchange = drawLayers;
+    get("layerReset").onclick = () => {
+      for (const id of ["slice", "inTag", "outTag"]) get(id).selectedIndex = 1;
+      drawLayers();
+    };
+    drawLayers();
+  </script>
+</body>
+</html>
