@@ -1157,6 +1157,11 @@ main .lab26 {
 </style>
 <style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -1203,7 +1208,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -1327,6 +1336,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -1356,6 +1372,61 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 })();
 
 </script>
+
+<style>
+.editor4 {
+  position: relative;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  background: white;
+}
+.editor4 > pre {
+  pointer-events: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: white;
+  color: #16364b;
+  overflow: hidden;
+  border-radius: 0;
+  font-variant-ligatures: none;
+}
+.ai7 .editor4 textarea.paste7 {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: #123b5b;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-family: Consolas, monospace;
+  resize: vertical;
+  letter-spacing: normal;
+}
+.editor4 textarea::selection {
+  color: #fff;
+  background: #1b5087;
+}
+.editor4 textarea::placeholder {
+  color: #546673;
+}
+#accept4L07,
+#export4E07,
+[id^="custom35"] {
+  scroll-margin-top: 108px;
+}
+[class^="js4-"] {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+</style>
 </head>
 <body>
 <div class="shell">
@@ -1451,7 +1522,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 </table>
 </details>
 <p>這四個數是題目給的條件。現在先收下它們，稍後會算出為什麼能同時成立。只看前兩個 50%，無法推知右欄。即使連續觀察到好幾次暗，也不能把幾次觀察當成「必暗」的證明。</p>
-<p>假設你只交給同事一張寫著「暗一半，亮一半」的紙。甲和乙交出去的紙會完全一樣。同事若只拿到這兩個百分比，怎麼算也分不出哪一張接下來該必暗。要接著算，紙上還得多留一點東西。</p>
+<p>假設你只交給同事一張寫著「暗一半，亮一半」的紙。甲和乙交出去的紙會完全一樣。同事若只拿到這兩個百分比，怎麼算也分不出哪一張接下來該必暗。要接著算，畫面上還得多留一點東西。</p>
 <h3>只留下平方的結果，下一步就可能算錯</h3>
 <p>甲和乙都報出一半，按「換」卻得到相反結果。要找出漏了什麼，先拿一道熟悉的減法，看看只收到平方後的數會有什麼麻煩。</p>
 <p>先想一個你會算的例子。把一個數乘上自己，叫作把它<em><strong>平方</strong></em> 。
@@ -1481,9 +1552,9 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>把甲、乙兩張卡的圖遮住，交給同事兩份只寫「暗 50%、亮 50%」的報表。
 現在請他挑出按「換」後必亮的那一張。他就算把兩份報表逐字對過，也無法知道哪一份屬於乙。少了右針相對於左針的朝向。</p>
 <p>試著用數字把這份資料留下來。把左欄叫作<em><strong>暗格</strong></em> ，右欄叫作<em><strong>亮格</strong></em> 。
-拿第三張卡丙練習。綠針長 0.6，橙針長 0.8。請在紙上畫一條直立的數線，在中間標 0，兩支針都從 0 量起。
+拿第三張卡丙練習。綠針長 0.6，橙針長 0.8。在本頁「<button type="button" class="openPredict4">上機預測</button>」記下兩支針相對於 0 的數值。
 往上是正，往下是負。橙針朝上，針尖就在 +0.8。這時兩支都朝上，卡上寫 (+0.6, +0.8)。</p>
-<p>現在只把橙針轉到正下方。先在數線上點出新的針尖。請在紙上分兩行寫「針尖在哪裡」和「離 0 多遠」，再核對。</p>
+<p>現在只把橙針轉到正下方。先在數線上點出新的針尖。請在本頁「<button type="button" class="openPredict4">上機預測</button>」分兩行寫「針尖在哪裡」和「離 0 多遠」，再核對。</p>
 <details id="sign29"><summary>核對針尖的位置和離 0 的距離</summary>
   <p>針尖在 −0.8，離 0 仍有 0.8。把兩行對調，就會寫出負的距離。
   換成長 0.3、朝下的針，兩行依序是 −0.3 和 0.3。請並排保留丙的兩筆紀錄，朝上和朝下各一筆。</p>
@@ -1672,7 +1743,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>要讓同事能接著運算，得保留兩支針的方向和長短比例，又得讓平方和等於 1。
 先用我們熟悉的丙練習，等會兒就能用同樣的方法處理「換」按鈕算出來的數。</p>
 <h3>把丙的兩支針放大，再把它們還原</h3>
-<p>把丙的亮針翻向下。現在卡上寫的是 (0.6, −0.8)，直接讀仍然是暗 36%、亮 64%。同事把兩支針照比例畫在大張紙上，留下 (3, −4)。我們把還沒有調好大小的這一對數叫作<em><strong>草稿</strong></em> 。</p>
+<p>把丙的亮針翻向下。現在卡上寫的是 (0.6, −0.8)，直接讀仍然是暗 36%、亮 64%。同事把兩支針照比例畫在大張畫面上，留下 (3, −4)。我們把還沒有調好大小的這一對數叫作<em><strong>草稿</strong></em> 。</p>
 <p>手邊有原卡，可以直接比。原來的 0.6 乘 5 變成 3，原來的 −0.8 乘 5 變成 −4。兩支針都放大了五倍，各除以 5 就能還原。現在遮住原卡。只收到 (3, −4) 時，仍然知道目標是把平方和調回 1。先算現在的平方和，再找兩格該一起除以多少。</p>
 <h3>從兩塊面積的總和找回放大的倍數</h3>
 <p>照第三節的方法，暫時只算兩個正方形的面積。暗格長 3，面積是 9。
@@ -1768,7 +1839,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <h3>從「左加右」和「左減右」兩個候選找回按鈕的算法</h3>
 <p>同事只會送來甲或乙，要你讀一次就辨認出來。甲的兩支針同向，乙的兩支針反向。如果各自平方再比較，兩張都只剩兩個 50%。要把方向的差別變成燈號的差別，就得在平方以前，先讓兩個帶正負號的數一起參與計算。</p>
 <p>第二節的「換」正好做得到。甲換完必暗，乙換完必亮。現在按鈕壞了，維修紀錄寫著，<em><strong>每一格只能選「左加右」或「左減右」</strong></em> 。為什麼值得試這兩種？兩個等長的數，正負號配得合適就能完全抵銷。讓其中一格抵銷，那個燈號便不會出現。要查的是哪種算法能讓甲和乙各自消掉對的那一格。候選由紀錄給定，單靠兩個 50% 無法推出它們。</p>
-<p>這兩個「左、右」都指原卡上的兩個振幅。先把原卡留在桌上，拿一張紙試算兩個候選。現在只做比較，等找到證據才決定哪個答案寫進暗格、哪個寫進亮格。</p>
+<p>這兩個「左、右」都指原卡上的兩個振幅。先把原卡留在桌上，切換「H 閘驗算」試算兩個候選。現在只做比較，等找到證據才決定哪個答案寫進暗格、哪個寫進亮格。</p>
 <h3 id="root28">兩格一樣長，面積各半，邊長就能算出來</h3>
 <p>我先試一張最簡單的原卡 (1, 0)。左加右，1 + 0 = 1。左減右，1 − 0 = 1。
 不管兩格各選哪個算法，草稿一定是 (1, 1)。兩個正方形的面積都是 1，合計是 2。</p>
@@ -2033,7 +2104,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>現在可以把方向讀成燈號了。甲同向，兩數的差為零，所以不會亮。乙反向，兩數的和為零，所以不會暗。這一步的加減決定零在哪一格，接著的正規化只調整長度，保留剛才找出的零。試想兩格都加會怎樣。乙兩格都變成 0，連應該會亮的那一格也消失了。這張草稿不可能描述一回一定有結果的實驗。</p>
 <h3>用數線看懂減掉負數</h3>
 <div class="lab" id="turnGuide">
-<p>想像指針畫在透明紙上。從左到右看三幅小圖。固定圓點，把紙順時針轉四分之一圈，就像時鐘的長針走了 15 分鐘。</p>
+<p>想像指針畫在透明畫面上。從左到右看三幅小圖。固定圓點，把紙順時針轉四分之一圈，就像時鐘的長針走了 15 分鐘。</p>
 <div class="clues">
 <div>
 <div class="clueName">+r　從向上到向右</div>
@@ -2133,7 +2204,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <button class="plain" id="walkReset">回到甲的起點</button>
 </div>
 <p>算式 r − (−r) 裡，括號中的負號記錄右針朝向。括號外的減號要求反方向走。原來向左，反過來就向右，終點在 2r。按「回到甲的起點」可以再走一次。</p>
-<p>先在紙上保留甲的 (2r, 0) 和乙的 (0, 2r)。這兩行都還是草稿。填進新卡前，我們還欠一次檢查，兩格的長度平方合起來是不是 1？</p>
+<p>先在本頁「<button type="button" class="openPredict4">上機預測</button>」保留甲的 (2r, 0) 和乙的 (0, 2r)。這兩行都還是草稿。填進新卡前，我們還欠一次檢查，兩格的長度平方合起來是不是 1？</p>
 </details>
 <p class="hint"><a href="08c-arrows.html">另開指針與數線實驗</a></p>
 </article>
@@ -2228,7 +2299,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <tr><td>亮格取差</td><td>0.6 − 0.8 = −0.2</td><td>0.2 × 0.2 = 0.04</td></tr>
 </tbody>
 </table>
-<p>請把最右欄加起來。1.96 + 0.04 又是 2。再把原卡兩個數交換，改成 (0.8, 0.6)。先在紙上算新的和與差，猜猜哪一格會變號，兩個平方加起來還會是 2 嗎？</p>
+<p>請把最右欄加起來。1.96 + 0.04 又是 2。再把原卡兩個數交換，改成 (0.8, 0.6)。先在工作臺「分配律驗算」輸入數值，核對新的和與差，猜猜哪一格會變號，兩個平方加起來還會是 2 嗎？</p>
 <details>
 <summary>核對交換後的草稿</summary>
 <p>和仍是 1.4，差從 −0.2 變成 +0.2。平方後還是 1.96 和 0.04，合計仍是 2。現在我們有好幾張卡都算出 2。要確定換成其他合格的卡也一樣，還要找出它們共同的原因。</p>
@@ -2330,13 +2401,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
   <p>同事把 (0.6, 0.8) 做一次 H。AI 算出暗 98%、亮 2%。如果你照抄它的算式，可能連同一個錯誤也抄下來。
   換條路試試看。先算暗，(0.6 + 0.8)² ÷ 2 = 0.98。合格卡只有兩種結果，所以亮要占剩下的 0.02。再算差的平方除以 2，得到相同的 0.02。</p>
   <p>如果 AI 把兩欄對調，合計仍是 1。要逮到這個錯誤，必須核對<em><strong>欄名和數值</strong></em> 。
-  這次換你算。新卡 (0.8, −0.6) 直接送進 H。先填自己的答案，再讀兩則模擬回覆。看不到圖也可以用紙筆算。</p>
+  這次換你算。新卡 (0.8, −0.6) 直接送進 H。先填自己的答案，再讀兩則模擬回覆。也可用工作臺「H 閘驗算」核對。</p>
   <div class="fields31">
     <label>輸入兩格的平方和<input id="norm31" inputmode="decimal"></label>
     <label>用差算亮，填百分數<input id="light31" inputmode="decimal"></label>
     <label>用和算暗，填百分數<input id="dark31" inputmode="decimal"></label>
   </div>
-  <button type="button" id="seal31">留存手算，取出兩則回覆</button>
+  <button type="button" id="seal31">留存獨立驗算，取出兩則回覆</button>
   <output id="hint31" aria-live="polite"></output>
   <div id="opinions31" hidden>
     <p>甲說「0.8 − (−0.6) = 0.2，所以亮 2%」。乙說「暗格用和，0.2² ÷ 2 = 0.02，所以亮 98%」。</p>
@@ -2370,7 +2441,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
   <output aria-live="polite"></output>
 </section>
 <h3>交接練習　用一張新草稿找出 AI 算錯的那一步</h3>
-<p>同事留下草稿 (−5, 12)，要把它存成下一步還能運算的卡。AI 給出「除以 169，儲存 (25/169, 144/169)，兩格相加是 1，已經可以交件」。你會接受這張卡嗎？先用紙算，再展開核對。</p>
+<p>同事留下草稿 (−5, 12)，要把它存成下一步還能運算的卡。AI 給出「除以 169，儲存 (25/169, 144/169)，兩格相加是 1，已經可以交件」。你會接受這張卡嗎？先用工作臺「平方根小算盤」驗算，再展開核對。</p>
 <details>
 <summary>核對除數、符號、機率和交件內容</summary>
 <p>草稿平方和是 25 + 144 = 169。因為 13 × 13 = 169，兩格都該除以 13。暗格除完仍是負的，新卡應存 (−5/13, 12/13)。兩格長度分別是 5/13 和 12/13，平方後才得到暗 25/169、亮 144/169。</p>
@@ -2390,7 +2461,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>剛讀到 1，再直接讀必亮，暗和亮的機率依序為 0、1，兩支針的長度就是 0、1。卡上可寫 (0, 1)。同樣地，剛讀到 0，可以寫 (1, 0)。只有一支針有長度時，本例把它記成正數。</p>
 <p>先看一回。起跑卡是甲 (r, r)，中途讀到 0。把桌上那張甲翻面，另寫 (1, 0)，接下來只看新卡。
 亮格草稿是 1 − 0 = 1，除以 √2 得 1/√2。把長度平方，末次亮的機率就是 1/2。</p>
-<p>再拿一張甲，這次中途讀到 1。在紙上寫出交給 H 的卡，再展開下方說明。</p>
+<p>再拿一張甲，這次中途讀到 1。在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入交給 H 的卡，再展開下方說明。</p>
 <details class="predict34"><summary>寫下交給 H 的兩格，再核對</summary>
 <p>讀到 1 後，立即重讀必亮，所以拿走甲，改交 (0, 1)。這次請用左格減右格。即使最後機率相同，亮格的方向還會一樣嗎？下面改用丙起跑，從同一個讀值接手。</p>
 </details>
@@ -2499,11 +2570,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <details>
 <summary>再改一個條件　中途讀完後把記錄擦掉</summary>
 <p>請先預測，刪掉記錄會不會讓最後的亮燈機率回到 0？</p>
-<p>中途的量測已經完成。刪掉紙上的記錄，送進下一步的卡仍是 (1, 0) 或 (0, 1)。最後亮的機率仍為 ½。若想重現 B，必須重新開始，這一回省去中途量測。</p>
+<p>中途的量測已經完成。刪掉畫面上的記錄，送進下一步的卡仍是 (1, 0) 或 (0, 1)。最後亮的機率仍為 ½。若想重現 B，必須重新開始，這一回省去中途量測。</p>
 </details>
 <h3 id="observed30">把報表上的數字和出錯的原因分開</h3>
-<p>同事依照換題五填了工單。起跑卡是 (0.6, 0.8)，中途讀到 1，再做一次 H。紙上寫著「末次亮的理論機率 2%」。
-他想請你立刻改程式。先在紙上寫下你有把握說的兩句話。</p>
+<p>同事依照換題五填了工單。起跑卡是 (0.6, 0.8)，中途讀到 1，再做一次 H。畫面上寫著「末次亮的理論機率 2%」。
+他想請你立刻改程式。先在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入你有把握說的兩句話。</p>
 <details class="predict34"><summary>寫好兩句話，再對照工單和計算過程</summary>
 <p>第一句是「報表寫了 2%」。這是能指給同事看的<em><strong>事實</strong></em> 。
 第二句是「照工單算，應該是 50%」。因為中途讀到 1，下一步要用 (0, 1)，亮格是 −1/√2。
@@ -2576,7 +2647,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
         <p>翻左送 (−5/13,12/13)，翻右送 (5/13,−12/13)。差的分子是 −17 和 17，兩次都得 289/338。這兩張卡相差整體負號，在本模型裡無法靠量測分辨。若程式規格要求原樣記錄指定的正負號，就要查入口紀錄。若兩格一起翻，差由 −7/13 變成 7/13，末亮仍是原來的 49/338。</p>
       </details>
     </details>
-    <p>接著遮住示範，把每個按鍵各按一次的過程寫在紙上。每回都從開檔開始，<em><strong>先交預測再試跑</strong></em> 。少一列，想像錯誤只發生在那個按鍵，剩下的測試還抓得到嗎？</p>
+    <p>接著遮住示範，把每個按鍵各按一次的過程輸入本頁「<button type="button" class="openPredict4">上機預測</button>」。每回都從開檔開始，<em><strong>先交預測再試跑</strong></em> 。少一列，想像錯誤只發生在那個按鍵，剩下的測試還抓得到嗎？</p>
   </div>
   <p>先寫一列示範。要抓固定送 (0, 1) 的錯法，就選讀 0，預期送 (1, 0)，印 50%。輸入 1、0、50。
   每一列都要說明它能抓到什麼。請從空白開始，自己決定要加哪幾列，順序不限。改過計畫要再跑一次。</p>
@@ -2597,7 +2668,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 
 </section><section><h2>七　用兩種讀法的機率差，在圖上標出量子位元的狀態</h2>
 <span id="coordinates"></span>
-<p>同事要找出第六節的 B 和 C 從哪一步開始不同。你在紙上畫了一排燈，每一步都在燈旁寫出「現在直接讀，亮的機率」。寫到甲和乙，兩盞燈旁邊都是 50%。在紙上從 0 到 1 畫一條線，把甲、乙的亮燈機率都標在 0.5。兩點重疊。第二節還量過另一個數，先做 H 再讀，甲亮 0%，乙亮 100%。保留第一個數當高度的線索，讓第二個數決定左右，兩張卡就各有位置。接下來要讓各半落在中心，兩邊的數都得換個刻度。</p>
+<p>同事要找出第六節的 B 和 C 從哪一步開始不同。請開啟工作臺的「三面光牆」，每一步都在燈旁寫出「現在直接讀，亮的機率」。寫到甲和乙，兩盞燈旁邊都是 50%。在工作臺開啟「機率尺」，把甲、乙的亮燈機率都標在 0.5。兩點重疊。第二節還量過另一個數，先做 H 再讀，甲亮 0%，乙亮 100%。保留第一個數當高度的線索，讓第二個數決定左右，兩張卡就各有位置。接下來要讓各半落在中心，兩邊的數都得換個刻度。</p>
 <p>先從最熟悉的一條數線開始。把紙轉個方向，讓數線直立，0 在中間。最上端寫「一定暗」，最下端寫「一定亮」。如果暗、亮各半，你會把點畫在哪裡？</p>
 <p>兩邊都沒有占優勢，點就放在正中間。現在試著直接拿亮的機率當高度。各半會得到 0.5，和剛剛約好的 0 對不上。這說明我們要記的是<em><strong>哪一邊占優勢，領先多少</strong></em> 。等找到表示高低的方法，再回來處理甲和乙重疊的問題。</p>
 <h3>讓各半停在中間，從兩條長條讀出高低</h3>
@@ -2753,7 +2824,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>有人傳來一張錯誤報表。你要交回的是一份同事拿得到原件、能照做的紀錄。每跑一次就有一個執行編號，好比每張收據的號碼。
 就算按了同一個鍵，重跑也會拿到新號碼。副本是拿來試修的另一份程式，改它不會改到正式機。</p>
 <ol>
-  <li>先記原案編號、按鍵和畫面。照規格手算，再想兩種會出現同一畫面的過程。找出哪一欄的值會不同。</li>
+  <li>先記原案編號、按鍵和畫面。照規格獨立驗算，再想兩種會出現同一畫面的過程。找出哪一欄的值會不同。</li>
   <li>調同一編號的原件。依序比對載入、送入 H、算出、取欄和顯示。載入正確仍可能送錯。看不到的欄位寫「待查」。</li>
   <li>照第五節用兩種算法填預測後才問 AI。照第六節選對照條件，記下能驗出差異的中間值。有副本才試改，另存收據。</li>
   <li>重開交件，依原案寫已知與待查，依新收據寫做過的事。把下一步交給同事，讓他能在副本重做。</li>
@@ -3535,7 +3606,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
   };
   timeline('start');
 
-  // 這是逐步手算示範。單一 H 直接用本頁的和差公式。
+  // 這是逐步獨立驗算示範。單一 H 直接用本頁的和差公式。
   const h = ([a, b]) => [(a + b) / Math.SQRT2, (a - b) / Math.SQRT2];
   const paths = [[], ['H'], ['讀到 0', 'H'], ['讀到 1', 'H']].map(seq => ['起點', 'H', ...seq]);
   let route = 0, step = 0;
@@ -4423,9 +4494,9 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
   el('seal').onclick = () => {
     const vals = ['norm','light','dark'].map(text);
     if (vals.some(x=>!x)) return tell('hint','先留下平方和、亮和暗。百分數只寫數字。',true);
-    lines.push('手算　'+vals.join('　'));
+    lines.push('獨立驗算　'+vals.join('　'));
     if (!vals.every((v,i)=>eq(number(v),[1,98,2][i]))) {
-      return tell('hint','請把負號留在括號內。先算差，再用和算另一路，兩邊各自平方除以 2。手算已保留。',true);
+      return tell('hint','請把負號留在括號內。先算差，再用和算另一路，兩邊各自平方除以 2。獨立驗算已保留。',true);
     }
     sealed = true;
     el('opinions').hidden = false;
@@ -4612,6 +4683,161 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
       ? '相符。松五的收據只證明該副本的反向結果。松六仍欠同次的證據。'
       : '把每個動作圈起來，查收據的編號、地點和按過的鍵。找不到就不能寫成已完成。');
   })();
+</script>
+
+<style>
+  #predict4:not([open]) {
+    display: none;
+  }
+  button.openPredict4 {
+    display: inline;
+    padding: 0 .3em;
+    color: #005d59;
+    background: #fff;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    border: 1px solid #005d59;
+    border-radius: 4px;
+  }
+</style>
+<details id="predict4" style="position:fixed;right:14px;bottom:12px;z-index:40;
+  background:#fff;color:#12384b;max-width:min(380px,90vw);padding:8px;
+  border:1px solid #427484;border-radius:8px;box-shadow:0 3px 8px #0012">
+  <summary style="cursor:pointer;color:#12384b;font-weight:bold">上機預測　按此收合</summary>
+  <p style="font-size:15px;color:#12384b">先輸入預測，再操作網頁核對。這裡只暫存於本分頁，重整前請將要保留的內容複製到「本人紀錄」。</p>
+  <textarea rows="5" aria-label="我的預測" style="width:100%;background:#fff;color:#12384b"></textarea>
+  <a href="workshop.html#practice4" target="lesson_workshop" style="color:#00665f">工作臺互動目錄</a>
+</details>
+<script>
+  document.querySelectorAll('button.openPredict4').forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById('predict4');
+      panel.open = true;
+      panel.querySelector('textarea').focus({preventScroll: true});
+    });
+  });
+</script>
+
+
+<script>
+(() => {
+
+  'use strict';
+  const colors={
+    kw:['#7a107f','#f5a9ff'], name:['#06508e','#9ed8ff'],
+    constant:['#945100','#ffd38f'],ctor:['#005e54','#82efd0'],
+    method:['#934005','#ffbf7a'],literal:['#00703e','#a7ed9b'],
+    num:['#ad2051','#ffa7b7'],comment:['#436275','#c2cedc']
+  };
+  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_$][\w$]*/g;
+  const reserved=/^(?:function|new|const|let|var|while|do|class|if|else|of|in|for|try|catch|throw|switch|case|default|break|return|typeof|instanceof|continue|this|async|await)$/;
+  function colorize(el,source,dark){
+    const text=source??el.textContent;
+    const names=new Set(Array.from(text.matchAll(/\bconst\s+([\w$]+)/g),m=>m[1]));
+    const frag=document.createDocumentFragment();
+    let n=0;
+    for(const hit of text.matchAll(token)){
+      const word=hit[0],i=hit.index;
+      if(i>n)frag.append(text.slice(n,i));
+      n=i+word.length;
+      const kind=word.startsWith('/')?'comment':
+        /^['"`]/.test(word)?'literal':
+        /^[\d.]/.test(word)?'num':
+        reserved.test(word)?'kw':
+        names.has(word)||/^(?:true|false|null|undefined|NaN|Infinity|[A-Z_][A-Z_0-9]+)$/.test(word)?'constant':
+        /^[A-Z]/.test(word)?'ctor':
+        /^\s*\(/.test(text.slice(n))?'method':'name';
+      const span=document.createElement('span');
+      span.style.color=colors[kind][Number(dark)];
+      span.className='js4-'+kind;
+      span.textContent=word;frag.append(span);
+    }
+    frag.append(text.slice(n));
+    el.replaceChildren(frag);
+    el.dataset.colored4='true';
+  }
+  function darkBackground(el){
+    while(el){
+      const rgb=getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if(rgb&&(rgb.length<4||+rgb[3]>.45))return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114<142;
+      el=el.parentElement;
+    }
+    return false;
+  }
+  const looksJS=/^(?:(?:const|let|function|if|for|return|while|class|new|throw|else|var)\b|[A-Za-z_$][\w$]*\s*(?:\.|\(|[+\-*/]?=)|(?:\/\/|\/\*))/;
+  function paint(el){
+    if(el.id==='codeR'){
+      for(const line of el.children){
+        if(!line.dataset.colored4)colorize(line,null,darkBackground(line));
+      }
+      return;
+    }
+    if(!el.matches('pre,code')||el.closest('.CodeMirror,[data-nocolor4]')||
+        (el.matches('pre')&&el.querySelector('code'))||
+        el.querySelector('math,button,input,label,a,svg,br,mark,em,strong'))return;
+    const s=el.textContent.trim();
+    if(!s||(!el.hasAttribute('data-js4')&&!looksJS.test(s))||
+      /(→|\.html|\.csv|\.zip|\.js(?:\b|\?))/.test(s)||
+      (!el.matches('code')&&/^[\u3400-\u9fff]/.test(s)))return;
+    if(el.dataset.colored4&&el.querySelector('[class^=js4-]'))return;
+    colorize(el,null,darkBackground(el));
+  }
+  function scan(el){
+    if(el.nodeType!==1)return;
+    paint(el);
+    el.querySelectorAll('code,pre').forEach(paint);
+  }
+  // 留用原 textarea，透明文字下方繪製等寬語法層，保留原生選取、貼上及復原。
+  function editable(input){
+    if(window.matchMedia('(forced-colors: active)').matches)return;
+    const wrap=document.createElement('div');
+    wrap.className='editor4';
+    const pre=document.createElement('pre');
+    pre.setAttribute('aria-hidden','true');
+    pre.dataset.nocolor4='';
+    input.before(wrap);wrap.append(pre,input);
+    function sync(){
+      const st=getComputedStyle(input);
+      pre.style.width=input.clientWidth+'px';
+      pre.style.height=input.clientHeight+'px';
+      pre.style.left=(input.offsetLeft+input.clientLeft)+'px';
+      pre.style.top=(input.offsetTop+input.clientTop)+'px';
+      pre.style.padding=st.padding;
+      pre.style.font=st.font;
+      pre.style.lineHeight=st.lineHeight;
+      pre.style.whiteSpace=st.whiteSpace;
+      pre.style.wordBreak=st.wordBreak;
+      pre.style.overflowWrap=st.overflowWrap;
+      pre.style.letterSpacing=st.letterSpacing;
+      pre.style.tabSize=st.tabSize;
+      colorize(pre,input.value,false);
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    }
+    input.addEventListener('input',sync);
+    input.addEventListener('scroll',()=>{
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    });
+    input.closest('.ai7')?.addEventListener('click',()=>requestAnimationFrame(sync));
+    new ResizeObserver(sync).observe(input);
+    sync();
+  }
+  document.querySelectorAll('textarea.paste7').forEach(editable);
+  const observer=new MutationObserver(list=>{
+    observer.disconnect();
+    for(const r of list){
+      if(r.target.nodeType===1&&r.target.closest('code,pre')){
+        paint(r.target.closest('code,pre'));continue;
+      }
+      r.addedNodes.forEach(scan);
+    }
+    observer.observe(document.body,{subtree:true,childList:true});
+  });
+  scan(document.body);
+  observer.observe(document.body,{subtree:true,childList:true});
+
+})();
+
 </script>
 </body>
 </html>

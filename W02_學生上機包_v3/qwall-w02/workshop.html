@@ -8,6 +8,11 @@
 <link href="style.css?v=8.38" rel="stylesheet"/>
 <link href="data:," rel="icon"/><style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -54,7 +59,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -178,6 +187,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -219,6 +235,300 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
   #count38 th:first-child { width:15%; }
   #count38 caption { white-space:normal; text-align:left; }
 }
+</style>
+
+<style>
+.editor4 {
+  position: relative;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  background: white;
+}
+.editor4 > pre {
+  pointer-events: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: white;
+  color: #16364b;
+  overflow: hidden;
+  border-radius: 0;
+  font-variant-ligatures: none;
+}
+.ai7 .editor4 textarea.paste7 {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: #123b5b;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-family: Consolas, monospace;
+  resize: vertical;
+  letter-spacing: normal;
+}
+.editor4 textarea::selection {
+  color: #fff;
+  background: #1b5087;
+}
+.editor4 textarea::placeholder {
+  color: #546673;
+}
+#accept4L07,
+#export4E07,
+[id^="custom35"] {
+  scroll-margin-top: 108px;
+}
+[class^="js4-"] {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+#compare8 .wait8 {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.65;
+  font-size: clamp(14px, 2vw, 19px);
+}
+#compare8 .wait8 span {
+  white-space: nowrap;
+}
+#random8,
+#engineRun,
+#trace35,
+#resume,
+#repairOut {
+  scroll-margin-top: 175px;
+}
+#practice4 {
+  display: block;
+  margin: 2em auto;
+  max-width: 1050px;
+  min-width: 0;
+  color: #12384b;
+  text-align: left;
+  font: 18px/1.65 "Microsoft JhengHei UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#practice4 .station4 {
+  background: #fff;
+  border: 1px solid #bdd3dc;
+  margin: 2rem auto;
+  padding: clamp(12px, 3vw, 34px);
+  scroll-margin-top: 108px;
+  border-radius: 12px;
+  overflow: visible;
+}
+#practice4 h3 {
+  font-size: 1.38em;
+  line-height: 1.4;
+  font-weight: 800;
+  color: #083a51;
+  margin: 0 0 .3em;
+}
+#practice4 p {
+  margin: .4em 0;
+  max-width: none;
+  color: #12384b;
+  font: inherit;
+}
+#practice4 a, #practice4 .hint4 {
+  color: #096662;
+  font-size: .9em;
+}
+#practice4 .menu4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin: .85em 0;
+}
+#practice4 button,
+#practice4 input:not([type="range"]),
+#practice4 select {
+  display: inline-block;
+  padding: .4em .68em;
+  min-height: 2.25em;
+  font: 600 1em/1.42 system-ui, sans-serif;
+  max-width: 100%;
+  min-width: 0;
+  width: auto;
+  color: #14374c;
+  background: #fff;
+  border: 1px solid #6e97a0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+#practice4 button:hover,
+#practice4 button[aria-pressed="true"] {
+  color: #fff;
+  background: #00665f;
+}
+#practice4 input[type="range"] {
+  flex: 1;
+  min-width: 100px;
+  width: 100%;
+  accent-color: #006962;
+}
+#practice4 input[type="number"] {
+  width: 7.5em;
+}
+#practice4 .box4 {
+  background: #edf5f6;
+  border-left: 4px solid #078073;
+  padding: 15px;
+  color: #12384b;
+  border-radius: 5px;
+  min-width: 0;
+}
+#practice4 .ef4 {
+  font: bold italic 1em "Microsoft JhengHei UI", system-ui, sans-serif;
+  color: #925000;
+}
+#practice4 .row4 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+#practice4 .row4 > * {
+  flex: 1 1 195px;
+  min-width: 0;
+}
+#practice4 .sheet4 {
+  max-width: 100%;
+  overflow-x: auto;
+}
+#practice4 table {
+  border-collapse: collapse;
+  margin: .35em 0;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+#practice4 td, #practice4 th {
+  padding: .27em .6em;
+  text-align: left;
+  border: 1px solid #a8c4cc;
+  color: #15394b;
+  background: white;
+  white-space: normal;
+  word-break: normal;
+  font: inherit;
+}
+#practice4 th {
+  color: white;
+  background: #1e5264;
+}
+#practice4 pre {
+  margin: .5em 0;
+  padding: .65em;
+  background: #112d40;
+  color: #ecf6ff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 1em/1.5 Consolas, monospace;
+}
+#practice4 .lit4, #practice4 .ink4 {
+  display: inline;
+  color: #ecf6ff;
+  margin: 0;
+  background: transparent;
+  font: inherit;
+}
+#practice4 .lit4 {
+  box-shadow: inset 4px 0 #ffd46d;
+  background: #264354;
+}
+#practice4 .pixels4 {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr));
+  max-width: 280px;
+  gap: 4px;
+  margin: .5em 0 1em;
+}
+#practice4 .pixels4 span {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(11px, 2vw, 16px);
+  line-height: 1;
+  background: #fff;
+  border: 1px solid #adbdc4;
+  color: #16334b;
+  border-radius: 3px;
+}
+#practice4 .pixels4 span.one4 {
+  background: #ed8124;
+  color: #172e3c;
+}
+#practice4 .pixels4 span.diff4 {
+  outline: 3px solid #103c55;
+  outline-offset: -2px;
+}
+#practice4 canvas {
+  width: 100%;
+  height: auto;
+  max-width: 320px;
+  display: block;
+  touch-action: pan-y;
+}
+#practice4 .range4 {
+  position: relative;
+  border: 1px solid #597885;
+  background: linear-gradient(90deg, #ee8828 0 var(--p), #d2e2ec var(--p));
+  height: 26px;
+  margin: 18px 7px;
+  border-radius: 5px;
+}
+#practice4 .range4::before,
+#practice4 .range4::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 3px;
+  background: #173e50;
+  left: var(--p);
+}
+#practice4 .range4::after {
+  left: var(--u);
+  background: #952478;
+  width: 6px;
+}
+#practice4 .focus4 {
+  color: #542d09;
+  background: #ffe0a7;
+  padding: 1px 4px;
+  font-weight: 800;
+}
+#practice4 .flip4 {
+  animation: turn4 .36s ease-out;
+}
+@keyframes turn4 {
+  from { transform: rotateY(75deg); }
+  to { transform: rotateY(0); }
+}
+@media (max-width: 600px) {
+  #practice4 { font-size: 16px; }
+  #practice4 .station4 { padding: 9px; }
+  #practice4 .box4 { padding: 9px; }
+  #practice4 td, #practice4 th { padding: .2em .3em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #practice4 .flip4 { animation: none; }
+}
+
 </style>
 </head>
 <body>
@@ -338,7 +648,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     要問「若照這個方法準備一個量子位元，接著直接量，得到 1 的機會有多大」，
     還得知道如何把振幅換成機率。</p>
 <h4><em><strong>量子力學</strong></em> （<span lang="en">quantum mechanics</span>）給了一條規則，畫圖的人選了一種畫法</h4>
-<p>先把紙上的圓拿開。量子力學的<em><strong>波恩規則（Born rule）</strong></em>
+<p>先看畫面中的圓。量子力學的<em><strong>波恩規則（Born rule）</strong></em>
     告訴我們，在這裡採用的直接量測下，哪個結果的振幅是 <var class="symbol87">b</var>，得到那個結果的機率就是 |<var class="symbol87">b</var>|²。
     兩條直線表示取大小，右上角的 2 表示再乘自己一次。用 <var class="symbol87">P</var>(1) 表示讀到 1 的機率，
     <var class="symbol87">P</var>(0) 表示讀到 0 的機率。套到第四列，便有</p>
@@ -667,7 +977,7 @@ console.log(c.readZ(0));</code></pre>
 <g fill="none" stroke="#15364c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
 <path d="M17 26L124 26" stroke="#15364c"></path>
 <rect fill="white" height="40" stroke="#006865" width="42" x="49" y="6"></rect><text fill="#006865" font-size="21" stroke="none" text-anchor="middle" x="70" y="33">H</text>
-</g></svg></td><td>H　HAD · 哈達瑪閘（Hadamard gate）</td><td><code>c.addGate("h", 0, 0);</code></td><td>以和與差重新組合兩個振幅。下方親手算一次。</td></tr>
+</g></svg></td><td>H　HAD · 哈達瑪閘（Hadamard gate）</td><td><code>c.addGate("h", 0, 0);</code></td><td>以和與差重新組合兩個振幅。下方上機驗算一次。</td></tr>
 <tr><td><svg aria-label="M" class="q8svg" role="img" viewbox="0 0 142 52" xmlns="http://www.w3.org/2000/svg">
 <g fill="none" stroke="#15364c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
 <path d="M17 26L49 26" stroke="#15364c"></path>
@@ -1066,7 +1376,9 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <p id="scope" role="status">等待載入。若一直停在這裡，重新解壓到新資料夾，不要覆蓋自己的版本。</p>
 <details class="more">
 <summary>本機伺服器與檢視程式的方法</summary>
-<p>今天從一台沒有伺服器的 Windows 電腦開始。第一節直接用解壓後的網頁，第二節在 <a href="#serverLab">10:00 的架站實作</a> 取得 XAMPP、啟動 Apache，另存網站副本。不要將老師的 127.0.0.1 當成自己的作業網址。</p>
+<p>本週從離線原站開始。L08 在 <a href="#serverLab">10:03–10:10</a> 核對路徑。
+  前 4 分鐘全班共做，後 3 分鐘由講師在預先配置的機器示範，學員同步在指南操作。
+  未部署者繼續用離線原站，記 HTTP 待驗。</p>
 <p>想追查檔案處理，開 app.js 搜尋 function parse 或 function validate。
   實驗從 function run( 跟到 function batch(、<code>function trace(g,</code>。
   <a href="#trace85">逐步追查看 §2.4.5</a>。開機實驗在 lab/dual.js 的 measure81，
@@ -1140,7 +1452,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 </ul>
 <p>2.4　把兩條分支合起來，球上的箭頭去了哪裡？</p>
 <ul>
-<li><a href="#part-2.4.1">2.4.1　先把分母寫在紙上</a>
+<li><a href="#part-2.4.1">2.4.1　先在螢幕核對分母</a>
 </li>
 <li><a href="#part-2.4.2">2.4.2　把球心和空圓分開看</a>
 </li>
@@ -1182,6 +1494,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 </li>
 </ul>
 </details>
+<p><a href="#practice4">打開互動驗算室</a></p>
 <div id="manual7">
 <div class="eyebrow">AI-assisted JavaScript　／　本人檔案驗證步驟</div>
 <h2>示範 AI 提問、試跑與採用判斷</h2>
@@ -1224,7 +1537,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 </div>
 <h2>2.1　比對實驗紀錄，分辨兩種存檔故障</h2>
 <details class="more agenda" open="">
-<summary>09:00　六格預測　·　量子實作 30 分</summary>
+<summary>09:00　六格預測　／　按指南的逐頁時間操作</summary>
 <ol><li data-min="6" data-q="0">講師示範 Qubit Lab 讀回、X 與 H 6 分</li>
 <li data-min="6" data-q="0">試署名並開啟自己的副本 6 分</li>
 <li data-min="14" data-q="1">看雙圓、用 Qubit Lab 讀回、試 H，再比較 A、B、C 及中途分支 14 分</li>
@@ -1314,7 +1627,13 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <div>第二種　反向<div id="abOpp"></div>振幅 (+r, −r)</div>
 </div>
 <p>暗與亮包含所有結果，所以 r² + r² = 1。每根的平方都是 ½，
-    長度 r = √½ = 1/√2，約 0.707。第二種的右指針朝下，(−r)² 也等於 ½。負號能改方向，機率仍然是正的。</p>
+    長度
+    <math class="print34" id="mag4" display="inline" aria-label="r = √(1/2) = 1/√2"
+          data-linear="r = √(1/2) = 1/√2">
+      <mi>r</mi><mo>=</mo>
+      <msqrt><mfrac><mn>1</mn><mn>2</mn></mfrac></msqrt>
+      <mo>=</mo><mfrac><mn>1</mn><msqrt><mn>2</mn></msqrt></mfrac>
+    </math>，約 0.7071。第二種的右指針朝下，(−r)² 也等於 ½。負號能改方向，機率仍然是正的。</p>
 <p>想像兩道水波疊在一起。波峰遇到波峰會變高，遇到同樣高的波谷會抵銷。指針的方向也要等到兩支放在一起算時才顯出差別。
     下面用三種讀法看出這個差別，每次都重新準備相同狀態，避免第一次讀取改變下一次的起點。</p>
 <h4>2　從暗與亮的機率差計算 Z</h4>
@@ -1389,7 +1708,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <li>原本朝右，轉後朝下，和與差交換。Y = 0.02 − 0.98 = −0.96。這次就分得出來了。</li>
 </ul>
 <p id="clock35">按「從 12 點出發」。圖上的 a 仍朝上，長 0.8，b 從朝上轉到三點鐘，向右，長 0.6。兩支針垂直，算和或差，只是把向右的 0.6 改為向左的 0.6。兩個直角三角形的斜邊一樣長，平方都是 0.8² + 0.6² = 0.64 + 0.36 = 1。經過 H，兩格的長度各除以 √2，機率各是 ½，因此 Y = ½ − ½ = 0。</p>
-<p>現在改用章首兩支針等長的甲、乙。這一步在紙上算，圖上的長度仍保留 0.8 和 0.6。甲的兩針同向，乙的兩針反向，只把 b 順時針轉 90°，兩種情況下它都與 a 垂直。這次每支針長 r = 1/√2，所以和與差的長度平方都是 r² + r² = ½ + ½ = 1。經過 H 仍是各半，Y 也等於 0。兩次的邊長不同，平方和相同。</p>
+<p>現在改用章首兩支針等長的甲、乙。這一步切到「干涉驗算」對照，圖上的長度仍保留 0.8 和 0.6。甲的兩針同向，乙的兩針反向，只把 b 順時針轉 90°，兩種情況下它都與 a 垂直。這次每支針長 r = 1/√2，所以和與差的長度平方都是 r² + r² = ½ + ½ = 1。經過 H 仍是各半，Y 也等於 0。兩次的邊長不同，平方和相同。</p>
 <h4>把三次預測填進一支箭頭</h4>
 <p>先把圓面上的「上、左」兩欄放到一旁。球要收集的是<em><strong>三種讀法各自的機率差</strong></em> 。
     想像球心是房間的中心，三條軸彼此垂直。沿 Z 軸決定高度，沿 X、Y 軸決定水平方向。負號表示往軸標的反方向走。</p>
@@ -1766,7 +2085,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <div class="brief7">
 <h4>1　把提示詞交給 AI</h4>
 <p id="ask0" data-raw="">你是我的 JavaScript 協作夥伴。實作 L07(ones, rounds)。亮格數和回合數為非負整數且亮格數不超過回合數。零回合回傳 null，否則回傳亮格比例。請用 (0,0)、(0,10)、(3,4) 檢查直接相除的問題。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function L07(ones, rounds) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function L07(ones, rounds) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="ask0">複製 AI 提問</button>
 </div>
 <div class="answer7">
@@ -1780,7 +2099,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <div class="retry7" hidden=""><p class="fix7" id="fixL07" data-raw=""></p><button data-copy="fixL07">複製除錯追問</button>　把修正後的程式貼回上方，再按試跑。</div>
 <div class="mini7" hidden=""><div class="tiles7"></div><p class="caption7"></p><a href="#light7">看圖 2.1 光牆</a></div>
 <div class="table7"><table><thead><tr><th>輸入</th><th>應得</th><th>實得</th><th>核對</th></tr></thead><tbody class="grid7"></tbody></table></div>
-<div class="row7"><label>3　來源 <select class="origin7"><option value="">請選擇</option><option>AI 回答</option><option>修改 AI 回答</option><option>自行撰寫</option><option>教材錯例</option><option>教材示範</option></select></label>
+<div id="accept4L07" class="row7"><label>3　來源 <select class="origin7"><option value="">請選擇</option><option>AI 回答</option><option>修改 AI 回答</option><option>自行撰寫</option><option>教材錯例</option><option>教材示範</option></select></label>
 <label class="grow7">採用或退回的理由<input class="explain7" placeholder="哪一筆測試改變了判斷？"/></label></div>
 <div class="row7"><button class="archive7" disabled="">只記錄這次測試</button><button class="accept7" disabled="">採用並記錄 L07</button><button class="export7" disabled="">下載 model.js</button></div>
 <p class="draft7"></p><span class="warn7"></span>
@@ -1818,7 +2137,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <div class="n">2.1.4</div>
 <div>
 <h3>檢查固定要求五十格造成的誤判</h3>
-<p>只看直接量測的 A，假設每格各有一半機會亮，彼此獨立。先把一百格縮成三格。三格共有 000、001、010、011、100、101、110、111 八種可能。恰好一格亮的只有三種，所以機率是 3/8。格數增加到一百，選出其中五十個位置的方法共有 C(100,50) 種。C(n,k) 表示從 n 個位置挑 k 個的組合數。手算時從 1 開始，第 j 步乘 (n−j+1) 再除以 j，做到 k 步。例如 C(3,1) 就是 3。把下圖的格數滑到 50 可核對一百格中恰好亮五十格的機率。每一張指定圖樣的機率都是 2⁻¹⁰⁰。</p>
+<p>只看直接量測的 A，假設每格各有一半機會亮，彼此獨立。先把一百格縮成三格。三格共有 000、001、010、011、100、101、110、111 八種可能。恰好一格亮的只有三種，所以機率是 3/8。格數增加到一百，選出其中五十個位置的方法共有 C(100,50) 種。C(n,k) 表示從 n 個位置挑 k 個的組合數。獨立驗算時從 1 開始，第 j 步乘 (n−j+1) 再除以 j，做到 k 步。例如 C(3,1) 就是 3。把下圖的格數滑到 50 可核對一百格中恰好亮五十格的機率。每一張指定圖樣的機率都是 2⁻¹⁰⁰。</p>
 <p>把兩數相乘，恰好五十格亮的機率約 7.96%。若規格寫成「恰好五十才通過」，一套理想且每次獨立取樣的程式，大約有 92.04% 的批次會遭退件。這份規格很嚴格，嚴格到連正確的程式都不太敢交。</p>
 </div>
 </article>
@@ -1895,10 +2214,10 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <p>它得到 2 − 2 = 0，會放過兩處錯位。再把第二排改成 1100，這次答案才是 0。若第二排只有 110，第四格根本沒有對象，應交回 null。這三個案例分別檢查位置、完全一致、能否比較。</p>
 </details>
 </div>
-<p>把 a、b 當成等長的 0、1 字串。例子 1100 和 1010 的第二、三格不同，應回傳 2。字串長度不同就回傳 null。驗收對象只含 0、1。先用紙寫 10110 和 00111 的錯位位置，再寫迴圈。JavaScript 的第一個位置是 0，所以畫面第 k 格要讀 k−1。</p>
+<p>把 a、b 當成等長的 0、1 字串。例子 1100 和 1010 的第二、三格不同，應回傳 2。字串長度不同就回傳 null。驗收對象只含 0、1。先用「逐格執行 E07」查看 10110 和 00111 的錯位位置，再寫迴圈。JavaScript 的第一個位置是 0，所以畫面第 k 格要讀 k−1。</p>
 <div class="method">
 <h4>累計相異位置</h4>
-<p>在紙上畫四格，先不要把兩個字串轉成數字。把 0010 轉成數字會少掉前兩個 0，位置就對不起來。<code>let changes = 0</code> 準備一個計數器。<code>for</code> 括號裡依序寫起點、繼續的條件與下一步。<code>j++</code> 每次前進一格，<code>!==</code> 在兩格不同時才成立。</p>
+<p>開啟「四格漢明距離」，先不要把兩個字串轉成數字。把 0010 轉成數字會少掉前兩個 0，位置就對不起來。<code>let changes = 0</code> 準備一個計數器。<code>for</code> 括號裡依序寫起點、繼續的條件與下一步。<code>j++</code> 每次前進一格，<code>!==</code> 在兩格不同時才成立。</p>
 <p>照著 1100 和 1010 走，j 依序為 0、1、2、3。每回合結束時 changes 為 0、1、2、2。若第一步就得到 1，查一下你是否拿 a[0] 去比 b[1]。</p>
 <p><em><strong>先試一次</strong></em> 試著用「字串長度減掉相同格數」再算一遍。兩種寫法應該在哪一步碰頭？</p>
 </div>
@@ -1917,7 +2236,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <div class="brief7">
 <h4>1　把提示詞交給 AI</h4>
 <p id="extendAsk0" data-raw="">你是我的 JavaScript 協作夥伴。請為 diffCount(a, b) 設計逐格比較。a、b 是只含 0、1 的字串，長度不同回傳 null，否則回傳不同位置的個數。以 1100 和 1010 反駁只比較亮格總數，另測開頭為 0 的例子。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function diffCount(a, b) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function diffCount(a, b) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="extendAsk0">複製 AI 提問</button>
 </div>
 <div class="answer7">
@@ -1933,7 +2252,7 @@ readOnce(0.6, 0.8, 0.90);</code></pre>
 <div class="table7"><table><thead><tr><th>輸入</th><th>應得</th><th>實得</th><th>核對</th></tr></thead><tbody class="grid7"></tbody></table></div>
 <div class="row7"><label>3　來源 <select class="origin7"><option value="">請選擇</option><option>AI 回答</option><option>修改 AI 回答</option><option>自行撰寫</option><option>教材錯例</option><option>教材示範</option></select></label>
 <label class="grow7">採用或退回的理由<input class="explain7" placeholder="哪一筆測試改變了判斷？"/></label></div>
-<div class="row7"><button class="archive7" disabled="">只記錄這次測試</button><button class="accept7" disabled="">採用並記錄 E07</button><button class="export7" disabled="">下載 model.js</button></div>
+<div class="row7" id="export4E07"><button class="archive7" disabled="">只記錄這次測試</button><button class="accept7" disabled="">採用並記錄 E07</button><button class="export7" disabled="">下載 model.js</button></div>
 <p class="draft7"></p><span class="warn7"></span>
 <a href="#manual7">把試跑結果存回作品</a>　<a href="#memo0">看本節紀錄</a>
 </div>
@@ -1981,7 +2300,7 @@ return changes;</code></pre>
 </div>
 <h2>2.2　用亂數種子與取樣順序重現實驗</h2>
 <details class="more agenda" open="">
-<summary>10:00　兩次量測　·　量子實作 25 分</summary>
+<summary>10:00　兩次量測　／　按指南的逐頁時間操作</summary>
 <ol><li data-min="6" data-q="0">講師從副本示範架站與驗證 6 分</li>
 <li data-min="19" data-q="0">啟動 Apache、部署本人網站、核對署名 19 分</li>
 <li data-min="10" data-q="1">L08 模擬等機率量測並測邊界 10 分</li>
@@ -1991,7 +2310,10 @@ return changes;</code></pre>
 </details>
 <p class="open">同一批實驗，一人看到五十格，另一人看到五十四格。先做一件看似離題的事。把網頁安裝在自己能指認的位置，用署名確定看到的是剛儲存的程式。排除了開錯版本，才有資格懷疑那兩次量測。</p>
 <div class="build" id="serverLab">
-<div class="eyebrow">L08　／　10:00–10:25　第一次用網址交付</div>
+<p>10:03–10:07 全班一起核對檔案、站名和連接埠。
+  10:07–10:10 已部署時由講師示範，學員在指南操作示意頁。以下安裝步驟供已備妥的機房或課後延伸。
+  L08 與 E08 兩題都採用後才合併匯出裝回。保留所有未存內容。</p>
+<div class="eyebrow">L08　／　10:03–10:10　離線核對與講師示範</div>
 <h3>同一個標題，兩份不同的程式</h3>
 <p>有人剛才修好「零回合」，隔壁同學按了重新整理，卻還看見舊結果。兩人對著同一面光牆，說的也都是真話。看下一行，就能確認瀏覽器從哪裡取得程式。瀏覽器向網站索取網頁時，雙方遵循一套叫作超文字傳輸協定（Hypertext Transfer Protocol，HTTP）的約定。若直接從硬碟開檔，便沒有經過這次 HTTP 請求。</p>
 <output id="protocol">等候辨識目前的入口</output>
@@ -2013,7 +2335,7 @@ return changes;</code></pre>
 <li>在 Apache 那一列按 <em><strong>Start</strong></em> 。若已顯示 Stop，先確認是教室原本的服務，勿重複啟動。看到執行狀態及連接埠後，記下 HTTP 使用的埠號。一般為 80。請不要啟動 MySQL、FileZilla、Mercury 或 Tomcat，不要勾選常駐服務。遇到防火牆提示，請依機房規定處理，無須對公用網路開放存取。</li>
 <li>在新分頁輸入 <code>http://localhost/</code>。若管理者已指定 HTTP 埠為 8080，改用 <code>http://localhost:8080/</code>。看見 XAMPP 首頁或該機既有首頁，只能證明有伺服器在回答。下一步才要請它交出你的作品。</li>
 <li>用檔案總管在剛才的 XAMPP 安裝目錄進入 <code>htdocs</code>，建立空資料夾 <code>qwall-07</code>。名稱重複時換一個空的新名稱。把正式學生 ZIP 另解壓到新的空目錄，打開裡面的 <code>qwall-w02</code>，按 Ctrl+A，把<strong><em>裡面的全部檔案和資料夾</em></strong> 複製到 <code>qwall-07</code>。不要多包一層 qwall-w02。核對共 15 個 HTML 頁面、<code>style.css</code>、<code>reader.css</code>、<code>app.js</code>、<code>reader.js</code>、<code>repair.js</code>、<code>model.js</code>、<code>patch.js</code> 以及整個 <code>lab</code> 資料夾。接著把已完成 L07、E07 的本人 <code>model.js</code> 複製到這個新站，取代剛解壓的起始檔。舊站保留。已改過 <code>patch.js</code> 的同學也要帶入本人版本。不要把個人紀錄、照片或整個下載資料夾放進網站。完成後應直接看到 <code>C:\xampp\htdocs\qwall-07\workshop.html</code>。</li>
-<li>把「站名」換成你剛建立的資料夾名稱，把「HTTP 埠」換成 Apache 實際使用的埠號。若機房已指定網站根目錄和埠，請用該目錄取代本例的 htdocs 路徑，無須再啟動 Apache。用下方工具組合自己的網址。選「開啟我的網站」，在新頁確認署名與 L07、E07 的進度。再另開同站的正文，把網址末尾的 <code>workshop.html</code> 換成 <code>index.html#wall</code> 開圖 1，按「標示 A、C 不同的位置」應有 50 處。只有標題或白畫面時，先核對檔案是否同層、<code>reader.js</code> 是否漏掉。先保留原本的離線分頁供稍後比對。在 VS Code 用「檔案 → 開啟資料夾」改開 <code>C:\xampp\htdocs\qwall-07</code>。用記事本的同學要重新選這個位置的 model.js。以下只改這一份。</li>
+<li>講師在已配置的環境把「站名」換成示範站名，把「HTTP 埠」換成 Apache 實際使用的埠號。若機房已指定網站根目錄和埠，請用該目錄取代本例的 htdocs 路徑，無須再啟動 Apache。用下方工具組合自己的網址。選「開啟我的網站」，在新頁確認署名與 L07、E07 的進度。再另開同站的正文，把網址末尾的 <code>workshop.html</code> 換成 <code>index.html#wall</code> 開圖 1，按「標示 A、C 不同的位置」應有 50 處。只有標題或白畫面時，先核對檔案是否同層、<code>reader.js</code> 是否漏掉。先保留原本的離線分頁供稍後比對。在 VS Code 用「檔案 → 開啟資料夾」改開 <code>C:\xampp\htdocs\qwall-07</code>。用記事本的同學要重新選這個位置的 model.js。以下只改這一份。</li>
 </ol>
 <div class="deck">
 <label>站名 <input id="siteName" maxlength="36" size="15" value="qwall-07"/>
@@ -2024,13 +2346,13 @@ return changes;</code></pre>
 </div>
 <output id="siteURL">
 </output>
-<p>現在把這個目錄的 model.js 第一行署名加上「／第二站」，儲存並用 Ctrl+F5 重整。你應該同時看到網址列的 localhost 與自己的新署名。到「交接」選「從上次紀錄補空欄」，讀回剛才的 record.md。若筆記第一次沒有出現，這是換網址的結果。程式檔跟著你移動，瀏覽器保存的內容卻有自己的地址。</p>
+<p>講師在可丟棄的示範副本把 model.js 第一行署名加上「／第二站」，儲存並用 Ctrl+F5 重整。你應該同時看到網址列的 localhost 與自己的新署名。到「交接」選「從上次紀錄補空欄」，讀回剛才的 record.md。若筆記第一次沒有出現，這是換網址的結果。程式檔跟著你移動，瀏覽器保存的內容卻有自己的地址。</p>
 <p>這次讀回的 <code>record.md</code> 能補上六節的「本人紀錄」，以及交接區的 AI 協作與重開紀錄，共八欄。
   先看 <a href="#memo0">L07 本人紀錄</a> 是否仍有剛才測過的例子。
   新站的 <a href="#aiL08">L08 試跑區</a> 若還在問你要預測什麼，請照這一題的條件再填一次。
   試跑區的預測、程式草稿與圖上目前的選項不在這八欄裡。要找已採用的程式，請看剛複製的 <code>model.js</code>。</p>
 <div class="ex83" id="ex83-260">
-<p>先做一次小小的交接。先前 file:/// 那一頁保留原署名，localhost 這一頁才多了「／第二站」。若兩頁標題相同，先看網址，再看署名，最後查 L07 的筆記。這三處依序告訴你瀏覽器向哪裡取檔、載入哪份程式，以及舊筆記是否已帶過來。若只有筆記空白，先讀回紀錄，別把已寫好的函式蓋掉。確認新站有第二站署名、L07 成果和自己的筆記後，才關閉原本 file:/// 開頭的分頁。</p>
+<p>先做一次小小的交接。先前 file:/// 那一頁保留原署名，localhost 這一頁才多了「／第二站」。若兩頁標題相同，先看網址，再看署名，最後查 L07 的筆記。這三處依序告訴你瀏覽器向哪裡取檔、載入哪份程式，以及舊筆記是否已帶過來。若只有筆記空白，先讀回紀錄，別把已寫好的函式蓋掉。確認新站有第二站署名、L07 成果和自己的筆記後，先保留原站備份，學員回到離線站繼續。</p>
 </div>
 <details class="more">
 <summary>用瀏覽器確認 Apache 確實交回你的 JavaScript</summary>
@@ -2090,7 +2412,7 @@ return changes;</code></pre>
 <div class="brief7">
 <h4>1　把提示詞交給 AI</h4>
 <p id="ask1" data-raw="">你是我的 JavaScript 協作夥伴。實作 L08(u)，模擬各半的量測。只接受 0 ≤ u &lt; 1 的有限數字，否則回傳 null。嚴格小於 0.5 時回傳數字 1，否則回傳 0。檢查 0.499、0.5、1、字串 "0.1"。說明已確定的量測為何不再抽一次。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function L08(u) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function L08(u) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="ask1">複製 AI 提問</button>
 </div>
 <div class="answer7">
@@ -2236,7 +2558,7 @@ const u = seed / 4294967296;</code>
 <aside class="essay">
 <h3>記錄每次量測的亂數位置</h3>
 <p>假定你在寫一個模擬器，已經證明 B 這一格必暗。此時向亂數產生器要一個數，然後無條件輸出 0，的確有點滑稽。把這一行省掉，看來是一項毫無風險的效能改良。麻煩只在於，下一位排隊領數字的顧客是 C。</p>
-<p>接下來請在紙上算，網頁維持原設定。為了用八個數就能走完整個實驗，這次假設 A、B、C 各跑兩回合。假定亂數依序是 0.2、0.7、0.3、0.8、0.9、0.1、0.6、0.4。亮燈規則是末次數字嚴格小於 0.5。請用手指沿著下表走一遍。這八個數是為手算另選的，與種子 42 產生的序列不同。</p>
+<p>接下來用「七格分配」按「兩回短例」，保留原批設定。為了用八個數就能走完整個實驗，這次假設 A、B、C 各跑兩回合。假定亂數依序是 0.2、0.7、0.3、0.8、0.9、0.1、0.6、0.4。亮燈規則是末次數字嚴格小於 0.5。請按「下一格」逐格比對下表。這八個數是為獨立驗算另選的，與種子 42 產生的序列不同。</p>
 </aside>
 <figure>
 <h3>表 2.2b　定位少取兩個亂數造成的第一個差異</h3>
@@ -2269,7 +2591,7 @@ const u = seed / 4294967296;</code>
 <div class="bench" id="bench1">
 <div class="eyebrow">實作 E08　／　slotsFor(n, j)</div>
 <h3>從第 201 個亂數追到第 400 個</h3>
-<p>同事說 C 在第 100 格亮了。你拿到種子後要找出這一格用到哪兩個亂數。先把每組的回合數 n 偷偷縮成 2。A 用 1、2，B 用 3、4，C 的兩格依序用 5、6 和 7、8。若你手算得到 3、4，表示剛剛把必暗的 B 從帳簿上刪掉了。</p>
+<p>同事說 C 在第 100 格亮了。你拿到種子後要找出這一格用到哪兩個亂數。先把每組的回合數 n 偷偷縮成 2。A 用 1、2，B 用 3、4，C 的兩格依序用 5、6 和 7、8。若你獨立驗算得到 3、4，表示剛剛把必暗的 B 從帳簿上刪掉了。</p>
 <p>這一次格號 j 和亂數位置都從 1 起算。n 限 1 至 10000 的整數，j 必須在 1 至 n 之間且為整數。回傳 [中途位置, 末次位置]，不合法回傳 null。請先算 n = 100、j = 2 的兩個位置，再用下面的測試查第 100 格。</p>
 <div class="ex83" id="ex83-313">
 <p>用三格試算，便不必在四百個數裡找錯。A 取 1、2、3，B 取 4、5、6。C 的三格依序取 (7,8)、(9,10)、(11,12)。到第 j 格以前，先跳過 A、B 的 2n 個數，再跳過 C 已跑完的 2(j−1) 個數。下一個位置才是中途量測。</p>
@@ -2301,10 +2623,10 @@ const u = seed / 4294967296;</code>
 <label>先寫下預測　n=8，j=4。C 的第四格用哪兩個位置？試跑後，在「用自訂資料試草稿（採用前）」把輸入改為 <code>[8,4]</code>，再填入你的預測並核對。
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="extendAsk1" data-raw="">你是我的 JavaScript 協作夥伴。請實作 slotsFor(n, j)。A、B 各留 n 個位置，C 每格用中途、末次兩個。兩種序號均從 1 起。n 為 1 至 10000 的整數，j 為 1 到 n 的整數，否則回傳 null。回傳 [中途位置, 末次位置]。請比較中途原式 2*n+2*j-1 和錯式 2*n+2*(j-1)-1，先列 n=1、j=1 的結果，再以 n=2、j=2 檢查另一個錯式 2*n+j。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function slotsFor(n, j) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function slotsFor(n, j) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="extendAsk1">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -2365,7 +2687,7 @@ return [start, start + 1];</code></pre>
 </div>
 <h2>2.3　由中途讀值判斷振幅方向</h2>
 <details class="more agenda" open="">
-<summary>11:00　兩個方向　·　量子實作 38 分</summary>
+<summary>11:00　兩個方向　／　按指南的逐頁時間操作</summary>
 <ol><li data-min="6" data-q="0">講師示範固定中途讀值 6 分</li>
 <li data-min="14" data-q="1">L09 寫出兩個分支符號，用圓圖核對 14 分</li>
 <li data-min="10" data-q="1">旋轉視角和執行 H，計算 90° 的兩種機率 10 分</li>
@@ -2394,10 +2716,10 @@ return [start, start + 1];</code></pre>
 <label>先寫下預測　輸入數字 1 與字串 "1"，兩者都能代表分支嗎？
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="ask2" data-raw="">你是我的 JavaScript 協作夥伴。實作 L09(bit)。僅接受數字 0 或 1，分別回傳做完 H 後的右振幅相對符號 1 或 -1，其他回傳 null。用字串 "1" 測試，並說明為何符號相反時直接量測的機率仍相同。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function L09(bit) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function L09(bit) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="ask2">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -2592,10 +2914,10 @@ return 1 - 2 * bit;</code>
 <label>先寫下預測　輸入 0，算術式會回傳什麼？規格允許嗎？
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="extendAsk2" data-raw="">你是我的 JavaScript 協作夥伴。實作 xRead(sign)。只接受數字 1 或 -1，分別回傳機率 0 或 1，其餘回傳 null。請用 0 和字串 "1" 檢驗只做算術會發生什麼。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function xRead(sign) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function xRead(sign) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="extendAsk2">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -2655,7 +2977,7 @@ return (1 - sign) / 2;</code></pre>
 <h2>2.4　按分支比例預測並核對整批資料</h2>
 <p>把同一批量子位元分成兩組，一組準備成加態，另一組準備成減態。現在從中隨機抽一個，卻不告訴你它來自哪一組。描述這種準備方式得到的狀態時，要把兩組各占多少也記進去。這就是<em><strong>混合態</strong></em> （<span lang="en">mixed state</span>） 的一個例子。</p>
 <details class="more agenda" open="">
-<summary>13:00　兩種平均　·　量子實作 38 分</summary>
+<summary>13:00　兩種平均　／　按指南的逐頁時間操作</summary>
 <ol><li data-min="6" data-q="0">講師示範三比一的交接單 6 分</li>
 <li data-min="10" data-q="1">L10 完成分支加權，檢查極端值 10 分</li>
 <li data-min="14" data-q="1">掃過權重，從球心核對兩種讀法 14 分</li>
@@ -2665,7 +2987,7 @@ return (1 - sign) / 2;</code></pre>
 </details>
 <p class="open">取四格做一份很小的交接單。中途三格讀到 0，一格讀到 1。現在把哪一格讀到什麼的標籤撕掉，只留下三比一。你還能預測直接讀和加一道 H 分別會看到多少盞燈嗎？</p>
 <article id="part-2.4.1"><div class="n">2.4.1</div>
-<div><h3>先把分母寫在紙上</h3>
+<div><h3>先在螢幕核對分母</h3>
 <p>四格中，三格走 |+⟩，一格走 |−⟩。沿 Z 讀，兩組都各半，平均每四格亮兩格。沿 X 讀，走 |+⟩ 的三格都暗，走 |−⟩ 的一格會亮。標籤已經撕掉，所以只知道<strong><em>三暗一亮</em></strong> ，無從判斷哪一格亮。</p>
 <p>例如，若原本是第二格走 |−⟩，依序讀到暗、亮、暗、暗。若改成第四格走 |−⟩，就讀到暗、暗、暗、亮。兩種排列都只亮一格。交接單上的三比一能幫你預測亮格總數，卻不能還原位置。</p>
 <p>請把 |−⟩ 分支所占比例記為 w，把兩個分支各自亮起的機率記為 a、b。選到第一組且亮的機率是 (1−w)a，選到第二組且亮的是 wb。兩種情況互不重疊，總機率才能相加。</p>
@@ -2691,10 +3013,10 @@ return (1 - sign) / 2;</code></pre>
 <label>先寫下預測　w=0.25，a=0，b=1。把兩支顛倒會差多少？
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="ask3" data-raw="">你是我的 JavaScript 協作夥伴。實作 L10(w, a, b)。三者須為區間 [0,1] 的有限數字，否則回傳 null。第一支亮燈機率 a 占 1-w，第二支 b 占 w。回傳混合機率。以 a=0、b=1、w=0.25 設計能辨認分支對調的測試。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function L10(w, a, b) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function L10(w, a, b) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="ask3">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -2814,10 +3136,10 @@ return (1 - w) * a + w * b;</code>
 <label>先寫下預測　p=0.25，n=2。兩次都暗的機率是多少？
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="extendAsk3" data-raw="">你是我的 JavaScript 協作夥伴。實作 noLight(p, n)。獨立取樣 n 格，每格亮的機率 p。請求全部都暗的機率。p 是 0 到 1 的有限數值，n 是 1 至 10000 的整數，違反時回傳 null。以 p=0.25、n=2 檢查括號放錯。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function noLight(p, n) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function noLight(p, n) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="extendAsk3">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -3128,9 +3450,9 @@ return (1 - p) ** n;</code></pre>
 </ol>
 <p>試問 AI「若把 C 的中途量測刪掉，兩支程式哪一支會先改變？請從第二個 H 的輸入說明原因。」
     如果只改了模擬電路，<code>trace</code> 便會讓加態直接進入第二個 H，得到零態。
-    <code>predict</code> 仍按原規格預測。這時的差異正好能提醒我們檢查中途量測。用紙筆推演即可。</p>
+    <code>predict</code> 仍按原規格預測。這時的差異正好能提醒我們檢查中途量測。請用「三面光牆」切換 Z 與 X 驗算。</p>
 </div>
-<p>即使現在把 H 分開，它們仍共用同一個亂數規則。因此我們還有表 2.2b 的手算短例、上方可展開的固定參照表，以及第 2.5 節的兩套模擬引擎。每一種檢查都要能說出自己抓得到哪種錯，也要知道自己放過了哪一種。</p>
+<p>即使現在把 H 分開，它們仍共用同一個亂數規則。因此我們還有表 2.2b 的獨立驗算短例、上方可展開的固定參照表，以及第 2.5 節的兩套模擬引擎。每一種檢查都要能說出自己抓得到哪種錯，也要知道自己放過了哪一種。</p>
 </aside></details>
 <div class="line return"><a href="#memo3">填寫 L10 的紀錄</a><a href="#s5">接著讀下一節 ↓</a>
 </div>
@@ -3140,7 +3462,7 @@ return (1 - p) ** n;</code></pre>
 </div>
 <h2>2.5　設計辨別故障的測試，修復存檔</h2>
 <details class="more agenda" open="">
-<summary>14:00　從振幅定位存檔故障　·　量子實作 54 分</summary>
+<summary>14:00　從振幅定位存檔故障　／　按指南的逐頁時間操作</summary>
 <ol>
 <li data-min="6" data-q="0">看講師用一個完整例子示範 6 分</li>
 <li data-min="10" data-q="1">看六態圖，分辨三種旋轉 10 分</li>
@@ -3155,7 +3477,7 @@ return (1 - p) ** n;</code></pre>
 <div class="n">2.5.1</div>
 <div>
 <h3>擦掉一個負號，兩張報表仍然一樣</h3>
-<p>把一個量子位元最簡單的兩個狀態寫成 |0⟩ 和 |1⟩。一般純態可以寫成 |<var class="symbol87">ψ</var>⟩ = <var class="symbol87">a</var>|0⟩ + <var class="symbol87">b</var>|1⟩。這裡的 <var class="symbol87">a</var>、<var class="symbol87">b</var> 稱為機率振幅，通常可以是複數。直接量測得到 0、1 的機率分別是 |<var class="symbol87">a</var>|²、|<var class="symbol87">b</var>|²，兩者相加等於一。為了手算，先取兩個實數。</p>
+<p>把一個量子位元最簡單的兩個狀態寫成 |0⟩ 和 |1⟩。一般純態可以寫成 |<var class="symbol87">ψ</var>⟩ = <var class="symbol87">a</var>|0⟩ + <var class="symbol87">b</var>|1⟩。這裡的 <var class="symbol87">a</var>、<var class="symbol87">b</var> 稱為機率振幅，通常可以是複數。直接量測得到 0、1 的機率分別是 |<var class="symbol87">a</var>|²、|<var class="symbol87">b</var>|²，兩者相加等於一。為了獨立驗算，先取兩個實數。</p>
 <p>考慮 (0.6, 0.8) 和 (0.6, −0.8)。兩份報表都是 36% 和 64%。若你是寫存檔功能的人，可能覺得存百分比已經相當周全。可是一旦下一步需要計算 a−b，一邊是 −0.2，另一邊是 1.4。剛才省掉的那個負號，忽然成了整個程式最值錢的一個字元。</p>
 </div>
 </article>
@@ -3299,10 +3621,10 @@ return (1 - p) ** n;</code></pre>
 <label>先寫下預測　把 (1, 0) 送進 H，兩個結果的平方和應是多少？
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="ask4" data-raw="">你是我的 JavaScript 協作夥伴。實作 L11(a, b)。對兩個實數振幅計算 H，回傳 [(a+b)/√2, (a-b)/√2]。先以 (1,0) 與 (0,1) 算兩個輸出，解釋若先覆寫 a，第二項會錯在哪裡。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function L11(a, b) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function L11(a, b) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="ask4">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -3330,7 +3652,7 @@ const v = (a - b) / Math.SQRT2;
 return [u, v];</code>
 </pre>
 <button data-copy="code4">複製這段程式</button> <button class="pasteExample7" data-target="L11">放入 L11 貼上區</button>
-<p>兩個區域變數各自只讀原來的 a、b。可以用 L11(1, 0) 手算，再把輸出交回同一支函式。</p>
+<p>兩個區域變數各自只讀原來的 a、b。可以用 L11(1, 0) 獨立驗算，再把輸出交回同一支函式。</p>
 </details>
 <p>把下載檔放回本人網站，或在編輯器按 Ctrl+S。再按下方標有本節編號的「重新載入」。若狀態仍是示範代算，對照第一個失敗輸入。若全部變成代算，先查剛改過的大括號和引號。可以先繼續看圖，不必重做前面各節。</p>
 <div class="ctrl">
@@ -3391,7 +3713,7 @@ return [u, v];</code>
 <p>將 |+⟩ 與 |−⟩ 的振幅逐項取平均，只剩 (1/√2, 0)，平方和是 ½。若勉強正規化，會得到必暗的 |0⟩。原來的兩群明明都各半，平均完反倒保證全暗，矛盾就發生在把隨機選擇當成振幅相加。</p>
 <p>用一張二乘二的數表，就能把這項區別保留下來。這張表叫作<em><strong>密度矩陣</strong></em> （<span lang="en">density matrix</span>），記作 <var class="symbol87">ρ</var>（<span lang="en">rho，/roʊ/，同英文 row，指橫列</span>）。在 |<var class="symbol87">ψ</var>⟩⟨<var class="symbol87">ψ</var>| 中，左邊的 |<var class="symbol87">ψ</var>⟩ 讀作 <span lang="en">ket psi</span>，右邊的 ⟨<var class="symbol87">ψ</var>| 讀作 <span lang="en">bra psi</span>。把左邊的直行向量轉成橫列，再把每個分量換成複共軛，就得到右邊的橫列。每個純態先做這次<em><strong>外積</strong></em> （<span lang="en">outer product</span>），再依權重相加。兩個對角元素都為 ½，兩個非對角元素都為 (1−2w)/2。當兩組各半，非對角元素同時消失。先做 H 後讀到 1 的機率是 w，與逐份計算相符。</p>
 <div class="ex83" id="ex83-560">
-<p>想核對矩陣裡的四個數，可以先拿紙畫兩行、兩欄。</p>
+<p>想核對矩陣裡的四個數，請核對畫面上矩陣的兩行、兩欄。</p>
 <details>
 <summary>把對角線和另外兩格算給自己看</summary>
 <p>這裡只用實數。把 (a,b) 橫寫在上面，再直寫在左邊，每個交叉點把兩數相乘。第一列得到 a²、ab，第二列是 ba、b²。加態的四格全是 ½。減態的對角線仍是 ½，另外兩格卻是 −½。</p>
@@ -3498,7 +3820,7 @@ return [u, v];</code>
 </ol>
 <details class="more"><summary>核對沒有預留的結果</summary>
 <p>兩套對照依序得到 50、0、49 和 0、50、45。最後的 45 和光牆總數相同，卻有 48 格位置不同。兩套都只對上 452/600 個位置。加 H 時 A 變成兩個 H，這次省下前 100 張牌的是 A。
-    即使兩套對照彼此相符，也只代表它們依同一規則算出相同結果。要檢查共同假設，還得用手算核對。</p>
+    即使兩套對照彼此相符，也只代表它們依同一規則算出相同結果。要檢查共同假設，還得用獨立驗算核對。</p>
 </details>
 </div>
 </article>
@@ -3618,7 +3940,7 @@ table('engineRows', rows);</code></pre>
 </ol>
 <h4>兩個角度在 X 看起來一樣，如何用 Y 分開？</h4>
 <p>沿 Y 讀時，先把右針順時針轉 90°，再照 X 的做法。原本向左的分量 v 轉到正上方。把上行的 u 換成 v，Y 讀到 1 的機率就是 ½ − a × v，也就是 ½ − √[p(1−p)] × sin φ。圖 2.5b 列的是<em><strong>讀到 1 的機率</strong></em> 。若手上是球的座標，先用 1 減掉該軸座標再除以 2，才是同一個量。</p>
-<p>在紙上畫一個邊長 1 的正三角形，從一個頂點往對邊中點畫垂線。半條底邊長 ½，垂線長 √(1−0.25) = √0.75。把底角 60° 的鄰邊當作朝上的分量，對邊當作朝左的分量，就得到 cos 60° = ½、sin 60° = √0.75。轉到 300° 等於往右轉 60°，朝上的長度不變，朝左的分量要改成負的。</p>
+<p>切換「固定亮率 64%」到 60°。想像邊長 1 的正三角形，從一個頂點往對邊中點作垂線。半條底邊長 ½，垂線長 √(1−0.25) = √0.75。把底角 60° 的鄰邊當作朝上的分量，對邊當作朝左的分量，就得到 cos 60° = ½、sin 60° = √0.75。轉到 300° 等於往右轉 60°，朝上的長度不變，朝左的分量要改成負的。</p>
 </div>
 <p>想像上游工程師願意多留一個數，但不願意保留整段運算。你向他要角度，他卻問，既然畫面最後只顯示亮或暗，角度能值多少儲存空間？用一支能預報第二欄的函式回答他。</p>
 <p>輸入直接量得 1 的理論機率 <var class="symbol87">p</var> 和相對相位 degrees，角度以度為單位。接受有限實數，<var class="symbol87">p</var> 必須在 0 到 1 內，否則回傳 null。JavaScript 的 Math.cos 以弧度計算，一圈 360° 等於 2<var class="symbol87">π</var>。只在輸出畫面時四捨五入。測試比較允許十億分之一的數值誤差。</p>
@@ -3627,13 +3949,13 @@ table('engineRows', rows);</code></pre>
 <p><code>Math.sqrt</code> 將面積比轉回半徑比。<code>degrees % 360</code> 去掉整圈，<code>Math.PI / 180</code> 將度換成弧度。先寫一行算角度，再寫最後一行。若連續兩個純態的 p 都是 0.64，只有角度變，式子中哪個量可以先算一次？</p>
 <p>p = 0.64 時，兩個振幅大小是 0.6 與 0.8，乘積為 0.48。角度 60° 時餘弦為 0.5。加 H 後亮燈機率為 0.5 − 0.48 × 0.5 = 0.26。若算出 0.957 左右，很可能把 60 當成弧度。</p>
 <div class="ex83" id="ex83-600">
-<p>請把手算的 60° 送進 JavaScript。半圈是 180°，也是 π 弧度，於是 60° 應送入 <code>Math.cos(60 * Math.PI / 180)</code>，約得 0.5。乘上 0.48，再從 0.5 減去 0.24，得 0.26。</p>
+<p>請把獨立驗算的 60° 送進 JavaScript。半圈是 180°，也是 π 弧度，於是 60° 應送入 <code>Math.cos(60 * Math.PI / 180)</code>，約得 0.5。乘上 0.48，再從 0.5 減去 0.24，得 0.26。</p>
 <details>
 <summary>只改相對角度的驗算</summary>
 <p>右針轉到 120°，餘弦為 −0.5，得到 0.5 + 0.24 = 0.74。若 AI 忘記角度換算，只測 0° 會看不出來。這裡要比較的兩筆輸入是 [0.64,60] 與 [0.64,120]。若一起轉兩針，相對角度沒變，答案也應維持。</p>
 </details>
 </div>
-<p id="mirror35"><em><strong>先試一次</strong></em> 上例已算出相對角度 60° 時的 X 亮率為 26%。保持 p = 0.64，先在紙上預測 300° 的 X 亮率，以及 60° 和 300° 各自的 Y 亮率。</p>
+<p id="mirror35"><em><strong>先試一次</strong></em> 上例已算出相對角度 60° 時的 X 亮率為 26%。保持 p = 0.64，先在本頁「<button type="button" class="openPredict4">上機預測</button>」填入 300° 的 X 亮率，以及 60° 和 300° 各自的 Y 亮率。</p>
 <ol>
 <li>到<a href="#phasor">圖 2.5b</a>按「0.6 與 0.8」。確認右圓面積比是 64%，相對相位和共同旋轉都回到 0°。</li>
 <li>只把「相對相位 φ（度）」調到 60，記下圖下方的 Z、X、Y。</li>
@@ -3653,13 +3975,13 @@ table('engineRows', rows);</code></pre>
 <div class="ai7" data-key="E11" id="aiE11">
 <div class="aihead7"><span>AI-assisted JavaScript　／　E11</span><code>probX(p, degrees)</code></div>
 <p class="math7">兩個振幅的大小是 √(1−p) 和 √p。相減後平方再除以 2，會留下兩支指針夾角的餘弦。於是 X 讀 1 的機率為 ½−√[p(1−p)] cos φ。<code>Math.sqrt</code> 取平方根，<code>Math.cos</code> 的輸入用弧度。先用 <code>degrees * Math.PI / 180</code> 把度換成弧度。有一種錯法很難從等大的圓看出來。若 AI 把整個 √[p(1−p)] 誤寫成 p，當 p = 0.5 時兩者恰好相等。改測 p = 0.64、φ = 0°，平方根是 0.48，錯式卻用了 0.64。請先預測哪個結果會小於零，再試跑。</p>
-<label>先寫下預測　p=0.36，夾角 90°。右振幅相減後的亮率是多少？請在自訂測試以 <code>[0.36,90]</code> 核對。如果小數末幾位不同，請將兩數相減，差的絕對值不超過 0.000000001 就算相符。
+<label>先寫下預測　p=0.36，夾角 90°。右振幅相減後的亮率是多少？請在自訂測試以 <code>[0.36,90]</code> 核對。如果小數末幾位不同，請將兩數相減，差的絕對值小於 0.000000001 就算相符。
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="extendAsk4" data-raw="">你是我的 JavaScript 協作夥伴。實作 probX(p, degrees)。兩者須為有限數值，且 0 ≤ p ≤ 1，否則回傳 null。以度表示夾角 φ。求 0.5 − √(p(1−p)) cos φ。檢查 p 為 0.5 和 0.64、夾角 0°，說明哪一筆能抓出把根號項誤寫成 p 的錯誤。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function probX(p, degrees) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function probX(p, degrees) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="extendAsk4">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -3726,7 +4048,7 @@ return 0.5 - Math.sqrt(p * (1 - p)) * Math.cos(angle);</code></pre>
 </div>
 <h2>2.6　篩選有效紀錄，交付可重現的測試</h2>
 <details class="more agenda" open="">
-<summary>15:00　把讀法變成可驗收的收發規則　·　量子實作 31 分</summary>
+<summary>15:00　把讀法變成可驗收的收發規則　／　按指南的逐頁時間操作</summary>
 <ol>
 <li data-min="6" data-q="0">看講師用一個完整例子示範 6 分</li>
 <li data-min="7" data-q="1">用兩套字典推測末兩列 7 分</li>
@@ -3805,7 +4127,7 @@ return 0.5 - Math.sqrt(p * (1 - p)) * Math.cos(angle);</code></pre>
 <h4>先請 AI 排出八列，暫時保留答案</h4>
 <p id="eightAsk7" data-raw="">請依序列出八列實驗條件。最外層是送出位元 0、1，中間是準備基底 Z、X，最內層是接收基底 Z、X。用表格列出列號和這三欄，另加「讀到 1 的機率」與「保留或捨棄」兩欄，這兩欄都留白。不要寫程式，也不要提示答案。</p>
 <button data-copy="eightAsk7">複製八列提問</button>
-<p>把上面的提問交給 AI。核對第一列為 0、Z、Z，第二列為 0、Z、X。沒有 AI 時，在紙上每兩列換一次準備基底，每四列換一次位元。這份表留在旁邊比對，稍後 L12 的貼上區只放函式。</p>
+<p>把上面的提問交給 AI。核對第一列為 0、Z、Z，第二列為 0、Z、X。沒有 AI 時，在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入八列，每兩列換一次準備基底，每四列換一次位元。這份表留在旁邊比對，稍後 L12 的貼上區只放函式。</p>
 </div>
 <p>第七列與第八列都用 X 寫入 1，送出 |−⟩。一位接收者直接讀，另一位先做 H。請先在<a href="#memo5">L12 本人紀錄</a>寫下兩列各自的亮燈機率和去留，再回到<a href="#part-2.6.3">2.6.3　捨棄基底不符但碰巧讀對的結果</a>檢查判斷的理由。完成 L12 後，再與教材的八列表逐列對照。表中的百分比描述重複準備的結果，單次讀值始終只有 0 或 1。</p>
 </div>
@@ -3817,7 +4139,7 @@ return 0.5 - Math.sqrt(p * (1 - p)) * Math.cos(angle);</code></pre>
 <p>接收端量完後，雙方公開各自使用的基底來決定保留哪些位置。若兩端選得不同，就算這一次碰巧讀對也捨棄。否則便得先知道對方原來送的內容，才能決定哪些位置算數，整個約定就繞了一圈。</p>
 <p>程式最短可以寫成 send === read。現在把兩個欄位都清空，它會欣然告訴你雙方十分有默契。要阻止這場意外的合作，先確認代號確實屬於 X 或 Z，再判斷是否相同。想想光牆 B。填入 0 表示實驗做過、沒有亮格。留白表示還不知道結果。兩個空欄就算相等，也不能當作兩筆有效的實驗。</p>
 <div class="ex83" id="ex83-655">
-<p>先拿一張紙蓋住送出與收到的位元，只留兩個基底欄。只憑 X、Z 這兩欄就該能決定留或丟。揭開紙以後，才有機會看出留下的那筆其實送 1 收 0。若程式一開始就把不相同的位元刪掉，報表從此永遠零錯誤。</p>
+<p>先在上機指南的「有效樣本逐列篩選器」按「遮住位元」，只留兩個基底欄。只憑 X、Z 這兩欄就該能決定留或丟。再比對位元時，才有機會看出留下的那筆其實送 1 收 0。若程式一開始就把不相同的位元刪掉，報表從此永遠零錯誤。</p>
 <details>
 <summary>用空值檢驗相等比較</summary>
 <p>試 <code>L12("Z","Z")</code> 應保留，<code>L12("Z","X")</code> 應捨棄。再試 <code>L12("Y","Y")</code>。本章曾沿 Y 觀察量子態，但這次的收發約定只接受 X、Z。這一對也要捨棄。</p>
@@ -3836,10 +4158,10 @@ return 0.5 - Math.sqrt(p * (1 - p)) * Math.cos(angle);</code></pre>
 <label>先寫下預測　兩個空字串相同，應留下嗎？
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="ask5" data-raw="">你是我的 JavaScript 協作夥伴。實作 L12(send, read)。只接受相同的大寫基底 X 或 Z 才回傳布林值 true，否則 false。用兩個空字串和兩個 Y 反駁只比較相等。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function L12(send, read) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function L12(send, read) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="ask5">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -4022,10 +4344,10 @@ return valid &amp;&amp; send === read;</code>
 <label>先寫下預測　如果所有基底都不同，三項回傳值各是什麼？
 <textarea class="guess7" placeholder="寫下預期結果和理由，再請 AI 提案。" rows="2"></textarea></label>
 <div class="split7">
-<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填手算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
+<div class="brief7"><p>到本節 L 題下方的「本人紀錄」末尾另起一行，寫下給 AI 的需求，列出輸入、預期與一個錯例。保留原有文字。先按本題的「試跑」，再展開「用自訂資料試草稿（採用前）」，改一個輸入、填獨立驗算預測、按「試跑這筆草稿」。核對結果後才決定採用或退回，並在本節紀錄註明是否看過提示。</p><details><summary>需要協助時展開完整提問範例</summary>
 <h4>1　把提示詞交給 AI</h4>
 <p id="extendAsk5" data-raw="">你是我的 JavaScript 協作夥伴。實作 checkBits(rows)。每列為 [發送基底, 讀取基底, 發送位元, 讀到位元]。基底已保證是 X 或 Z，位元為數字 0 或 1。只留同基底，回傳 [保留數, 保留列中錯誤數, 錯誤比例]。沒有保留列時第三項為 null。請測同基底卻讀錯、不同基底卻讀對和空表。
-請先用繁體中文列出手算預期和一個反例。接著只給一段 function checkBits(rows) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
+請先用繁體中文列出獨立驗算預期和一個反例。接著只給一段 function checkBits(rows) 的程式碼，保留名稱及參數，不使用外部套件、網路、畫面操作或全域變數。</p>
 <button data-copy="extendAsk5">複製 AI 提問</button>
 </details></div>
 <div class="answer7">
@@ -4104,7 +4426,7 @@ for (const [s, r, a, b] of rows) {
 }
 return [kept, errors, kept === 0 ? null : errors / kept];</code></pre>
 <button data-copy="extendCode5">複製替換內容</button> <button class="pasteExample7" data-target="E12">放入 E12 貼上區</button>
-<p>兩端同基底是入選條件，入選後才比較位元。若先比較答案就會選掉我們原本要測的錯誤。題目把所有位元都列出，目的是讓你能手算。真正的<em><strong>量子金鑰分配</strong></em> （<span lang="en">quantum key distribution，QKD</span>）還需要<em><strong>經驗證的公開通道</strong></em> （<span lang="en">authenticated public channel</span>）、抽樣估計、<em><strong>資訊協調</strong></em> （<span lang="en">information reconciliation</span>）和<em><strong>隱私放大</strong></em> （<span lang="en">privacy amplification</span>）。不能公開所有原始位元再把同一批當密鑰。</p>
+<p>兩端同基底是入選條件，入選後才比較位元。若先比較答案就會選掉我們原本要測的錯誤。題目把所有位元都列出，目的是讓你能獨立驗算。真正的<em><strong>量子金鑰分配</strong></em> （<span lang="en">quantum key distribution，QKD</span>）還需要<em><strong>經驗證的公開通道</strong></em> （<span lang="en">authenticated public channel</span>）、抽樣估計、<em><strong>資訊協調</strong></em> （<span lang="en">information reconciliation</span>）和<em><strong>隱私放大</strong></em> （<span lang="en">privacy amplification</span>）。不能公開所有原始位元再把同一批當密鑰。</p>
 </details>
 <p><em><strong>本節帶走的證據</strong></em> 先把一筆不同基底的接收值反轉，再反轉一筆同基底的值。在每次修改後逐項寫出保留數、相異數和相異比例。把全部改成不同基底，說明為何這時要回報無法估計。</p>
 </div>
@@ -4126,7 +4448,7 @@ return [kept, errors, kept === 0 ? null : errors / kept];</code></pre>
 <ol>
 <li>先確認頁首「本人函式 6/6」和自己的署名。回<a href="#csvLab">讀檔區</a>按原批 42、16 項檢查，再試另一批 43、45 改 44、還原有效批次。應依次看到 6/6、5/6、回到種子 43。最後切回 42。</li>
 <li>到<a href="#engineRun">引擎對照</a>，選 42 並勾選預留，兩套引擎應各得 600/600。再按從存檔續算，確認原批亮 50 格、修復後全暗。這是兩個實驗，不能用修復結果取代原始 C。</li>
-<li>把一次真實的 AI 提問、關鍵回答、你的測試、採用或退回的理由和依據留在下面。未取得回覆時，寫下你的手算反例並註明未驗。不要輸入私人對話或帳號憑證。</li>
+<li>把一次真實的 AI 提問、關鍵回答、你的測試、採用或退回的理由和依據留在下面。未取得回覆時，寫下你的獨立驗算反例並註明未驗。不要輸入私人對話或帳號憑證。</li>
 </ol>
 <label for="aiNotes"><em><strong>AI 紀錄與來源</strong></em> 　可引用節號、函式名或本章列出的網址。</label>
 <textarea data-note="" id="aiNotes" placeholder="問題、回答、哪個反例改變了你的判斷、改哪一行、重跑結果" rows="4"></textarea>
@@ -4224,6 +4546,12 @@ return [kept, errors, kept === 0 ? null : errors / kept];</code></pre>
   §2.0 依 Programming Quantum Computers（2019）英文版表 1-1（PDF 實體第 21–22 頁）、表 2-2（第 28 頁）與圖 4-3（第 85 頁）重繪。讀圖練習、數值及故障情境為自編。</p>
 <p>圓標記沿用本課舊版 Qubit 圖目中對《Programming Quantum Computers》原書圖 2-3、2-7、2-8 的讀圖約定。三條電路的演化圖、球面投影、統計及操作為本課另繪。球面與混合態可查 IBM Quantum Learning 的 <a href="https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information/density-matrices/bloch-sphere">Bloch sphere</a> 及 <a href="https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information/density-matrices/density-matrix-basics">Density matrix basics</a>。架站依 <a href="https://www.apachefriends.org/faq_windows.html">Apache Friends Windows FAQ</a>。程式參考 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/delete">MDN 的 Map.delete</a>。各節時間及評量為課程規劃。</p>
 </details>
+
+<div id="practice4">
+  <h2>互動驗算室</h2>
+  <p>教學設計。選一個實驗，先預測，再按步驟核對。資料皆留在本機。</p>
+  <div class="menu4"></div>
+</div>
 </main>
 <script src="model.js?v=8.38">
 </script>
@@ -4231,6 +4559,806 @@ return [kept, errors, kept === 0 ? null : errors / kept];</code></pre>
 <script src="lab/stim.js"></script>
 <script src="lab/dual.js"></script>
 <script src="app.js?v=8.38">
+</script>
+
+<script>
+(() => {
+
+  const root = document.querySelector('#practice4');
+  const esc = x => String(x).replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[c]);
+  const pct = n => +((n * 100).toFixed(4)) + '%';
+  const fmt = x => +x.toFixed(6);
+  const mark = text => `<strong class="ef4"><em>${text}</em></strong> `;
+  const row = (...els) => `<div class="row4">${els.map(x=>`<div>${x}</div>`).join('')}</div>`;
+  const table = (cols, rows) => `<div class="sheet4"><table><thead><tr>${
+    cols.map(x=>`<th>${x}</th>`).join('')
+  }</tr></thead><tbody>${
+    rows.map(r => '<tr>'+r.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')
+  }</tbody></table></div>`;
+  const bits = (arr, others=[], pos=-1, size=10) =>
+    `<div class="pixels4" style="--cols:${size}">${arr.map((b,i) =>
+      `<span class="${b===1?'one4':''} ${i===pos||others.length&&b!==others[i]?'diff4':''}" title="第 ${i+1} 格">${b??''}</span>`
+    ).join('')}</div>`;
+  const lines = (code, i) => '<pre data-raw>' + code.map((line,j) =>
+    `<code class="${i===j?'lit4':'ink4'}" data-js4>${esc(' '+line)}</code>`
+  ).join('\n') + '</pre>';
+  const menu = root.querySelector('.menu4');
+  function station(id, title, question, labels, extra='') {
+    const div = document.createElement('div');
+    div.id = id+'4';
+    div.className = 'station4';
+    div.innerHTML = `<h3>${title}</h3><p>${question}</p>
+      <div class="menu4">${extra}${labels.map(l=>`<button type="button">${l}</button>`).join('')}</div>
+      <div class="box4" role="status"></div>
+      <p class="hint4"><a href="#practice4">回互動目錄</a>　保留此工作臺分頁，請在本人紀錄寫下驗證結果。</p>`;
+    root.append(div);
+    const a = document.createElement('a');
+    a.href = '#'+div.id;
+    a.textContent = title;
+    menu.append(a);
+    const buttons = [...div.querySelectorAll('button')];
+    const box = div.querySelector('.box4');
+    const get = s => div.querySelector(s);
+    const each = fn => buttons.forEach((btn,i)=>btn.addEventListener('click',()=>{
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+      fn(i,btn);
+    }));
+    return {box,get,each,buttons,div};
+  }
+  function pair(a,b,angle=0) {
+    return '<div class="row4">'+[a,b].map((r,i)=>{
+      const q=i?angle:0;
+      const dx=r*44*Math.sin(-q), dy=-r*44*Math.cos(q);
+      return `<div style="text-align:center">讀到 ${i}　${pct(r*r)}
+        <svg style="display:block;margin:auto;width:118px;max-width:100%" viewBox="0 0 110 110" role="img" aria-label="讀到 ${i} 的機率 ${pct(r*r)}">
+          <circle cx="55" cy="55" r="45" fill="white" stroke="#35657a" stroke-width="2"/>
+          <circle cx="55" cy="55" r="${Math.abs(r)*44}" fill="${i?'#f4ad66':'#6dd5c4'}"/>
+          <line x1="55" y1="55" x2="${55+dx}" y2="${55+dy}" stroke="#102c43" stroke-width="3"/>
+          <circle cx="${55+dx}" cy="${55+dy}" r="4" fill="#142f44"/>
+        </svg></div>`;
+    }).join('')+'</div>';
+  }
+  const sqrt = '<math><msqrt><mn>2</mn></msqrt></math>';
+  {
+    const {box,each} = station('zero','零態與一態','觀察填色面積。換位置時，哪一組必亮？',['交換順序']);
+    let reverse=false;
+    const paint=()=>{
+      const cards = ['零態　|0⟩'+pair(1,0),'一態　|1⟩'+pair(0,1)];
+      box.innerHTML=row(...(reverse?cards.reverse():cards));
+    };
+    each(()=>{reverse=!reverse;paint()});
+    paint();
+  }
+  {
+    const {box,each,buttons} = station('bell','貝爾態電路',
+      '先讓左側量子位元通過 H，再以它為控制端。哪些地址有振幅？',['第一道 H','受控反閘 CNOT','重設']);
+    function paint(i){
+      buttons[1].disabled=i!==1;
+      const states=['|00⟩',`(|00⟩ + |10⟩) / ${sqrt}`,`(|00⟩ + |11⟩) / ${sqrt}`];
+      const probs=[[1,0,0,0],[.5,0,.5,0],[.5,0,0,.5]][i];
+      box.innerHTML=`<p>${['準備','疊加','糾纏'][i]}　${states[i]}</p>`+
+        table(['00','01','10','11'],[probs.map(pct)])+
+        '<p>只看 Z 基底的 00 和 11，各半的古典混合也可能相同。還要改變讀法驗證相干性。</p>';
+    }
+    each(i=>paint((i+1)%3));
+    paint(0);
+  }
+  {
+    const {box,each} = station('ham','四格漢明距離',
+      '先找出不同位置。橘色是 1，白色是 0。',['比對四格','還原四格','複製 AI 指令']);
+    const x=[1,1,0,0], y=[1,0,1,0];
+    const prompt = `請用 JavaScript 實作 diffCount(a, b)。
+先示範如何比較 [1,1,0,0] 和 [1,0,1,0]，找出不同的位置。
+本課 E07 實際傳入的是二進位字串，請保持前面的 0。
+長度不同回傳 null，否則逐格比較並傳回差異數。
+用 "1100" 和 "1010" 驗出 2，並給只比較總數會失敗的反例。`;
+    function paint(check){
+      box.innerHTML='第一份紀錄'+bits(x,check?y:[],-1,4)+'第二份紀錄'+bits(y,check?x:[],-1,4)+
+        (check?'差異數　|1 − 1| + |1 − 0| + |0 − 1| + |0 − 0| = 2。總數差卻是 0。':'位置從左到右。')+
+        `<pre data-raw>${esc(prompt)}</pre><p class="hint4"></p>`;
+    }
+    each(async i=>{
+      if(i<2)return paint(!i);
+      const status=box.querySelector('p');
+      try {await navigator.clipboard.writeText(prompt); status.textContent='已複製，請先讀完再送出。'}
+      catch {
+        const r=document.createRange();r.selectNodeContents(box.querySelector('pre'));
+        const s=getSelection();s.removeAllRanges();s.addRange(r);
+        status.textContent='已選取，請按 Ctrl+C。';
+      }
+    });
+    paint(false);
+  }
+  {
+    const {box,each,get}=station('root','平方根小算盤',
+      '先對 0.5 開平方根，再將結果平方。改輸入 0.7071，比較捨入的影響。',
+      ['開平方根','平方','重設'],'<label>數值 <input type="number" step="any" value="0.5"></label>');
+    const input=get('input');
+    const reset=()=>{
+      input.value='0.5';
+      box.innerHTML=`<p>大小 r = √p ≥ 0。若 p = 0.5，大小為 1/${sqrt} ≈ 0.7071。</p>
+        <p>把兩個振幅都寫成 0.5，機率和只有 0.25 + 0.25 = 50%。</p>`;
+    };
+    each(i=>{
+      if(i===2)return reset();
+      const v=input.valueAsNumber;
+      if(!Number.isFinite(v)||(!i&&v<0))return box.textContent='請輸入有限實數，開平方根時須為非負值。';
+      const y=i?v*v:Math.sqrt(v);
+      if(!Number.isFinite(y))return box.textContent='超出浮點範圍。';
+      input.value=String(y);
+      box.innerHTML+=i?`<p>(${v})² ≈ ${+y.toPrecision(15)}。保留完整值運算，顯示值受浮點精度影響。</p>`:
+        `<p>主平方根 ≈ ${y}。實數方程式 x² = ${v} 的解為 ${y?'±'+y:'0'}。</p>`;
+    });
+    reset();
+  }
+  {
+    const {box,each}=station('interfere','干涉驗算',
+      '先把兩條路徑的振幅相加或相減，再取模平方。哪一格會抵銷？',['甲卡','乙卡','略過除數']);
+    let sign=1;
+    function paint(skip=false) {
+      const f=skip?'':` / ${sqrt}`;
+      const m=sign===1;
+      box.innerHTML=`<p>r = 1/${sqrt}。輸入 (r, ${m?'':'−'}r)。</p>`+
+        table(['讀值','運算','振幅','平方','干涉'],[0,1].map(i=>{
+          const plus=m===(i===0);
+          return [i,`(r ${i?'−':'+'} (${m?'':'−'}r))${f}`,plus?(skip?'√2':'1'):'0',
+            plus?(skip?2:1):0,plus?'建設性':'破壞性'];
+        }))+ (skip?mark('錯誤案例')+'合計 200%，尚未正規化。':'合計 100%。');
+    }
+    each(i=>{if(i<2)sign=i===0?1:-1;paint(i===2)});
+    paint();
+  }
+  {
+    const extra='<label>a <input type="number" value="0.6" step="0.1"></label> <label>b <input type="number" value="0.8" step="0.1"></label>';
+    for(const expand of [true,false]){
+      const {box,each,div}=expand?
+        station('expand','分配律驗算','找出兩列中符號相反的項。',['逐項展開','合併同類項'],extra):
+        station('divisor','H 閘驗算','兩個輸出使用同一對原始振幅。哪個除數能保持平方和？',['不除','除以 2','除以 √2'],extra);
+      const ins=[...div.querySelectorAll('input')];
+      let step=expand?0:2;
+      const paint=()=>{
+        const [a,b]=ins.map(s=>s.valueAsNumber);
+        if(![a,b].every(x=>Number.isFinite(x)&&Math.abs(x)<=100))return box.textContent='請填入 −100 至 100 的數。';
+        if(expand){
+          box.innerHTML=table(['平方','a²','第一個交叉項','第二個交叉項','b²','合計'],
+            [1,-1].map(s=>[s>0?'(a+b)²':'(a−b)²',fmt(a*a),fmt(s*a*b),fmt(s*a*b),fmt(b*b),fmt((a+s*b)**2)]))+
+            (step?`+2ab 與 −2ab 抵銷。2(a² + b²) = ${fmt(2*(a*a+b*b))}。`:'兩個 b² 均為正。');
+        }else {
+          const k=[1,2,Math.SQRT2][step], u=(a+b)/k, v=(a-b)/k;
+          const ok=Math.abs(a*a+b*b-1)<1e-9&&step===2;
+          box.innerHTML= `<p>正規化輸入要求 2/k² = 1，取 k = ${sqrt}。本次 k ≈ ${fmt(k)}。</p>`+
+            table(['原振幅組合','未除','除以 k（約）','平方'],[['a + b',fmt(a+b),+u.toFixed(5),fmt(u*u)],['a − b',fmt(a-b),+v.toFixed(5),fmt(v*v)]])+
+            `<p>輸出平方和 ${pct(u*u+v*v)}。${ok?'亮率 '+pct(v*v):mark('檢查輸入或除數')+'此組結果不可當作量測機率。'}</p>`+
+            lines(['function H(a, b) {','  return [(a + b) / Math.SQRT2, (a - b) / Math.SQRT2];','}'],1);
+        }
+      };
+      ins.forEach(input=>input.oninput=paint);
+      each(i=>{step=i;paint()});paint();
+    }
+  }
+
+  {
+    const {box,each,get}=station('loop','逐格執行 E07',
+      '選一組字串。追蹤索引 j 和計數器 changes，觀察長度不同時如何提前返回。',
+      ['下一步','重設'],`<select aria-label="字串組合">${['1100 / 1010','10 / 1','110010 / 011010','10110 / 00111'].map(v=>`<option>${v}</option>`).join('')}</select>`);
+    const code=['function diffCount(a, b) {','  if (a.length !== b.length) return null;',
+      '  let changes = 0;','  for (let j = 0; j < a.length; j++) {',
+      '    if (a[j] !== b[j]) changes++;','  }','  return changes;','}'];
+    let n=0;
+    const render=()=>{
+      const [a,b]=get('select').value.split(' / ').map(s=>s.split('').map(Number));
+      const states=[[0,-1,0,'準備'],[1,-1,0,'檢查長度']];
+      if(a.length!==b.length)states.push([1,-1,0,'回傳 null']);
+      else{
+        let diff=0;
+        states.push([2,-1,0,'初始化']);
+        for(let j=0;j<a.length;j++){
+          states.push([3,j,diff,'檢查迴圈條件']);
+          diff+=Number(a[j]!==b[j]);
+          states.push([4,j,diff,`${a[j]} 與 ${b[j]} ${a[j]===b[j]?'相同':'不同，加一'}`]);
+        }
+        states.push([3,a.length,diff,'迴圈結束'],[6,-1,diff,`回傳 ${diff}`]);
+      }
+      n=Math.min(n,states.length-1);
+      const [line,j,count,msg]=states[n];
+      box.innerHTML=lines(code,line)+row('字串 a'+bits(a,[],j,a.length),'字串 b'+bits(b,[],j,b.length))+
+        `<p>步驟 ${n+1}/${states.length}　j = ${j<0?'—':j}　changes = ${line<2?'—':count}　${mark(msg)}</p>`;
+    };
+    get('select').onchange=()=>{n=0;render()};
+    each(i=>{n=i?0:n+1;render()});render();
+  }
+  function next(s){return (Math.imul(1664525,s)+1013904223)>>>0}
+  const mod=4294967296;
+  function drawList(n, seed=42){
+    let s=seed;
+    return Array.from({length:n},()=> (s=next(s))/mod);
+  }
+  const draws=drawList(4000);
+  function history(n,extra=false){
+    const hit=x=>Number(x<.5);
+    const direct=draws.slice(0,n).map(hit);
+    const b=draws.slice(n,2*n).map(hit);
+    const m=draws.slice(2*n).filter((_,i)=>i%2===0).slice(0,n).map(hit);
+    const c=draws.slice(2*n).filter((_,i)=>i%2===1).slice(0,n).map(hit);
+    return extra?[Array(n).fill(0),b,m]:[direct,Array(n).fill(0),c];
+  }
+  const sum=arr=>arr.reduce((n,x)=>n+x,0);
+  {
+    const {box,each}=station('walls','兩面 C 牆',
+      '種子固定 42，只對照各批 C 的前 100 格。逐格看中途與末次的亂數位置。',['下一格','重播','標示差異','暫停']);
+    const a=history(100)[2],c=history(1000)[2],b=c.slice(0,100);
+    const up=a.filter((x,i)=>!x&&b[i]).length, down=a.filter((x,i)=>x&&!b[i]).length;
+    let j=100, timer=0;
+    function paint(diff=false){
+      box.innerHTML=row(...[a,b].map((s,k)=>{
+        const n=k?1000:100, p=2*n+2*(j-1), i=j-1;
+        return `<p>每面 ${n} 回　亮 ${sum(s.slice(0,j))}/${j}</p>`+
+          bits(s.map((v,x)=>x<j?v:null),diff?(k?a:b):[],diff?-1:i)+
+          `第 ${j} 格　中途 #${p+1} 取 ${fmt(draws[p])} → ${Number(draws[p]<.5)}
+          <br>末次 #${p+2} 取 ${fmt(draws[p+1])} ${s[i]?'＜':'≥'} 0.5 → ${s[i]}`;
+      }))+ (diff?`<p>暗轉亮 ${up}，亮轉暗 ${down}，淨增 ${up-down}，相異 ${up+down}。完整千回亮 ${sum(c)}/1,000。</p>`:'');
+    }
+    each(i=>{
+      clearInterval(timer);
+      if(i===0){j=j%100+1;paint()}
+      if(i===1){
+        j=1;paint();
+        timer=setInterval(()=>{j++;paint();if(j===100)clearInterval(timer)},160);
+      }
+      if(i===2){j=100;paint(true)}
+    });paint();
+  }
+  {
+    const {box,div,get}=station('address','網址產生器',
+      '更換埠號或站名，對照編輯器應該開啟的目錄。這裡只組合路徑，不發出連線。',[],
+      `<label>站名 <input value="qwall-07" size="14" maxlength="32"></label>
+      <label>埠號 <select><option>80</option><option>8080</option></select></label>`);
+    const paint=()=>{
+      const name=get('input').value.trim(),port=get('select').value;
+      if(!/^[a-zA-Z0-9_-]+$/.test(name))return box.textContent='站名請用英文、數字、連字號或底線。';
+      box.innerHTML=table(['來源','檔案','瀏覽器'],[
+        ['離線','桌面\\W02實作\\qwall-w02\\model.js','從該目錄開 workshop.html'],
+        ['Apache',`htdocs\\${name}\\model.js`,`http://localhost${port==='80'?'':':'+port}/${name}/workshop.html`]])+
+        '<p>看到歡迎頁先補站名。404 查站名與檔名，403 查權限，無法連線先查服務與埠號。核對署名及兩組進度。未實際部署時保留 HTTP 待驗。</p>';
+    };
+    div.oninput=paint;paint();
+  }
+  {
+    const {box,each,get}=station('rng','亂數產生器',
+      '先從種子 42 按三次下一步。重新開始後先略過一次，再按三次。比對兩排亮暗。',
+      ['下一步','重新開始','略過一個亂數','連續播放','停止'],
+      '<label>種子 <input type="number" min="0" max="4294967295" value="42"></label>');
+    let seed=42,s=42,n=0,log=[],timer=0,output=[];
+    function paint(detail=''){
+      const f=drawList(4,seed).map(x=>Number(x<.5));
+      box.innerHTML=`<p>教學短例　17 = 5 × 3 + 2，故 17 % 5 = 2。</p>`+
+        lines(['const sNext = (Math.imul(1664525, s) + 1013904223) >>> 0;',
+          'const u = sNext / 4294967296;','const bit = Number(u < 0.5);'],0)+
+        detail+table(['位置','下一個整數狀態','亂數 u','判斷'],log.slice(-6))+
+        row('從頭取三個'+bits(f.slice(0,3),[],-1,3),'先略過一個再取三個'+bits(f.slice(1),[],-1,3))+
+        '<p>本次保留　'+(output.slice(-24).join('')||'尚未取數')+'。依完整浮點值判定。</p>';
+    }
+    function reset(){
+      clearInterval(timer);
+      const v=get('input').valueAsNumber;
+      if(!Number.isInteger(v)||v<0||v>=mod){
+        seed=null;box.textContent='請輸入 0 至 4294967295 的整數。';return;
+      }
+      s=seed=v;n=0;log=[];output=[];paint();
+    }
+    function take(skip){
+      if(seed==null)return;
+      const old=s, mul=old*1664525, add=mul+1013904223;
+      s=next(s);n++;
+      const u=s/mod, bit=Number(u<.5);
+      if(!skip)output.push(bit);
+      log.push([n,s,u.toFixed(12),skip?'略過':bit]);
+      paint(`<div class="flip4">① ${old} × 1664525 = ${mul}<br>② ${mul} + 1013904223 = ${add}
+        <br>③ ${add} % ${mod} = ${s}<br>④ ${s} / ${mod} = ${u}</div>`);
+    }
+    each(i=>{
+      clearInterval(timer);
+      if(i===1)return reset();
+      if(i===3&&seed!==null){reset();timer=setInterval(()=>{take(false);if(n===4)clearInterval(timer)},1000)}
+      if(i===0||i===2)take(i===2);
+    });
+    get('input').oninput=reset;paint();
+  }
+  {
+    const {box,each,get}=station('ruler','機率尺',
+      '拖動紫色位置，或按測值。橘色亮區含左端、不含右端。L08 固定採 50%，其餘是一般化比較。',
+      ['50%','64%','98%','0.49','0.5','0.51','1','狀態 42','狀態 1000','字串 "0.1"'],
+      '<label>亂數 u</label><input aria-label="亂數 u" type="range" min="0" max="1" step="0.000001" value="0.5">');
+    let u=.5,p=.5;
+    const paint=()=>{
+      const ok=Number.isFinite(u)&&u>=0&&u<1;
+      const v=typeof u==='number'?u:0;
+      get('input').value=v;
+      box.innerHTML=`<p>u = ${typeof u==='number'?u.toFixed(6):'"0.1"'}，typeof u = ${typeof u}。門檻 p = ${p}。</p>
+        <div class="range4" style="--p:${p*100}%;--u:${v*100}%"></div>
+        <p>亮　[0, ${p})　　暗　[${p}, 1)　　1 不在輸入範圍。</p>`+
+        table(['嚴格小於 u < p','錯例 u ≤ p','亮率 50% 的 L08'],[
+          ok?[+ (u<p),+(u<=p),+(u<.5)]:['null','null','null']])+
+        `<p>${ok?u===p?mark('邊界')+'只有相等時兩版結果不同。':'本次兩版相同，請繼續測試邊界。':'輸入無效，沒有燈號。'} 2³¹ / 2³² = 0.5，這個門檻可精確表示。</p>`;
+    };
+    get('input').oninput=e=>{u=Number(e.target.value);paint()};
+    each(i=>{
+      if(i<3)p=[.5,.64,.98][i];
+      else u=[.49,.5,.51,1,next(42)/mod,next(1000)/mod,'0.1'][i-3];
+      paint();
+    });paint();
+  }
+  {
+    const {box,each,get}=station('slots','七格分配',
+      '每回 A 與 B 各留一個位置，C 取兩個。調整每面回合數 n 與格號 j。',
+      ['7','100','1000','下一格','播放七格','兩回短例'],
+      '<label>第幾格 <input type="number" min="1" max="7" value="3"></label>');
+    let n=7,timer=0;
+    function paint(){
+      const j=get('input').valueAsNumber;
+      if(!Number.isInteger(j)||j<1||j>n)return box.textContent='格號須為 1 到 '+n+' 的整數。';
+      const p=2*n+2*(j-1);
+      const vals=n===2?[.2,.7,.3,.8,.9,.1,.6,.4]:draws;
+      box.innerHTML=`<p>n = ${n}　A 用 1～${n}　B 保留 ${n+1}～${2*n}　C 用 ${2*n+1}～${4*n}</p>`+
+        (n<=7?table(['格號','A','B','C 中途','C 末次'],Array.from({length:n},(_,i)=>[i+1,i+1,n+i+1,2*n+2*i+1,2*n+2*i+2].map(v=>i+1===j?mark(v):v))):'')+
+        `<p>已用 2n + 2(j − 1) = ${p}。接著取 ${p+1}、${p+2}，依序為 ${fmt(vals[p])} 和 ${fmt(vals[p+1])}。</p>
+        <p>${n===2?'教學短例，獨立於種子 42。':'種子 42。'} C 第 ${j} 格中途讀 ${+(vals[p]<.5)}，末次讀 ${+(vals[p+1]<.5)}。</p>`;
+    }
+    get('input').oninput=()=>{clearInterval(timer);paint()};
+    each(i=>{
+      clearInterval(timer);
+      const field=get('input');
+      const advance=()=>{field.value=Math.floor(+field.value)%n+1;paint()};
+      if(i===3)return advance();
+      n=[7,100,1000,7,7,2][i];field.max=n;
+      field.value=i===4||i===5?1:Math.min(n,Math.max(1,Math.floor(+field.value)));
+      if(i===4)timer=setInterval(()=>{advance();if(+field.value===7)clearInterval(timer)},700);
+      paint();
+    });paint();
+  }
+
+  {
+    const samples=['S03,"續算,第 1 版",42,100,50,45','甲,50','"甲,乙",50','S01,"甲""乙",42,100,50,0','甲,,','"甲','"甲"乙,1','S03,"北區,晚場",43,100,52,48'];
+    const {box,each,get}=station('csv','逐字讀取 CSV',
+      '先用 split 直接切，再跟著索引查看引號、逗號與收尾。可改寫原文。',
+      ['直接切','下一字','播放','還原','暫停'],
+      `<select aria-label="CSV 範例">${samples.map(x=>`<option>${esc(x)}</option>`).join('')}</select>
+      <input size="38" maxlength="120" aria-label="原文">`);
+    const code=['let quoted = false, closed = false;',
+      'if (quoted && c === \'"\' && text[i+1] === \'"\') { field += c; i++; }',
+      'else if (quoted && c === \'"\') { quoted = false; closed = true; }',
+      'else if (quoted) field += c;',
+      'else if (c === ",") { fields.push(field); field = ""; closed = false; }',
+      'else if (closed) return null;',
+      'else if (c === \'"\' && !field) quoted = true;',
+      'else if (c === \'"\') return null;',
+      'else field += c;',
+      '/* 整列讀完 */ if (quoted) return null;',
+      'fields.push(field);'];
+    let index=0,timer=0;
+    function run(direct=false){
+      const text=get('input').value;
+      let field='',quoted=false,closed=false,line=0,end=0,fields=[],failure=false;
+      for(let i=0;i<Math.min(index,text.length);i++){
+        const c=text[i];
+        if(quoted&&c==='"'&&text[i+1]==='"'){field+=c;i++;line=1}
+        else if(quoted&&c==='"'){quoted=false;closed=true;line=2}
+        else if(quoted){field+=c;line=3}
+        else if(c===','){fields.push(field);field='';closed=false;line=4}
+        else if(closed){line=5;failure=true}
+        else if(c==='"'&&!field){quoted=true;line=6}
+        else if(c==='"'){line=7;failure=true}
+        else{field+=c;line=8}
+        end=i+1;
+        if(failure)break;
+      }
+      if(end>index)index=end;
+      if(index>text.length&&!failure){
+        if(quoted){line=9;failure=true}
+        else{fields.push(field);field='';line=10}
+      }
+      if(failure||index>text.length)clearInterval(timer);
+      if(direct)fields=text.split(',');
+      box.innerHTML=(direct?'直接切成 '+fields.length+' 欄。':'索引 '+(end?end-1:'—')+'　quoted = '+quoted+'　closed = '+closed)+
+        `<p>${[...text].map((c,i)=>end-1===i?`<span class="focus4">${esc(c)}</span>`:esc(c)).join('')}</p>`+
+        (failure?'輸入格式有誤，回傳 null。':`目前欄位 ${esc(JSON.stringify(field))}。已收 ${fields.length} 欄。`)+
+        `<div class="menu4">${fields.map((x,j)=>`<span class="focus4">${j+1} ｜ ${esc(JSON.stringify(x))}</span>`).join('')}</div>`+
+        (direct?'檢查第 5 欄是亮格數還是回合數。':lines(code,line));
+    }
+    function reset(){clearInterval(timer);index=0;run()}
+    get('select').onchange=()=>{get('input').value=get('select').value;reset()};
+    get('input').oninput=reset;
+    each(i=>{
+      clearInterval(timer);
+      if(!i){index=0;run(true)}
+      if(i===1){index++;run()}
+      if(i===2){index=0;timer=setInterval(()=>{index++;run()},260)}
+      if(i===3)get('select').onchange();
+    });
+    get('select').onchange();
+  }
+  // 在正交投影下旋轉座標系。視角獨立於狀態，拖曳時三軸和向量一起更新。
+  function sphere(canvas,xyz){
+    const c=canvas.getContext('2d');
+    let theta=.53, phi=.32, drag=null;
+    const draw=()=>{
+      const project=([x,y,z])=>{
+        const depth=y*Math.cos(theta)-x*Math.sin(theta);
+        return [160+111*(x*Math.cos(theta)+y*Math.sin(theta)),
+          147-111*(z*Math.cos(phi)+depth*Math.sin(phi))];
+      };
+      function path(points,color,size=1.5){
+        c.beginPath();
+        points.forEach((p,i)=>i?c.lineTo(...project(p)):c.moveTo(...project(p)));
+        c.strokeStyle=color;c.lineWidth=size;c.stroke();
+      }
+      c.clearRect(0,0,320,292);
+      c.fillStyle='#fff';c.strokeStyle='#406176';c.beginPath();c.arc(160,147,111,0,Math.PI*2);c.fill();c.stroke();
+      for(const axis of [0,1,2]){
+        const points=Array.from({length:101},(_,i)=>{
+          const angle=i*Math.PI/50;
+          const v=[Math.cos(angle),Math.sin(angle)];v.splice(axis,0,0);return v;
+        });
+        path(points,'#aec7ce');
+        const p=[0,0,0];p[axis]=1.14;
+        path([p.map(x=>-x),p],'#4a6b80');
+        c.font='italic 18px Cambria';c.fillStyle='#143a4e';c.fillText('xyz'[axis],...project(p));
+      }
+      path([[0,0,0],xyz],'#cc500c',5);
+      c.beginPath();c.arc(...project(xyz),7,0,Math.PI*2);c.fillStyle='#a53c00';c.fill();
+    };
+    canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,theta,phi];canvas.setPointerCapture(e.pointerId)};
+    canvas.onpointermove=e=>{
+      if(drag){theta=drag[2]+(e.clientX-drag[0])*.01;phi=drag[3]+(e.clientY-drag[1])*.01;draw()}
+    };
+    canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
+    draw();
+  }
+  const ball='<canvas width="320" height="292" aria-label="可左右拖曳的布洛赫球"></canvas>';
+  const stats=([x,y,z])=>`(${[x,y,z].map(v=>+v.toFixed(5)).join(', ')})<br>Z 亮率 ${pct((1-z)/2)}　X 亮率 ${pct((1-x)/2)}`;
+  {
+    const angles=[0,60,90,120,180,270,300];
+    const {box,each}=station('phase','固定亮率 64%',
+      '左振幅為 0.6，右振幅大小固定 0.8。改相對相位 φ，觀察 Z 和 X。拖曳球面只改視角。',
+      angles.map(a=>a+'°'));
+    const paint=i=>{
+      const d=angles[i], t=d*Math.PI/180;
+      const x=.96*Math.cos(t), y=.96*Math.sin(t), xyz=[x,y,-.28];
+      const b=`${fmt(.8*Math.cos(t))} ${y< -1e-8?'−':'+'} ${fmt(.8*Math.abs(Math.sin(t)))}i`;
+      box.innerHTML=row(pair(.6,.8,t)+`<p>β = 0.8 <math><msup><mi>e</mi><mrow><mi>i</mi><mi>φ</mi></mrow></msup></math> ≈ ${b}</p><p>Magnitude　|β| = 0.8<br>Probability　|β|² = 64%</p>`,
+        ball+stats(xyz))+`<p>H 後右振幅 (0.6 − β) / ${sqrt}。亮率 (1 − 0.96 cos φ)/2 = ${pct((1-x)/2)}。</p>
+        <p>Y 亮率 (1 − 0.96 sin φ)/2 ≈ ${pct((1-y)/2)}。點角度可重設視角。</p>`;
+      sphere(box.querySelector('canvas'),xyz);
+    };
+    each(paint);paint(0);
+  }
+  {
+    const heights=[1,.5,0,-.5,-1];
+    const {box,each}=station('height','球面高度',
+      '沿正 x 的半圓選擇純態。單靠高度 z 一般無法決定 x，請對照兩種讀法。',
+      ['1','0.5','0','−0.5','−1']);
+    function paint(i){
+      const z=heights[i],x=Math.sqrt(1-z*z),p=(1-z)/2;
+      box.innerHTML=row(ball,stats([x,0,z])+`<p>Z 亮率 (1 − z)/2 = ${pct(p)}</p>
+        <div class="range4" style="--p:${100*p}%;--u:${100*p}%"></div>
+        X 亮率 (1 − x)/2 = ${pct((1-x)/2)}`);
+      sphere(box.querySelector('canvas'),[x,0,z]);
+    }
+    each(paint);paint(0);
+  }
+  {
+    const {box,each,get}=station('orbit','兩條 H 路線',
+      '教學演示採繞 (1, 0, 1)/√2 旋轉 πt 的路徑，並非唯一可能。拖曳滑桿同步比較。',
+      ['0%','50%','100%'],'<input aria-label="演化進度" type="range" value="50" min="0" max="100">');
+    const at=(t,s)=>[s*(1-Math.cos(t))/2,-s*Math.sin(t)*Math.SQRT1_2,s*(1+Math.cos(t))/2];
+    function paint(){
+      const n=+get('input').value;
+      const path=[1,-1].map(s=>at(n*Math.PI/100,s));
+      box.innerHTML=`演化 ${n}%　橘線表示 Z 亮率，青線表示 X 亮率。`+
+        row(...path.map((v,i)=>`中途讀到 ${i}`+ball+stats(v)+
+          `<svg width="100%" viewBox="0 0 230 130" role="img" aria-label="Z 與 X 亮率曲線">
+          <rect x="12" y="10" width="200" height="100" fill="#fff"/>
+          ${[2,0].map((a,j)=>`<polyline fill="none" stroke="${j?'#076e71':'#cf5800'}" stroke-width="3"
+          points="${Array.from({length:101},(_,k)=>`${12+2*k},${60+50*at(Math.PI*k/100,i?-1:1)[a]}`).join(' ')}"/>`).join('')}
+          <path d="M${12+n*2} 10 v100" stroke="#12364a" stroke-width="2"/>
+          </svg>`));
+      box.querySelectorAll('canvas').forEach((c,i)=>sphere(c,path[i]));
+    }
+    get('input').oninput=paint;
+    each(i=>{get('input').value=i*50;paint()});paint();
+  }
+  const matrix=(a,b,d)=>`<math display="inline"><mrow><mo>[</mo><mtable>
+    <mtr><mtd><mn>${fmt(a)}</mn></mtd><mtd><mn>${fmt(b)}</mn></mtd></mtr>
+    <mtr><mtd><mn>${fmt(b)}</mn></mtd><mtd><mn>${fmt(d)}</mn></mtd></mtr>
+    </mtable><mo>]</mo></mrow></math>`;
+  {
+    const {box,each,buttons}=station('mix','四張電子卡',
+      '點卡片切換甲或乙，再抽一張放回。左球是本次抽到的純態，右球代表整副牌。',
+      ['甲','甲','甲','乙','三甲一乙','抽取並放回','交換權重','全甲','全乙','兩甲兩乙','直接量','加 H']);
+    let cards=[1,1,1,-1],chosen=0,direct=false;
+    function paint(){
+      const w=cards.filter(x=>x<0).length/4,x=1-2*w,v=cards[chosen];
+      cards.forEach((s,i)=>{
+        buttons[i].textContent=`第 ${i+1} 張　${s>0?'甲':'乙'}`;
+        buttons[i].setAttribute('aria-pressed',String(chosen===i));
+      });
+      const n=4*w;
+      box.innerHTML=`<p class="flip4">第 ${chosen+1} 張　${v===1?'甲 |+⟩':'乙 |−⟩'}。甲 ${4-n} 張，乙 ${n} 張，乙權重 w = ${w}。</p>`+
+        row('單張'+ball+stats([v,0,0]),'混合後'+ball+stats([x,0,0]))+
+        row(pair(Math.SQRT1_2,v*Math.SQRT1_2),`<p>H (1, ${v})ᵀ / ${sqrt} = (${(1+v)/2}, ${(1-v)/2})ᵀ</p>
+          <p>${direct?`L10(${w}, 0.5, 0.5) = (1 − w) × 0.5 + w × 0.5 = 0.5`:`L10(${w}, 0, 1) = (1 − w) × 0 + w × 1 = ${w}`}</p>`)+
+        `<p>ρ = (1 − w) ${matrix(.5,.5,.5)} + w ${matrix(.5,-.5,.5)} = ${matrix(.5,x/2,.5)}</p>
+         <p>向量長度 |1 − 2w| = ${Math.abs(x)}。純度 Tr(ρ²) = (1 + x²)/2 = ${fmt((1+x*x)/2)}。</p>
+         <p>若先平均右振幅再平方會得到 ${pct(x*x/2)}，機率加權則始終為 50%。</p>`;
+      const cs=box.querySelectorAll('canvas');sphere(cs[0],[v,0,0]);sphere(cs[1],[x,0,0]);
+    }
+    each(i=>{
+      if(i<4){cards[i]*=-1;chosen=i}
+      if(i===4){cards=[1,1,1,-1];chosen=0}
+      if(i===5)chosen=Math.floor(Math.random()*4);
+      if(i===6)cards=cards.map(x=>-x);
+      if(i===7)cards=[1,1,1,1];
+      if(i===8)cards=[-1,-1,-1,-1];
+      if(i===9)cards=[1,1,-1,-1];
+      if(i===10||i===11)direct=i===10;
+      paint();
+    });paint();
+  }
+  {
+    const {box,each}=station('wrong','平均振幅反例',
+      '等機率抽取 (0.6, ±0.8) 並放回。計算集合的 Z 亮率時，哪一步要先做？',['抽取並放回','比較兩種算法']);
+    let s=1;
+    function paint(show){
+      box.innerHTML=`本次取 (0.6, ${s*.8})`+pair(.6,.8*s)+(show?
+        `<p>正確　先平方再加權。0.5 × 0.8² + 0.5 × (−0.8)² = 64%。</p>
+         <p>錯誤　先平均得到 (0.6, 0)，亮率誤算成 0%，機率和只剩 36%。</p>
+         <p>ρ = ½ ${matrix(.36,.48,.64)} + ½ ${matrix(.36,-.48,.64)} = ${matrix(.36,0,.64)}。座標 (0, 0, −0.28)，Z 亮率 64%，X 亮率 50%。</p>`:'');
+    }
+    each(i=>{if(!i)s=Math.random()<.5?1:-1;paint(i)});paint(false);
+  }
+  {
+    const {box,each}=station('measure','中途量測',
+      '比較不量與沿 Z 量測後忽略中途結果。兩種流程最後都做 H 再直接讀。',['原例','加態','零態']);
+    function paint(i){
+      const [a,b]=[[.6,.8],[Math.SQRT1_2,Math.SQRT1_2],[1,0]][i];
+      const A=a*a,D=b*b,B=a*b,x=2*B,z=A-D;
+      box.innerHTML=`<p>起點 ${matrix(A,B,D)}。沿 Z 量測後，若忽略結果，非對角線歸零。</p>`+
+        table(['流程','H 前','H 後','末次亮率'],[
+          ['不量',matrix(A,B,D),matrix((1+x)/2,z/2,(1-x)/2),pct((1-x)/2)],
+          ['中途讀 0',matrix(1,0,0),matrix(.5,.5,.5),A?'50%':'無此分支'],
+          ['中途讀 1',matrix(0,0,1),matrix(.5,-.5,.5),D?'50%':'無此分支'],
+          ['量後忽略',matrix(A,0,D),matrix(.5,z/2,.5),'50%']])+
+        `<p>全機率　${fmt(A)} × ½ + ${fmt(D)} × ½ = 50%。</p>`;
+    }
+    each(paint);paint(0);
+  }
+  {
+    const {box,each}=station('abc','三面光牆',
+      '固定種子 42，每面 100 格。切換末次讀法後逐步追蹤三條電路，牆上保留整批資料。',
+      ['Z 直接讀','X 加 H','下一步','重播','中途 0','中途 1','忽略分支']);
+    let extra=false,n=0,timer=0,branch=null;
+    function paint(){
+      const batches=history(100,extra);
+      const m='ρ = I/2',zero='|0⟩',plus='|+⟩';
+      const states=[[zero,plus,plus,plus,extra?zero:plus],[zero,plus,plus,zero,extra?plus:zero],[zero,plus,m,m,m]];
+      if(branch!==null){
+        const ket=branch===0?zero:'|1⟩',state=branch===0?plus:'|−⟩';
+        states[2]=[zero,plus,ket,state,extra?ket:state];
+      }
+      box.innerHTML=row(...batches.map((arr,i)=>{
+        const seq=['準備','H',i===2?'中途量測':'略過',i===0?'略過':'H',extra?'H':'略過','末次量測'];
+        return `版本 ${'ABC'[i]}　理論 ${pct((extra?[0,.5,.5]:[.5,0,.5])[i])}<br>實得 ${sum(arr)}/100`+
+          bits(arr)+seq.map((x,j)=>j===n?mark(x):x).join(' → ')+
+          `<p>${i===2&&branch!==null?'指定中途 '+branch+'。':''}${n===5?(
+            i===2&&extra&&branch!==null?'此分支必讀到 '+branch+'。':
+            sum(arr)===0?'本流程必讀到 0，量測後為 |0⟩。':'單次為 |0⟩ 或 |1⟩，視讀值而定。'
+          ):'演化至 '+states[i][n]}</p>`;
+      }))+`<p>C 在中途量測後忽略分支，ρ = ${matrix(.5,0,.5)}。HρH† = ρ，兩種末次讀法的理論亮率均為 50%。</p>`;
+    }
+    each(i=>{
+      clearInterval(timer);
+      if(i<2){extra=!!i;n=0}
+      if(i===2)n=(n+1)%6;
+      if(i>=4){branch=i===6?null:i-4;n=2}
+      if(i===3){n=0;timer=setInterval(()=>{n++;paint();if(n===5)clearInterval(timer)},900)}
+      paint();
+    });paint();
+  }
+  {
+    const {box,each}=station('replace','覆寫變數',
+      '預設輸入 (0.6, −0.8)。比較更新 a 後才算 b，與同時保留兩個原振幅。',['下一步','重設','[1,0]','反向卡']);
+    let n=0;
+    let a=.6,b=-.8;
+    function paint(){
+      const u=(a+b)/Math.SQRT2,v=(a-b)/Math.SQRT2,w=(u-b)/Math.SQRT2;
+      box.innerHTML=row(...[true,false].map(bad=>
+        (bad?'錯誤範例':'保留原值')+lines([`let a = ${a}, b = ${b};`,
+          (bad?'a':'const u')+' = (a + b) / Math.SQRT2;',
+          (bad?'b':'const v')+' = (a - b) / Math.SQRT2;'],n)+
+        `a = ${fmt(bad&&n?u:a)}，b = ${fmt(n===2&&bad?w:b)}`+
+        (!bad&&n>=1?`<br>u ≈ ${fmt(u)}`+(n===2?`，v ≈ ${fmt(v)}`:''):'')
+      ))+(n===2?`<p>錯例第二式取到 ${fmt(u)}，平方和 ≈ ${fmt(u*u+w*w)}。保留原值後平方和為 1，亮率 ${pct(v*v)}。</p>`:'');
+    }
+    each(i=>{
+      if(i>1){a=i===2?1:.6;b=i===2?0:-.8}
+      n=i?0:(n+1)%3;
+      paint();
+    });paint();
+  }
+  function reveal(){
+    const t=document.getElementById(location.hash.slice(1));
+    if(!t)return;
+    let parent=t;
+    while(parent){
+      if(parent.tagName==='DETAILS')parent.open=true;
+      parent=parent.parentElement;
+    }
+    if(root.contains(t)||/^(custom35|accept4|export4)/.test(t.id)){
+      requestAnimationFrame(()=>t.scrollIntoView({block:'start'}));
+    }
+  }
+  window.addEventListener('hashchange',reveal);
+  window.addEventListener('load',reveal);
+
+})();
+
+</script>
+
+<style>
+  #predict4:not([open]) {
+    display: none;
+  }
+  button.openPredict4 {
+    display: inline;
+    padding: 0 .3em;
+    color: #005d59;
+    background: #fff;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    border: 1px solid #005d59;
+    border-radius: 4px;
+  }
+</style>
+<details id="predict4" style="position:fixed;right:14px;bottom:12px;z-index:40;
+  background:#fff;color:#12384b;max-width:min(380px,90vw);padding:8px;
+  border:1px solid #427484;border-radius:8px;box-shadow:0 3px 8px #0012">
+  <summary style="cursor:pointer;color:#12384b;font-weight:bold">上機預測　按此收合</summary>
+  <p style="font-size:15px;color:#12384b">先輸入預測，再操作網頁核對。這裡只暫存於本分頁，重整前請將要保留的內容複製到「本人紀錄」。</p>
+  <textarea rows="5" aria-label="我的預測" style="width:100%;background:#fff;color:#12384b"></textarea>
+  <a href="#practice4" style="color:#00665f">工作臺互動目錄</a>
+</details>
+<script>
+  document.querySelectorAll('button.openPredict4').forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById('predict4');
+      panel.open = true;
+      panel.querySelector('textarea').focus({preventScroll: true});
+    });
+  });
+</script>
+
+
+<script>
+(() => {
+
+  'use strict';
+  const colors={
+    kw:['#7a107f','#f5a9ff'], name:['#06508e','#9ed8ff'],
+    constant:['#945100','#ffd38f'],ctor:['#005e54','#82efd0'],
+    method:['#934005','#ffbf7a'],literal:['#00703e','#a7ed9b'],
+    num:['#ad2051','#ffa7b7'],comment:['#436275','#c2cedc']
+  };
+  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_$][\w$]*/g;
+  const reserved=/^(?:function|new|const|let|var|while|do|class|if|else|of|in|for|try|catch|throw|switch|case|default|break|return|typeof|instanceof|continue|this|async|await)$/;
+  function colorize(el,source,dark){
+    const text=source??el.textContent;
+    const names=new Set(Array.from(text.matchAll(/\bconst\s+([\w$]+)/g),m=>m[1]));
+    const frag=document.createDocumentFragment();
+    let n=0;
+    for(const hit of text.matchAll(token)){
+      const word=hit[0],i=hit.index;
+      if(i>n)frag.append(text.slice(n,i));
+      n=i+word.length;
+      const kind=word.startsWith('/')?'comment':
+        /^['"`]/.test(word)?'literal':
+        /^[\d.]/.test(word)?'num':
+        reserved.test(word)?'kw':
+        names.has(word)||/^(?:true|false|null|undefined|NaN|Infinity|[A-Z_][A-Z_0-9]+)$/.test(word)?'constant':
+        /^[A-Z]/.test(word)?'ctor':
+        /^\s*\(/.test(text.slice(n))?'method':'name';
+      const span=document.createElement('span');
+      span.style.color=colors[kind][Number(dark)];
+      span.className='js4-'+kind;
+      span.textContent=word;frag.append(span);
+    }
+    frag.append(text.slice(n));
+    el.replaceChildren(frag);
+    el.dataset.colored4='true';
+  }
+  function darkBackground(el){
+    while(el){
+      const rgb=getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if(rgb&&(rgb.length<4||+rgb[3]>.45))return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114<142;
+      el=el.parentElement;
+    }
+    return false;
+  }
+  const looksJS=/^(?:(?:const|let|function|if|for|return|while|class|new|throw|else|var)\b|[A-Za-z_$][\w$]*\s*(?:\.|\(|[+\-*/]?=)|(?:\/\/|\/\*))/;
+  function paint(el){
+    if(el.id==='codeR'){
+      for(const line of el.children){
+        if(!line.dataset.colored4)colorize(line,null,darkBackground(line));
+      }
+      return;
+    }
+    if(!el.matches('pre,code')||el.closest('.CodeMirror,[data-nocolor4]')||
+        (el.matches('pre')&&el.querySelector('code'))||
+        el.querySelector('math,button,input,label,a,svg,br,mark,em,strong'))return;
+    const s=el.textContent.trim();
+    if(!s||(!el.hasAttribute('data-js4')&&!looksJS.test(s))||
+      /(→|\.html|\.csv|\.zip|\.js(?:\b|\?))/.test(s)||
+      (!el.matches('code')&&/^[\u3400-\u9fff]/.test(s)))return;
+    if(el.dataset.colored4&&el.querySelector('[class^=js4-]'))return;
+    colorize(el,null,darkBackground(el));
+  }
+  function scan(el){
+    if(el.nodeType!==1)return;
+    paint(el);
+    el.querySelectorAll('code,pre').forEach(paint);
+  }
+  // 留用原 textarea，透明文字下方繪製等寬語法層，保留原生選取、貼上及復原。
+  function editable(input){
+    if(window.matchMedia('(forced-colors: active)').matches)return;
+    const wrap=document.createElement('div');
+    wrap.className='editor4';
+    const pre=document.createElement('pre');
+    pre.setAttribute('aria-hidden','true');
+    pre.dataset.nocolor4='';
+    input.before(wrap);wrap.append(pre,input);
+    function sync(){
+      const st=getComputedStyle(input);
+      pre.style.width=input.clientWidth+'px';
+      pre.style.height=input.clientHeight+'px';
+      pre.style.left=(input.offsetLeft+input.clientLeft)+'px';
+      pre.style.top=(input.offsetTop+input.clientTop)+'px';
+      pre.style.padding=st.padding;
+      pre.style.font=st.font;
+      pre.style.lineHeight=st.lineHeight;
+      pre.style.whiteSpace=st.whiteSpace;
+      pre.style.wordBreak=st.wordBreak;
+      pre.style.overflowWrap=st.overflowWrap;
+      pre.style.letterSpacing=st.letterSpacing;
+      pre.style.tabSize=st.tabSize;
+      colorize(pre,input.value,false);
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    }
+    input.addEventListener('input',sync);
+    input.addEventListener('scroll',()=>{
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    });
+    input.closest('.ai7')?.addEventListener('click',()=>requestAnimationFrame(sync));
+    new ResizeObserver(sync).observe(input);
+    sync();
+  }
+  document.querySelectorAll('textarea.paste7').forEach(editable);
+  const observer=new MutationObserver(list=>{
+    observer.disconnect();
+    for(const r of list){
+      if(r.target.nodeType===1&&r.target.closest('code,pre')){
+        paint(r.target.closest('code,pre'));continue;
+      }
+      r.addedNodes.forEach(scan);
+    }
+    observer.observe(document.body,{subtree:true,childList:true});
+  });
+  scan(document.body);
+  observer.observe(document.body,{subtree:true,childList:true});
+
+})();
+
 </script>
 </body>
 </html>

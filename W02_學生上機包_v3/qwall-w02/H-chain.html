@@ -104,6 +104,11 @@
   </style>
 <style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -150,7 +155,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -274,6 +283,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -303,6 +319,61 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 })();
 
 </script>
+
+<style>
+.editor4 {
+  position: relative;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  background: white;
+}
+.editor4 > pre {
+  pointer-events: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: white;
+  color: #16364b;
+  overflow: hidden;
+  border-radius: 0;
+  font-variant-ligatures: none;
+}
+.ai7 .editor4 textarea.paste7 {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: #123b5b;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-family: Consolas, monospace;
+  resize: vertical;
+  letter-spacing: normal;
+}
+.editor4 textarea::selection {
+  color: #fff;
+  background: #1b5087;
+}
+.editor4 textarea::placeholder {
+  color: #546673;
+}
+#accept4L07,
+#export4E07,
+[id^="custom35"] {
+  scroll-margin-top: 108px;
+}
+[class^="js4-"] {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+</style>
 </head>
 <body>
 <header>
@@ -318,7 +389,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p class="intro">四盞燈的畫面有十六種排列。把畫面從中間切開，左邊交給同學看，右邊由你負責。
         如果同學只能送一個標記過來，你需要幾種不同標記，才知道右半邊該有哪些可能？</p>
 <p>每一盞顯示一個量子位元（qubit）的直接量測結果。0 是暗，1 是亮。從左到右叫甲、乙、丙、丁。
-        例如 01｜10 表示左半甲暗乙亮，右半丙亮丁暗。直線只標切口。這裡用紙上分工理解電腦怎麼記資料，沒有讓量子位元真的互傳訊息。</p>
+        例如 01｜10 表示左半甲暗乙亮，右半丙亮丁暗。直線只標切口。這裡用畫面上分工理解電腦怎麼記資料，沒有讓量子位元真的互傳訊息。</p>
 <h2>1　儲存振幅的方向</h2>
 <p>先把兩支鉛筆想成有方向的指針。在數線上，向右半格寫成 +½，向左半格寫成 −½。
         它們的長度都是一半。用指針記錄量子狀態時，這支針叫 <strong>振幅</strong> 。量到某串的機率等於那一串指針的長度平方。
@@ -531,13 +602,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 </details>
 <details>
 <summary>選做　請人工智慧（AI）替你找反例</summary>
-<p>先手算兩對跨線和四盞各自準備。再把下面兩行完整貼到慣用的人工智慧（Artificial Intelligence，AI）對話框。
+<p>先獨立驗算兩對跨線和四盞各自準備。再把下面兩行完整貼到慣用的人工智慧（Artificial Intelligence，AI）對話框。
           指定切口和方向，才能核對它有沒有只數非零格。無法連線可用下方示例。</p>
 <pre id="ask">四盞由左至右為甲乙丙丁，從中間切開。每例的非零振幅同向等長。
 比較四盞獨立各半，與甲丙同值、乙丁同值的兩個獨立量子對。列出左半為 01 時可接的右半，說明兩例各需幾種標記。</pre>
 <p>示例錯答「四盞獨立有十六格，所以最難」。退回時請它固定左半 01，再改 10。
           兩次都可以接全部四種，只要一種標記。跨線則分別只能接 01、10，再核對 00、11，一共四種。
-          把你的判斷與一列證據寫在紙上，重開本頁重做核對。</p>
+          把你的判斷與一列證據輸入本頁「<button type="button" class="openPredict4">上機預測</button>」，重開本頁重做核對。</p>
 </details>
 <p>試著回答同學的問題。為什麼一千盞的 GHZ，有時比五十盞的另一條電路容易算？
         請分別說明途中需要保留的關係、使用的操作，以及最後要求顯示多少結果。</p>
@@ -761,5 +832,160 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     };
     drawLayers();
   </script>
+
+<style>
+  #predict4:not([open]) {
+    display: none;
+  }
+  button.openPredict4 {
+    display: inline;
+    padding: 0 .3em;
+    color: #005d59;
+    background: #fff;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    border: 1px solid #005d59;
+    border-radius: 4px;
+  }
+</style>
+<details id="predict4" style="position:fixed;right:14px;bottom:12px;z-index:40;
+  background:#fff;color:#12384b;max-width:min(380px,90vw);padding:8px;
+  border:1px solid #427484;border-radius:8px;box-shadow:0 3px 8px #0012">
+  <summary style="cursor:pointer;color:#12384b;font-weight:bold">上機預測　按此收合</summary>
+  <p style="font-size:15px;color:#12384b">先輸入預測，再操作網頁核對。這裡只暫存於本分頁，重整前請將要保留的內容複製到「本人紀錄」。</p>
+  <textarea rows="5" aria-label="我的預測" style="width:100%;background:#fff;color:#12384b"></textarea>
+  <a href="workshop.html#practice4" target="lesson_workshop" style="color:#00665f">工作臺互動目錄</a>
+</details>
+<script>
+  document.querySelectorAll('button.openPredict4').forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById('predict4');
+      panel.open = true;
+      panel.querySelector('textarea').focus({preventScroll: true});
+    });
+  });
+</script>
+
+
+<script>
+(() => {
+
+  'use strict';
+  const colors={
+    kw:['#7a107f','#f5a9ff'], name:['#06508e','#9ed8ff'],
+    constant:['#945100','#ffd38f'],ctor:['#005e54','#82efd0'],
+    method:['#934005','#ffbf7a'],literal:['#00703e','#a7ed9b'],
+    num:['#ad2051','#ffa7b7'],comment:['#436275','#c2cedc']
+  };
+  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_$][\w$]*/g;
+  const reserved=/^(?:function|new|const|let|var|while|do|class|if|else|of|in|for|try|catch|throw|switch|case|default|break|return|typeof|instanceof|continue|this|async|await)$/;
+  function colorize(el,source,dark){
+    const text=source??el.textContent;
+    const names=new Set(Array.from(text.matchAll(/\bconst\s+([\w$]+)/g),m=>m[1]));
+    const frag=document.createDocumentFragment();
+    let n=0;
+    for(const hit of text.matchAll(token)){
+      const word=hit[0],i=hit.index;
+      if(i>n)frag.append(text.slice(n,i));
+      n=i+word.length;
+      const kind=word.startsWith('/')?'comment':
+        /^['"`]/.test(word)?'literal':
+        /^[\d.]/.test(word)?'num':
+        reserved.test(word)?'kw':
+        names.has(word)||/^(?:true|false|null|undefined|NaN|Infinity|[A-Z_][A-Z_0-9]+)$/.test(word)?'constant':
+        /^[A-Z]/.test(word)?'ctor':
+        /^\s*\(/.test(text.slice(n))?'method':'name';
+      const span=document.createElement('span');
+      span.style.color=colors[kind][Number(dark)];
+      span.className='js4-'+kind;
+      span.textContent=word;frag.append(span);
+    }
+    frag.append(text.slice(n));
+    el.replaceChildren(frag);
+    el.dataset.colored4='true';
+  }
+  function darkBackground(el){
+    while(el){
+      const rgb=getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if(rgb&&(rgb.length<4||+rgb[3]>.45))return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114<142;
+      el=el.parentElement;
+    }
+    return false;
+  }
+  const looksJS=/^(?:(?:const|let|function|if|for|return|while|class|new|throw|else|var)\b|[A-Za-z_$][\w$]*\s*(?:\.|\(|[+\-*/]?=)|(?:\/\/|\/\*))/;
+  function paint(el){
+    if(el.id==='codeR'){
+      for(const line of el.children){
+        if(!line.dataset.colored4)colorize(line,null,darkBackground(line));
+      }
+      return;
+    }
+    if(!el.matches('pre,code')||el.closest('.CodeMirror,[data-nocolor4]')||
+        (el.matches('pre')&&el.querySelector('code'))||
+        el.querySelector('math,button,input,label,a,svg,br,mark,em,strong'))return;
+    const s=el.textContent.trim();
+    if(!s||(!el.hasAttribute('data-js4')&&!looksJS.test(s))||
+      /(→|\.html|\.csv|\.zip|\.js(?:\b|\?))/.test(s)||
+      (!el.matches('code')&&/^[\u3400-\u9fff]/.test(s)))return;
+    if(el.dataset.colored4&&el.querySelector('[class^=js4-]'))return;
+    colorize(el,null,darkBackground(el));
+  }
+  function scan(el){
+    if(el.nodeType!==1)return;
+    paint(el);
+    el.querySelectorAll('code,pre').forEach(paint);
+  }
+  // 留用原 textarea，透明文字下方繪製等寬語法層，保留原生選取、貼上及復原。
+  function editable(input){
+    if(window.matchMedia('(forced-colors: active)').matches)return;
+    const wrap=document.createElement('div');
+    wrap.className='editor4';
+    const pre=document.createElement('pre');
+    pre.setAttribute('aria-hidden','true');
+    pre.dataset.nocolor4='';
+    input.before(wrap);wrap.append(pre,input);
+    function sync(){
+      const st=getComputedStyle(input);
+      pre.style.width=input.clientWidth+'px';
+      pre.style.height=input.clientHeight+'px';
+      pre.style.left=(input.offsetLeft+input.clientLeft)+'px';
+      pre.style.top=(input.offsetTop+input.clientTop)+'px';
+      pre.style.padding=st.padding;
+      pre.style.font=st.font;
+      pre.style.lineHeight=st.lineHeight;
+      pre.style.whiteSpace=st.whiteSpace;
+      pre.style.wordBreak=st.wordBreak;
+      pre.style.overflowWrap=st.overflowWrap;
+      pre.style.letterSpacing=st.letterSpacing;
+      pre.style.tabSize=st.tabSize;
+      colorize(pre,input.value,false);
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    }
+    input.addEventListener('input',sync);
+    input.addEventListener('scroll',()=>{
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    });
+    input.closest('.ai7')?.addEventListener('click',()=>requestAnimationFrame(sync));
+    new ResizeObserver(sync).observe(input);
+    sync();
+  }
+  document.querySelectorAll('textarea.paste7').forEach(editable);
+  const observer=new MutationObserver(list=>{
+    observer.disconnect();
+    for(const r of list){
+      if(r.target.nodeType===1&&r.target.closest('code,pre')){
+        paint(r.target.closest('code,pre'));continue;
+      }
+      r.addedNodes.forEach(scan);
+    }
+    observer.observe(document.body,{subtree:true,childList:true});
+  });
+  scan(document.body);
+  observer.observe(document.body,{subtree:true,childList:true});
+
+})();
+
+</script>
 </body>
 </html>

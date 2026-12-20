@@ -395,6 +395,11 @@
   </style>
 <style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -441,7 +446,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -565,6 +574,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -722,7 +738,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>乙的 b 明明是負數，為什麼算亮格時卻多了 r？把兩步畫出來就看得見。</p>
 <h2>把指針方向對應到數線</h2>
 <div class="lab" id="turnGuide">
-<p>想像指針畫在透明紙上。從左到右看三幅小圖。固定圓點，把紙順時針轉四分之一圈，就像時鐘的長針走了 15 分鐘。</p>
+<p>想像指針畫在透明畫面上。從左到右看三幅小圖。固定圓點，把紙順時針轉四分之一圈，就像時鐘的長針走了 15 分鐘。</p>
 <div class="clues">
 <div>
 <div class="clueName">+r　從向上到向右</div>

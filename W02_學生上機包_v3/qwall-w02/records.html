@@ -198,6 +198,11 @@ main.sampleWrap25 code { overflow-wrap: anywhere; white-space: pre-wrap; }
 
 </style><style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -244,7 +249,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -368,6 +377,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -397,6 +413,61 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 })();
 
 </script>
+
+<style>
+.editor4 {
+  position: relative;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  background: white;
+}
+.editor4 > pre {
+  pointer-events: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: white;
+  color: #16364b;
+  overflow: hidden;
+  border-radius: 0;
+  font-variant-ligatures: none;
+}
+.ai7 .editor4 textarea.paste7 {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: #123b5b;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-family: Consolas, monospace;
+  resize: vertical;
+  letter-spacing: normal;
+}
+.editor4 textarea::selection {
+  color: #fff;
+  background: #1b5087;
+}
+.editor4 textarea::placeholder {
+  color: #546673;
+}
+#accept4L07,
+#export4E07,
+[id^="custom35"] {
+  scroll-margin-top: 108px;
+}
+[class^="js4-"] {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+</style>
 </head>
 <body>
 <header>
@@ -429,7 +500,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 }</pre>
 <p>第一行的 function 宣告一支函式。acceptSize 是我們替它取的名字。括號裡的 bytes 是這支函式接收數值時用的名字，代表檔案大小，單位是位元組。左右大括號包住要做的工作。</p>
 <p>把檔案大小 5 交給它，寫成 <code>acceptSize(5)</code>。把第二行的 bytes 換成 5，讀作「5 小於或等於 1048576」。程式把小於或等於寫成 <code>&lt;=</code>，大於寫成 <code>&gt;</code>。這次比較成立，<code>return</code> 把答案 <code>true</code> 交回去。若比較不成立，交回的就是 <code>false</code>。分號表示這行指令到此結束。</p>
-<p>現在換成大小 0。你希望拒收空檔。原程式實際上會交回哪個答案？先在紙上把 5 換成 0，稍後用測試核對。</p>
+<p>現在換成大小 0。你希望拒收空檔。原程式實際上會交回哪個答案？先在本頁「<button type="button" class="openPredict4">上機預測</button>」把 5 換成 0，稍後用測試核對。</p>
 <h3>從 AI 的回覆認出多做的事</h3>
 <p>同事遞給你一張寫著「檔案大小 5 位元組」的紙。現在只要判斷 5 有沒有超出上限，你看著紙就能回答。若有人要求先上網下載這個檔案才能比較，斷線時，反倒連手上的 5 都無法處理。</p>
 <p>程式也一樣。這支函式一開始就拿到了 5。請先看 AI 給的每一行指令，找出哪一行在做比較，哪一行另有用途。</p>
@@ -501,7 +572,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <li><code>Number.isInteger</code> 是「Number 的整數檢查」。名字選好了，還沒有開始檢查。</li>
 <li>接上括號 <code>(1.1)</code>，才是請它檢查 1.1。它有小數部分，答案是 false。</li>
 </ol>
-<p>在紙上留下 <code>Number.isInteger(　)</code>，依序填進數字 1、文字 "1"、數字 0。先猜哪幾個是整數，再看下面的結果。</p>
+<p>在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入 <code>Number.isInteger(　)</code>，依序填進數字 1、文字 "1"、數字 0。先猜哪幾個是整數，再看下面的結果。</p>
 <details>
 <summary>核對三個答案，找出還缺的條件</summary>
 <p>數字 1 得到 true。文字 "1" 得到 false，這個檢查不會替你改成數字。數字 0 也得到 true，因為 0 本來就是整數。可見光靠這一項仍會接受空檔。</p>
@@ -572,7 +643,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 </tbody>
 </table>
 <h3>從一行程式看出多切了哪個逗號</h3>
-<p>先把六欄放在一旁，只留下名稱和次數。紙上寫著 <code>甲,50</code>，你自然會把左邊的甲當名稱，右邊的 50 當次數。在 patch.js 找到 <code>function parseRow(text)</code>。這支函式負責把一筆原文分成幾欄，括號裡的 <code>text</code> 就是它收到的那整行文字。</p>
+<p>先把六欄放在一旁，只留下名稱和次數。畫面上寫著 <code>甲,50</code>，你自然會把左邊的甲當名稱，右邊的 50 當次數。在 patch.js 找到 <code>function parseRow(text)</code>。這支函式負責把一筆原文分成幾欄，括號裡的 <code>text</code> 就是它收到的那整行文字。</p>
 <p>JavaScript 把一串文字叫作<em><strong>字串</strong></em> 。要切開字串，語言已經提供一個叫作 <code>split</code> 的動作。這種附在資料上、可以請它執行的動作叫作<em><strong>方法</strong></em> 。請按下面的順序讀原程式，先認出正在處理哪份資料，再看程式請它做什麼。</p>
 <pre>return text.split(',');</pre>
 <ol>
@@ -601,7 +672,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>只保留名稱和一個次數，暫時用兩欄練習讀法。正式程式收到的資料仍然是六欄。</p>
 <pre>"續算,第 1 版",50</pre>
 <p>開頭的雙引號表示進入名稱。讀到「續算」後面的逗號，名稱還沒結束，把它抄進去。「版」後面的雙引號表示離開名稱，這時才把下一個逗號當成分界。用一個記號 quoted 記住目前是否在引號裡，進入就記 true，走出就記 false。</p>
-<p>先在紙上寫下 <code>甲,50</code>，沿著字從左到右走。看到逗號時人在引號外，收下甲，接著抄 50。再試 <code>"甲,乙",50</code>。兩次看到逗號，第一次還在引號內，第二次已經走到外面。請先圈出能切開的那一個。</p>
+<p>先在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入 <code>甲,50</code>，沿著字從左到右走。看到逗號時人在引號外，收下甲，接著抄 50。再試 <code>"甲,乙",50</code>。兩次看到逗號，第一次還在引號內，第二次已經走到外面。請先在「逐字讀取 CSV」定位能切開的那一個。</p>
 <details>
 <summary>核對兩個逗號</summary>
 <p>第一個跟著甲、乙留在第一欄。只有第二個用來分欄。兩欄抄成「甲,乙」和「50」。如果圈了兩個，請在每個逗號旁寫下當時的 quoted，依序應為 true、false。</p>
@@ -741,7 +812,7 @@ S03,"續算,第 1 版",42,100,50,45
 <p><a href="#testHere">回到測試區核對第二列 9/9</a>　<a href="#count">接著檢查次數</a></p>
 <p>還沒做前一題也能自行練習。先在<a href="#testHere">測試區</a>看第三列的結果，下面的型別圖使用獨立資料，不用先修好分欄。</p><p class="read33">完成逐字分欄後，<a href="index.html#task09">回 L09 接著實作</a>。若尚未存檔，先保留自己的 patch.js。</p>
 <h2 id="count">L10　分清楚沒有填寫與一次都沒亮</h2>
-<p>回到<a href="#testHere">自訂第三筆原文</a>，把原文還原成下列這筆，再按「用本人函式分欄並檢查兩個次數」。若還沒修好分欄，先把第六欄單獨寫在紙上試算。</p>
+<p>回到<a href="#testHere">自訂第三筆原文</a>，把原文還原成下列這筆，再按「用本人函式分欄並檢查兩個次數」。若還沒修好分欄，先用「逐字讀取 CSV」核對第六欄。</p>
 <pre><code class="language-text">S03,"續算,第 1 版",42,100,50,45
 </code></pre>
 <p>報表最後一欄原本是 45。先把它改成 0。這一百回有做完，只是沒亮。再刪掉 0，保留最後一個逗號。這次第六欄是空的，同事還不知道亮過幾回。</p>
@@ -858,12 +929,12 @@ rounds 是已知的正整數。text 須是文字，去掉前後空白後，必�
 </table>
 <p>把位置 6 的逗號假想成丙，自己指出哪一個記號能抓到錯誤。如果只記得「在不在引號內」，位置 5 和 6 的答案都是否，就分不出這兩種情況。這正是程式要多記一個 closed 的原因。</p>
 <h3>一個位置記號，兩次往前移</h3>
-<p>先把上圖的位置和字抄到紙上。用筆尖指著位置 1 的甲。旁邊只留一格寫「現在指到哪裡」，把這格取名為 <code>i</code>。這個位置編號在程式裡叫作<em><strong>索引</strong></em> 。現在格子裡寫 1。</p>
-<p>抄完甲，把 1 擦掉改寫成 2，筆尖就移到第一個雙引號。這個「把格子裡的數加一，再寫回同一格」的動作，程式寫成 <code>i++</code>。這裡沒有第二個計數器。原文也沒有少掉任何一個字。</p>
-<p>請拿筆尖停在 2，看一眼隔壁的 3。它們是連寫的雙引號，只要抄一個。這一輪已經用到兩個位置，下一輪要從乙開始。先在紙上寫下乙的位置，再按「讀到第一個引號」。</p>
+<p>先對照上圖的位置和字。把游標移到位置 1 的甲。旁邊只留一格寫「現在指到哪裡」，把這格取名為 <code>i</code>。這個位置編號在程式裡叫作<em><strong>索引</strong></em> 。現在格子裡寫 1。</p>
+<p>抄完甲，把 1 擦掉改寫成 2，游標就移到第一個雙引號。這個「把格子裡的數加一，再寫回同一格」的動作，程式寫成 <code>i++</code>。這裡沒有第二個計數器。原文也沒有少掉任何一個字。</p>
+<p>請把游標停在 2，看一眼隔壁的 3。它們是連寫的雙引號，只要抄一個。這一輪已經用到兩個位置，下一輪要從乙開始。先在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入乙的位置，再按「讀到第一個引號」。</p>
 <figure class="lab25" id="pointer25">
 <figcaption>把一次讀兩格的動作拆開看</figcaption>
-<p>深綠格是筆尖現在指的位置，橙色底線是這一輪合在一起讀的兩個字。</p>
+<p>深綠格是游標現在指的位置，橙色底線是這一輪合在一起讀的兩個字。</p>
 <div aria-label="原文的位置和字" id="chars25"></div>
 <div class="keys25" id="stepKeys">
 <button>從甲開始</button>
@@ -874,7 +945,7 @@ rounds 是已知的正整數。text 須是文字，去掉前後空白後，必�
 </div>
 <output aria-live="polite" id="ptrOut"></output>
 </figure>
-<p>依序按「記下已用過第二個」和「進入下一輪」。觀察同一個 i，第一次從 2 變 3，第二次接著把 3 變 4。如果第一步沒做，第二步只能把 2 變 3。按「少做一次的結果」看看，筆尖回頭讀了哪個已經用過的字。</p>
+<p>依序按「記下已用過第二個」和「進入下一輪」。觀察同一個 i，第一次從 2 變 3，第二次接著把 3 變 4。如果第一步沒做，第二步只能把 2 變 3。按「少做一次的結果」看看，游標回頭讀了哪個已經用過的字。</p>
 <table>
 <thead><tr><th>這一輪</th><th>額外移一次</th><th>每輪結束移一次</th><th>下輪讀什麼</th></tr></thead>
 <tbody>
@@ -885,11 +956,11 @@ rounds 是已知的正整數。text 須是文字，去掉前後空白後，必�
 </table>
 <p>換一題，不看圖。若連寫的兩個引號改在位置 6 和 7，下一輪該從哪裡開始？</p>
 <details>
-<summary>核對換題的筆尖位置</summary>
+<summary>核對換題的游標位置</summary>
 <p>先把 6 改成 7，表示第二個引號也已經用過。這一輪結束再把 7 改成 8。只移一次就會重讀位置 7。</p>
 </details>
-<h3>把紙上的筆尖和格子寫成程式</h3>
-<p>取出剛才的原文 text。方括號寫在文字後面，表示按位置取出一個字。<code>text[i]</code> 是筆尖指到的字。<code>text[i+1]</code> 是往旁邊看一格。特別注意，偷看隔壁用 <code>i+1</code>，算完 i 仍舊是 2。要讓筆尖留下來，才用 <code>i++</code> 改寫 i。</p>
+<h3>把游標與格子寫成程式</h3>
+<p>取出剛才的原文 text。方括號寫在文字後面，表示按位置取出一個字。<code>text[i]</code> 是游標指到的字。<code>text[i+1]</code> 是往旁邊看一格。特別注意，偷看隔壁用 <code>i+1</code>，算完 i 仍舊是 2。要讓游標留下來，才用 <code>i++</code> 改寫 i。</p>
 <p>先別急著寫整個函式。圖上有三樣東西要記。原文叫 text，現在抄到哪裡叫 i，這一欄已抄好的文字叫 value。<code>let</code> 用來替之後可能要更改的值取名。<code>let i = 0</code> 把起始位置設為 0。單一等號是把右邊的結果記在左邊。<code>let value = ''</code> 則準備一段空文字，兩個單引號之間沒有字。</p>
 <p>要一路走到最後一個字，用 <code>for</code> 把同一套步驟重複做。小括號裡三段用分號隔開。第一段從 0 出發。第二段 <code>i &lt; text.length</code> 要求位置小於字串長度，這一筆長度 9，位置從 0 到 8。第三段 <code>i++</code> 讓位置在每輪結束時加一。點號後的 length 記的是長度，讀取它不需要呼叫方法，所以沒有括號。</p>
 <p>下面只摘出抄一個雙引號的動作，不能單獨貼去替換整支函式。<code>if</code> 讀成「如果」，小括號裡的條件成立，就做後面大括號裡的工作。三個等號 <code>===</code> 用來比較值和種類是否相同。<code>&amp;&amp;</code> 要求兩邊都成立。<code>'"'</code> 表示一個雙引號，外面的單引號只用來包住這個字。</p>
@@ -1075,7 +1146,7 @@ rounds 是已知的正整數。text 須是文字，去掉前後空白後，必�
     });
     el('ptrOut').textContent = 'i = ' + current + '。' + [
       '指著甲。抄完一個普通字，這一輪結束只移一次。',
-      '從 1 走到 2。看看位置 3，也是引號。兩個合起來抄一個，筆尖還在 2。',
+      '從 1 走到 2。看看位置 3，也是引號。兩個合起來抄一個，游標還在 2。',
       '額外做一次 i++，2 變 3。這個引號已經用過，沒有再抄一次。',
       '這一輪結束再做 i++，3 變 4。下一段從乙開始。',
       '若沒有額外那一次，結束時只從 2 走到 3。已用過的引號會被當成結尾。'
@@ -1133,5 +1204,160 @@ rounds 是已知的正整數。text 須是文字，去掉前後空白後，必�
   });
 })();
 
-</script></body>
+</script>
+<style>
+  #predict4:not([open]) {
+    display: none;
+  }
+  button.openPredict4 {
+    display: inline;
+    padding: 0 .3em;
+    color: #005d59;
+    background: #fff;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    border: 1px solid #005d59;
+    border-radius: 4px;
+  }
+</style>
+<details id="predict4" style="position:fixed;right:14px;bottom:12px;z-index:40;
+  background:#fff;color:#12384b;max-width:min(380px,90vw);padding:8px;
+  border:1px solid #427484;border-radius:8px;box-shadow:0 3px 8px #0012">
+  <summary style="cursor:pointer;color:#12384b;font-weight:bold">上機預測　按此收合</summary>
+  <p style="font-size:15px;color:#12384b">先輸入預測，再操作網頁核對。這裡只暫存於本分頁，重整前請將要保留的內容複製到「本人紀錄」。</p>
+  <textarea rows="5" aria-label="我的預測" style="width:100%;background:#fff;color:#12384b"></textarea>
+  <a href="workshop.html#practice4" target="lesson_workshop" style="color:#00665f">工作臺互動目錄</a>
+</details>
+<script>
+  document.querySelectorAll('button.openPredict4').forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById('predict4');
+      panel.open = true;
+      panel.querySelector('textarea').focus({preventScroll: true});
+    });
+  });
+</script>
+
+
+<script>
+(() => {
+
+  'use strict';
+  const colors={
+    kw:['#7a107f','#f5a9ff'], name:['#06508e','#9ed8ff'],
+    constant:['#945100','#ffd38f'],ctor:['#005e54','#82efd0'],
+    method:['#934005','#ffbf7a'],literal:['#00703e','#a7ed9b'],
+    num:['#ad2051','#ffa7b7'],comment:['#436275','#c2cedc']
+  };
+  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_$][\w$]*/g;
+  const reserved=/^(?:function|new|const|let|var|while|do|class|if|else|of|in|for|try|catch|throw|switch|case|default|break|return|typeof|instanceof|continue|this|async|await)$/;
+  function colorize(el,source,dark){
+    const text=source??el.textContent;
+    const names=new Set(Array.from(text.matchAll(/\bconst\s+([\w$]+)/g),m=>m[1]));
+    const frag=document.createDocumentFragment();
+    let n=0;
+    for(const hit of text.matchAll(token)){
+      const word=hit[0],i=hit.index;
+      if(i>n)frag.append(text.slice(n,i));
+      n=i+word.length;
+      const kind=word.startsWith('/')?'comment':
+        /^['"`]/.test(word)?'literal':
+        /^[\d.]/.test(word)?'num':
+        reserved.test(word)?'kw':
+        names.has(word)||/^(?:true|false|null|undefined|NaN|Infinity|[A-Z_][A-Z_0-9]+)$/.test(word)?'constant':
+        /^[A-Z]/.test(word)?'ctor':
+        /^\s*\(/.test(text.slice(n))?'method':'name';
+      const span=document.createElement('span');
+      span.style.color=colors[kind][Number(dark)];
+      span.className='js4-'+kind;
+      span.textContent=word;frag.append(span);
+    }
+    frag.append(text.slice(n));
+    el.replaceChildren(frag);
+    el.dataset.colored4='true';
+  }
+  function darkBackground(el){
+    while(el){
+      const rgb=getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if(rgb&&(rgb.length<4||+rgb[3]>.45))return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114<142;
+      el=el.parentElement;
+    }
+    return false;
+  }
+  const looksJS=/^(?:(?:const|let|function|if|for|return|while|class|new|throw|else|var)\b|[A-Za-z_$][\w$]*\s*(?:\.|\(|[+\-*/]?=)|(?:\/\/|\/\*))/;
+  function paint(el){
+    if(el.id==='codeR'){
+      for(const line of el.children){
+        if(!line.dataset.colored4)colorize(line,null,darkBackground(line));
+      }
+      return;
+    }
+    if(!el.matches('pre,code')||el.closest('.CodeMirror,[data-nocolor4]')||
+        (el.matches('pre')&&el.querySelector('code'))||
+        el.querySelector('math,button,input,label,a,svg,br,mark,em,strong'))return;
+    const s=el.textContent.trim();
+    if(!s||(!el.hasAttribute('data-js4')&&!looksJS.test(s))||
+      /(→|\.html|\.csv|\.zip|\.js(?:\b|\?))/.test(s)||
+      (!el.matches('code')&&/^[\u3400-\u9fff]/.test(s)))return;
+    if(el.dataset.colored4&&el.querySelector('[class^=js4-]'))return;
+    colorize(el,null,darkBackground(el));
+  }
+  function scan(el){
+    if(el.nodeType!==1)return;
+    paint(el);
+    el.querySelectorAll('code,pre').forEach(paint);
+  }
+  // 留用原 textarea，透明文字下方繪製等寬語法層，保留原生選取、貼上及復原。
+  function editable(input){
+    if(window.matchMedia('(forced-colors: active)').matches)return;
+    const wrap=document.createElement('div');
+    wrap.className='editor4';
+    const pre=document.createElement('pre');
+    pre.setAttribute('aria-hidden','true');
+    pre.dataset.nocolor4='';
+    input.before(wrap);wrap.append(pre,input);
+    function sync(){
+      const st=getComputedStyle(input);
+      pre.style.width=input.clientWidth+'px';
+      pre.style.height=input.clientHeight+'px';
+      pre.style.left=(input.offsetLeft+input.clientLeft)+'px';
+      pre.style.top=(input.offsetTop+input.clientTop)+'px';
+      pre.style.padding=st.padding;
+      pre.style.font=st.font;
+      pre.style.lineHeight=st.lineHeight;
+      pre.style.whiteSpace=st.whiteSpace;
+      pre.style.wordBreak=st.wordBreak;
+      pre.style.overflowWrap=st.overflowWrap;
+      pre.style.letterSpacing=st.letterSpacing;
+      pre.style.tabSize=st.tabSize;
+      colorize(pre,input.value,false);
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    }
+    input.addEventListener('input',sync);
+    input.addEventListener('scroll',()=>{
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    });
+    input.closest('.ai7')?.addEventListener('click',()=>requestAnimationFrame(sync));
+    new ResizeObserver(sync).observe(input);
+    sync();
+  }
+  document.querySelectorAll('textarea.paste7').forEach(editable);
+  const observer=new MutationObserver(list=>{
+    observer.disconnect();
+    for(const r of list){
+      if(r.target.nodeType===1&&r.target.closest('code,pre')){
+        paint(r.target.closest('code,pre'));continue;
+      }
+      r.addedNodes.forEach(scan);
+    }
+    observer.observe(document.body,{subtree:true,childList:true});
+  });
+  scan(document.body);
+  observer.observe(document.body,{subtree:true,childList:true});
+
+})();
+
+</script>
+</body>
 </html>

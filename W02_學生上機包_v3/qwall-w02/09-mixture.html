@@ -280,6 +280,11 @@
   </style>
 <style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -326,7 +331,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -450,6 +459,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -579,7 +595,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 </div>
 <p>乙的橙色指針指向六點鐘，和綠色指針相反。把兩個圓遮住，剩下的 50% 和 50% 便無法告訴你這是甲還是乙。
         把圖露出來，就能指出差別。按「甲」可以回到兩支同向的起點。</p>
-<p>量子模型把每欄這個有長度、有方向的數叫做<em><strong>振幅</strong></em> 。圖中的指針是畫在紙上的計算工具，儀器裡沒有兩根小指針。
+<p>量子模型把每欄這個有長度、有方向的數叫做<em><strong>振幅</strong></em> 。圖中的指針是畫在畫面上的計算工具，儀器裡沒有兩根小指針。
         它有兩種用途。</p>
 <ol>
 <li>現在直接讀，就把每一支的長度乘自己，得到那一欄的機率。只改方向不會改變這個答案。</li>
@@ -665,7 +681,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <div class="equation">輸入　(a, b)<br/>暗那格　(a + b) / √2<br/>亮那格　(a − b) / √2</div>
 <p>你剛才拼出來的操作叫<em><strong>哈達瑪閘（Hadamard gate，簡寫 H）</strong></em> 。
         一道閘是一次改變狀態的運算。甲和乙用的是同一道 H，不必先知道手上拿的是哪張卡。</p>
-<p><strong><em>換題　同向但不等長的指針</em></strong>　左邊朝上，長 0.8。右邊也朝上，長 0.6。先換再讀，亮的機率是多少？先在紙上算亮格振幅，再平方。若答案是 0，請檢查兩支指針真的一樣長嗎？</p>
+<p><strong><em>換題　同向但不等長的指針</em></strong>　左邊朝上，長 0.8。右邊也朝上，長 0.6。先換再讀，亮的機率是多少？先在工作臺「分配律驗算」輸入數值，核對亮格振幅，再平方。若答案是 0，請檢查兩支指針真的一樣長嗎？</p>
 <details id="unequal381">
 <summary>寫完預測，再看這兩支指針的驗算</summary>
 <p>原本的長度符合 0.8² + 0.6² = 0.64 + 0.36 = 1。兩支同向卻沒有等長，所以差是 0.8 − 0.6 = 0.2，沒有完全消掉。</p>

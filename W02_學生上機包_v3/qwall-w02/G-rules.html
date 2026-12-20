@@ -104,6 +104,11 @@
   </style>
 <style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -150,7 +155,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -274,6 +283,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -363,11 +379,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 </div>
 <p>一樣的準備，可以在兩種檢查中給出不同結果。直接量這個做法叫 <strong>沿 Z 軸量測</strong> 。
         先多做一次 H 再量叫 <strong>沿 X 軸量測</strong> 。這兩個名稱對應到不同的測法，在這裡只要看流程裡多了哪一步。</p>
-<h2>3　先算一盞，找出能記在紙上的規則</h2>
+<h2>3　先算一盞，找出可在畫面驗算的規則</h2>
 <p>想像水面上兩股一樣大的波相遇。兩個波峰碰上會加強，波峰碰上波谷卻會抵銷。
         只記「一樣大」分不出兩種情況。所以我們在 0 和 1 這兩格，除了記大小，還要記方向。</p>
 <h3>先畫一支針，再讀一個百分比</h3>
-<p>在紙上畫一條水平線，把中心標成零。從零向右畫長度 1 的箭頭記成 +1，向左畫同樣長度記成 −1。
+<p>在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入一列數值，把中心標成零。從零向右畫長度 1 的箭頭記成 +1，向左畫同樣長度記成 −1。
         這支有長度與方向的指針叫 <strong>振幅</strong> 。方向可以繞一整圈轉，轉過的角度叫相位。這裡先只用向右和向左。</p>
 <p>量子力學有一條從指針預測結果的規則，叫 <strong>波恩定則</strong> 。直接量到一串的機率等於它那支針的長度平方。
         這是實驗檢驗的物理規則，水波比喻只幫助想像方向。+1 和 −1 都是長度 1，所以機率同為 100%。
@@ -632,5 +648,40 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     });
     testOne[0].click();
   </script>
+
+<style>
+  #predict4:not([open]) {
+    display: none;
+  }
+  button.openPredict4 {
+    display: inline;
+    padding: 0 .3em;
+    color: #005d59;
+    background: #fff;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    border: 1px solid #005d59;
+    border-radius: 4px;
+  }
+</style>
+<details id="predict4" style="position:fixed;right:14px;bottom:12px;z-index:40;
+  background:#fff;color:#12384b;max-width:min(380px,90vw);padding:8px;
+  border:1px solid #427484;border-radius:8px;box-shadow:0 3px 8px #0012">
+  <summary style="cursor:pointer;color:#12384b;font-weight:bold">上機預測　按此收合</summary>
+  <p style="font-size:15px;color:#12384b">先輸入預測，再操作網頁核對。這裡只暫存於本分頁，重整前請將要保留的內容複製到「本人紀錄」。</p>
+  <textarea rows="5" aria-label="我的預測" style="width:100%;background:#fff;color:#12384b"></textarea>
+  <a href="workshop.html#practice4" target="lesson_workshop" style="color:#00665f">工作臺互動目錄</a>
+</details>
+<script>
+  document.querySelectorAll('button.openPredict4').forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById('predict4');
+      panel.open = true;
+      panel.querySelector('textarea').focus({preventScroll: true});
+    });
+  });
+</script>
+
 </body>
 </html>

@@ -2662,7 +2662,7 @@ const samples = {
       '下方的「執行自己的函式」另讀上次載入的 model.js，放回檔案並重整後才會更新。</p>' +
       '<p>電腦儲存小數時，末幾位可能有微小誤差。例如 0.6000000000000001 和 0.6 相差小於十億分之一，本題組固定測試視為相符。請保留原值計算。</p>' +
       '<label>自訂輸入 <input class="args35" type="text" maxlength="2000" spellcheck="false"></label>' +
-      '<label>我預測會得到 <input class="estimate35" type="text" maxlength="300" placeholder="先手算，再填入預測"></label>' +
+      '<label>我預測會得到 <input class="estimate35" type="text" maxlength="300" placeholder="先獨立驗算，再填入預測"></label>' +
       '<button class="run35" type="button">試跑這筆草稿</button>' +
       '<output class="out35" role="status"></output>';
     verdict.after(testBox);
@@ -2880,7 +2880,7 @@ window.addEventListener('DOMContentLoaded', practiceAI);
     step = 0;
     v = starts[i];
     picks.forEach((p,j) => p.setAttribute('aria-pressed',String(j===i)));
-    panel.innerHTML = state(v,labels[i]+' · 準備完畢')+'<div class="wait8">先預測，再按「做一次 H」。</div>';
+    panel.innerHTML = state(v,labels[i]+' · 準備完畢')+'<div class="wait8"><span>先預測，再按</span><span>「做一次 H」。</span></div>';
     work.textContent = '還沒做 H。若此刻直接量測，右圓的面積占幾成？';
   }
   picks.forEach((p,i) => p.onclick = () => show(i));

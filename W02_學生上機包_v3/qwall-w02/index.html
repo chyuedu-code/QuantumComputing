@@ -8,6 +8,11 @@
 <link href="reader.css" rel="stylesheet"/>
 <style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -54,7 +59,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -178,6 +187,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -207,6 +223,61 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 })();
 
 </script>
+
+<style>
+.editor4 {
+  position: relative;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  background: white;
+}
+.editor4 > pre {
+  pointer-events: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: white;
+  color: #16364b;
+  overflow: hidden;
+  border-radius: 0;
+  font-variant-ligatures: none;
+}
+.ai7 .editor4 textarea.paste7 {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: #123b5b;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-family: Consolas, monospace;
+  resize: vertical;
+  letter-spacing: normal;
+}
+.editor4 textarea::selection {
+  color: #fff;
+  background: #1b5087;
+}
+.editor4 textarea::placeholder {
+  color: #546673;
+}
+#accept4L07,
+#export4E07,
+[id^="custom35"] {
+  scroll-margin-top: 108px;
+}
+[class^="js4-"] {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+</style>
 </head>
 <body class="book">
 <header id="bar">
@@ -308,7 +379,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 </tbody>
 </table>
 <p>先看下圖的 B，再比較左右兩面牆。每面從左上角開始，一列十格，讀完一列再往下一列。第一格記第一回的最後結果，第二格記第二回，依此類推。淺色是暗，橘色是亮。</p>
-<p>先用四格練習。左列 1100，右列 1010。第 1 格都亮，第 4 格都暗，第 2 和第 3 格互換。兩列都亮兩次，仍有兩處不同。只知道兩面牆各亮五十格，能斷定它們完全重合嗎？先在紙上寫下判斷。接著按「看總數」，從第 1 格逐格對照 A、C。如果看到不同，記下第一個不同的格號和兩面牆各自的明暗。如果看完都一樣，寫下「一百格相同」。最後按「標示 A、C 不同的位置」核對。再按「看總數」可以收起說明、去掉框線，重新練習。</p>
+<p>先用四格練習。左列 1100，右列 1010。第 1 格都亮，第 4 格都暗，第 2 和第 3 格互換。兩列都亮兩次，仍有兩處不同。只知道兩面牆各亮五十格，能斷定它們完全重合嗎？先在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入判斷。接著按「看總數」，從第 1 格逐格對照 A、C。如果看到不同，記下第一個不同的格號和兩面牆各自的明暗。如果看完都一樣，寫下「一百格相同」。最後按「標示 A、C 不同的位置」核對。再按「看總數」可以收起說明、去掉框線，重新練習。</p>
 <figure id="wall">
 <figcaption>圖 1　同一批實驗的三份末次紀錄</figcaption>
 <button>看總數</button>
@@ -338,7 +409,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>先看兩種準備方法，稱為甲和乙。兩者直接量測，暗和亮各有一半機會。現在把開頭紀錄上的「換」用在甲、乙上。這個按鈕每次都執行同一個運算。每次都重新準備，甲先換再量一定暗，乙先換再量一定亮。這是題目給的理想條件，一回暗或亮不足以證明「一定」。</p>
 <p>如果存檔只記下兩個 50%，甲、乙留下的資料完全相同，程式就沒辦法對它們算出兩種不同的預測。所缺的線索可以用高中的平方運算來理解。3 和 −3 的平方都是 9，單看 9 找不回原來的正負號。可是用 3 分別減去這兩個數，一個結果是 0，另一個是 6。</p>
 <p>先試著替接手的程式寫一條規則。它每次都只收到「暗 50%、亮 50%」，沒有甲乙標籤。如果你讓它一律預測換後必暗，就會把乙判錯。一律預測必亮，則會把甲判錯。即使把機率存到小數點後十位，兩筆仍相同。我們得在平方之前把那個能影響加減的方向留下來。</p>
-<p>現在只看第一回。牆上替這一回留了一個位置，等量測完再填 0 或 1。量測前，兩個結果都得列入考慮。請在紙上另畫一張預測卡，左欄寫「暗」，右欄寫「亮」。整張卡描述同一回、同一個量子位元。</p>
+<p>現在只看第一回。牆上替這一回留了一個位置，等量測完再填 0 或 1。量測前，兩個結果都得列入考慮。請在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入「暗、亮」兩種結果。整張卡描述同一回、同一個量子位元。</p>
 <p>在左欄記一個數 a，右欄記一個數 b。這兩個數分別叫作暗和亮的<strong><em>振幅</em></strong> ，合寫成 (a, b)。下文的「暗格」和「亮格」都指卡上的欄位。卡上雖然有兩欄，做完這回實驗，牆上只會多一筆結果。</p>
 <p>本章先用帶正負號的實數來記振幅。把它畫成指針，正號向上，負號向下，長度取絕對值。用 (0.8, −0.6) 畫一張卡，就會得到下表。</p>
 <table>
@@ -491,7 +562,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <pre id="fnText"></pre>
 <button id="runFn" type="button">試跑三筆</button>
 <button disabled="" id="copyFn" type="button">複製通過的函式</button>
-<table><thead><tr><th>亮格數，回合數</th><th>手算預期</th><th>實得</th><th>比對</th></tr></thead>
+<table><thead><tr><th>亮格數，回合數</th><th>獨立驗算預期</th><th>實得</th><th>比對</th></tr></thead>
 <tbody id="fnResult"></tbody></table>
 <output aria-live="polite" id="fnMsg"></output>
 <p>三筆都通過後，複製函式，進入下方的「L07 亮格比例」。先填預測，再將整支函式貼入候選程式欄，試跑其餘反例。若沿用書上的版本，來源選「教材示範」。你必須自己寫下哪一個反例讓你採用這一版。工作臺匯出的是整份 model.js，請勿拿單支函式覆蓋整份檔案。</p>
@@ -649,7 +720,7 @@ xRead(-1) → 1</pre>
 <h3>未知分支的加權機率</h3>
 <p>假設有一盒四張卡，三張甲、一張乙。每次抽出一張，照卡片準備量子位元，抽過就放回。現在固定使用「先做 H，再量」的讀法。抽到甲必暗，抽到乙必亮。若事先知道抽到乙，可以預測這回一定亮。若只知道盒子裡的比例，亮的機會只有四分之一。</p>
 <p>把甲占的比例乘上甲會亮的機率，再加上乙的那一份，得到 ¾ × 0 + ¼ × 1 = ¼。改成直接量，兩種準備都各半，亮的機率就成了 ¾ × ½ + ¼ × ½ = ½。</p>
-<p>上條代表直接量，下條代表先做 H 再量。如果把三甲一乙換成兩甲兩乙，哪一條會變長？先在紙上記下兩個預測值。接著把「甲的張數」滑桿向左移一格，核對兩條的百分比。移回三張甲就能重看原例。</p>
+<p>上條代表直接量，下條代表先做 H 再量。如果把三甲一乙換成兩甲兩乙，哪一條會變長？先在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入兩個預測值。接著把「甲的張數」滑桿向左移一格，核對兩條的百分比。移回三張甲就能重看原例。</p>
 <figure id="mix">
 <figcaption>圖 4　改變四張卡的組成</figcaption>
 <label>甲的張數　<input id="cards" max="4" min="0" type="range" value="3"/> <b id="cardsNow" style="display:inline-block;white-space:nowrap"></b></label><div>直接量，亮的機率　<b id="mixZ"></b><div class="track"><span></span></div></div>
@@ -987,5 +1058,160 @@ a 和 b 依序是暗、亮格的實振幅。cursor 是現在的亂數狀態。
 </details>
 </main>
 <script src="reader.js"></script>
+
+<style>
+  #predict4:not([open]) {
+    display: none;
+  }
+  button.openPredict4 {
+    display: inline;
+    padding: 0 .3em;
+    color: #005d59;
+    background: #fff;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    border: 1px solid #005d59;
+    border-radius: 4px;
+  }
+</style>
+<details id="predict4" style="position:fixed;right:14px;bottom:12px;z-index:40;
+  background:#fff;color:#12384b;max-width:min(380px,90vw);padding:8px;
+  border:1px solid #427484;border-radius:8px;box-shadow:0 3px 8px #0012">
+  <summary style="cursor:pointer;color:#12384b;font-weight:bold">上機預測　按此收合</summary>
+  <p style="font-size:15px;color:#12384b">先輸入預測，再操作網頁核對。這裡只暫存於本分頁，重整前請將要保留的內容複製到「本人紀錄」。</p>
+  <textarea rows="5" aria-label="我的預測" style="width:100%;background:#fff;color:#12384b"></textarea>
+  <a href="workshop.html#practice4" target="lesson_workshop" style="color:#00665f">工作臺互動目錄</a>
+</details>
+<script>
+  document.querySelectorAll('button.openPredict4').forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById('predict4');
+      panel.open = true;
+      panel.querySelector('textarea').focus({preventScroll: true});
+    });
+  });
+</script>
+
+
+<script>
+(() => {
+
+  'use strict';
+  const colors={
+    kw:['#7a107f','#f5a9ff'], name:['#06508e','#9ed8ff'],
+    constant:['#945100','#ffd38f'],ctor:['#005e54','#82efd0'],
+    method:['#934005','#ffbf7a'],literal:['#00703e','#a7ed9b'],
+    num:['#ad2051','#ffa7b7'],comment:['#436275','#c2cedc']
+  };
+  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_$][\w$]*/g;
+  const reserved=/^(?:function|new|const|let|var|while|do|class|if|else|of|in|for|try|catch|throw|switch|case|default|break|return|typeof|instanceof|continue|this|async|await)$/;
+  function colorize(el,source,dark){
+    const text=source??el.textContent;
+    const names=new Set(Array.from(text.matchAll(/\bconst\s+([\w$]+)/g),m=>m[1]));
+    const frag=document.createDocumentFragment();
+    let n=0;
+    for(const hit of text.matchAll(token)){
+      const word=hit[0],i=hit.index;
+      if(i>n)frag.append(text.slice(n,i));
+      n=i+word.length;
+      const kind=word.startsWith('/')?'comment':
+        /^['"`]/.test(word)?'literal':
+        /^[\d.]/.test(word)?'num':
+        reserved.test(word)?'kw':
+        names.has(word)||/^(?:true|false|null|undefined|NaN|Infinity|[A-Z_][A-Z_0-9]+)$/.test(word)?'constant':
+        /^[A-Z]/.test(word)?'ctor':
+        /^\s*\(/.test(text.slice(n))?'method':'name';
+      const span=document.createElement('span');
+      span.style.color=colors[kind][Number(dark)];
+      span.className='js4-'+kind;
+      span.textContent=word;frag.append(span);
+    }
+    frag.append(text.slice(n));
+    el.replaceChildren(frag);
+    el.dataset.colored4='true';
+  }
+  function darkBackground(el){
+    while(el){
+      const rgb=getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if(rgb&&(rgb.length<4||+rgb[3]>.45))return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114<142;
+      el=el.parentElement;
+    }
+    return false;
+  }
+  const looksJS=/^(?:(?:const|let|function|if|for|return|while|class|new|throw|else|var)\b|[A-Za-z_$][\w$]*\s*(?:\.|\(|[+\-*/]?=)|(?:\/\/|\/\*))/;
+  function paint(el){
+    if(el.id==='codeR'){
+      for(const line of el.children){
+        if(!line.dataset.colored4)colorize(line,null,darkBackground(line));
+      }
+      return;
+    }
+    if(!el.matches('pre,code')||el.closest('.CodeMirror,[data-nocolor4]')||
+        (el.matches('pre')&&el.querySelector('code'))||
+        el.querySelector('math,button,input,label,a,svg,br,mark,em,strong'))return;
+    const s=el.textContent.trim();
+    if(!s||(!el.hasAttribute('data-js4')&&!looksJS.test(s))||
+      /(→|\.html|\.csv|\.zip|\.js(?:\b|\?))/.test(s)||
+      (!el.matches('code')&&/^[\u3400-\u9fff]/.test(s)))return;
+    if(el.dataset.colored4&&el.querySelector('[class^=js4-]'))return;
+    colorize(el,null,darkBackground(el));
+  }
+  function scan(el){
+    if(el.nodeType!==1)return;
+    paint(el);
+    el.querySelectorAll('code,pre').forEach(paint);
+  }
+  // 留用原 textarea，透明文字下方繪製等寬語法層，保留原生選取、貼上及復原。
+  function editable(input){
+    if(window.matchMedia('(forced-colors: active)').matches)return;
+    const wrap=document.createElement('div');
+    wrap.className='editor4';
+    const pre=document.createElement('pre');
+    pre.setAttribute('aria-hidden','true');
+    pre.dataset.nocolor4='';
+    input.before(wrap);wrap.append(pre,input);
+    function sync(){
+      const st=getComputedStyle(input);
+      pre.style.width=input.clientWidth+'px';
+      pre.style.height=input.clientHeight+'px';
+      pre.style.left=(input.offsetLeft+input.clientLeft)+'px';
+      pre.style.top=(input.offsetTop+input.clientTop)+'px';
+      pre.style.padding=st.padding;
+      pre.style.font=st.font;
+      pre.style.lineHeight=st.lineHeight;
+      pre.style.whiteSpace=st.whiteSpace;
+      pre.style.wordBreak=st.wordBreak;
+      pre.style.overflowWrap=st.overflowWrap;
+      pre.style.letterSpacing=st.letterSpacing;
+      pre.style.tabSize=st.tabSize;
+      colorize(pre,input.value,false);
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    }
+    input.addEventListener('input',sync);
+    input.addEventListener('scroll',()=>{
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    });
+    input.closest('.ai7')?.addEventListener('click',()=>requestAnimationFrame(sync));
+    new ResizeObserver(sync).observe(input);
+    sync();
+  }
+  document.querySelectorAll('textarea.paste7').forEach(editable);
+  const observer=new MutationObserver(list=>{
+    observer.disconnect();
+    for(const r of list){
+      if(r.target.nodeType===1&&r.target.closest('code,pre')){
+        paint(r.target.closest('code,pre'));continue;
+      }
+      r.addedNodes.forEach(scan);
+    }
+    observer.observe(document.body,{subtree:true,childList:true});
+  });
+  scan(document.body);
+  observer.observe(document.body,{subtree:true,childList:true});
+
+})();
+
+</script>
 </body>
 </html>

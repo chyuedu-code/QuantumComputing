@@ -51,6 +51,11 @@ main :is(h2,h3)[id] {scroll-margin-top:1rem}
 
 </style><style>
 math.print34 {
+  display: inline math;
+  line-height: normal;
+  padding-block: .12em;
+  overflow: visible;
+  vertical-align: baseline;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
   font-size: 1.10em;
   font-style: normal;
@@ -97,7 +102,11 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     equation.append(root);
     let inside = token.slice(1);
     if (/^[([]/.test(inside)) inside = inside.slice(1,-1);
-    if (inside === '機率') {
+    if (inside === '½' || inside === '1/2') {
+      const fraction = make('mfrac');
+      fraction.append(make('mn','1'), make('mn','2'));
+      root.append(fraction);
+    } else if (inside === '機率') {
       root.append(make('mtext', inside));
     } else {
       const parts = inside.match(/\d+(?:\.\d+)?|[^\s]/gu);
@@ -221,6 +230,13 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
     const piece = range.cloneContents();
     const anchor = range.commonAncestorContainer;
     const parent = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+    // A selection inside one formula omits the outer math element from cloneContents.
+    const one = parent.closest('math[data-linear]');
+    if (one && event.clipboardData) {
+      event.clipboardData.setData('text/plain', one.dataset.linear);
+      event.preventDefault();
+      return;
+    }
     const gate = parent.closest('#gate34');
     if (gate) {
       const lines = [...gate.querySelectorAll('.pair34')].filter(e => range.intersectsNode(e))
@@ -250,6 +266,61 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 })();
 
 </script>
+
+<style>
+.editor4 {
+  position: relative;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  background: white;
+}
+.editor4 > pre {
+  pointer-events: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: white;
+  color: #16364b;
+  overflow: hidden;
+  border-radius: 0;
+  font-variant-ligatures: none;
+}
+.ai7 .editor4 textarea.paste7 {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: #123b5b;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-family: Consolas, monospace;
+  resize: vertical;
+  letter-spacing: normal;
+}
+.editor4 textarea::selection {
+  color: #fff;
+  background: #1b5087;
+}
+.editor4 textarea::placeholder {
+  color: #546673;
+}
+#accept4L07,
+#export4E07,
+[id^="custom35"] {
+  scroll-margin-top: 108px;
+}
+[class^="js4-"] {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+</style>
 </head>
 <body>
 <header>
@@ -264,7 +335,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <main><div class="kicker">第 2 章　／　兩個五十　·　v8.38.3</div><h1>保存量測前的狀態，讓模擬器從第二步繼續</h1>
 <p id="identity">學生副本。測試只讀同一層的 patch.js。</p>
 <p>昨天同事用模擬器做了兩次實驗，都在第二步開始前存檔。他在工作紀錄裡寫道：「現在就量，兩次都有 64% 的機會亮。先做完第二步再量，第一次只剩 2%，第二次卻有 98%。」今天你接手，發現兩份檔案留下的數值完全相同。程式要靠什麼分出這兩種結果？</p>
-<p>這個實驗可以單獨做。先用紙筆追一次錯誤，再看兩張圖，等你知道應該保留哪兩個數，才需要改程式。圖表已備好資料。要動手修復，請將學生 ZIP 解壓，在 qwall-w02 資料夾開啟 repair.html。由「存檔實作」進來，也會到這一頁。</p>
+<p>這個實驗可以單獨做。先用本頁的按鈕比較同向與反向，再看兩張圖，等你知道應該保留哪兩個數，才需要改程式。圖表已備好資料。要動手修復，請將學生 ZIP 解壓，在 qwall-w02 資料夾開啟 repair.html。由「存檔實作」進來，也會到這一頁。</p>
 <div class="path24">
 <a href="#fix">找出遺失的資料</a><a href="#lamp">從數字預測亮燈</a>
 <a href="#saveStep">改一支函式</a><a href="#checkpoint">試算與下載</a><a href="#reopen24">讀回檔案</a><a href="#evidence">本頁交接・填五欄</a>
@@ -290,7 +361,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 <p>到這裡，你已經能提出一個修正方向，存入原來的兩個數。下一步要先算出修正後應看見的結果，才有辦法驗收程式。</p>
 <h2 id="lamp">從兩個數預測一盞燈的結果</h2>
 <p>模擬器處理的基本單位叫作<em><strong>量子位元</strong></em> 。對它做一次<em><strong>量測</strong></em> ，會得到 0 或 1。畫面用暗燈表示 0，亮燈表示 1。一回只會得到一個結果。</p>
-<p>量測之前，模擬器得預測兩種可能。替這一回畫一張卡，左欄給暗，右欄給亮。把同事第一張紙的兩個數放進去。左欄寫 a = 0.6，右欄寫 b = 0.8。用 (a, b) 合寫，就是 (0.6, 0.8)。這兩個帶方向的數各稱為一個<em><strong>振幅</strong></em> 。</p>
+<p>量測之前，模擬器得預測兩種可能。在本頁「<button type="button" class="openPredict4">上機預測</button>」輸入一張卡，左欄給暗，右欄給亮。把同事第一張紙的兩個數放進去。左欄寫 a = 0.6，右欄寫 b = 0.8。用 (a, b) 合寫，就是 (0.6, 0.8)。這兩個帶方向的數各稱為一個<em><strong>振幅</strong></em> 。</p>
 <p>本例用正負號記方向。把數畫成指針，正數往上，負數往下。從 0 到 0.8 的距離是 0.8，從 0 到 −0.8 的距離也是 0.8，所以這兩支針方向相反，長度相同。</p>
 <h3>先預測現在直接讀的結果</h3>
 <p>量子力學有一條把指針長度換算成機率的規則。把指針想成正方形的一條邊。邊長乘自己，得到的面積就代表該欄的機率。請先看右欄的 0.8，沿著表向下算。</p>
@@ -442,8 +513,7 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
 我需要從第二步接手，做完 H 的亮燈機率應分別為 2% 和 98%。
 請保留原來兩個振幅的值、順序與正負號，step 固定為 2。
 原樣保存 cursor，不要先量測，也不要先取亂數。
-請說明哪一行造成錯誤，回傳這一支函式，再提出一組能揭露故障的新測試。
-</code></pre>
+請說明哪一行造成錯誤，回傳這一支函式，再提出一組能揭露故障的新測試。</code></pre>
 <p>回覆裡應該有一支完整的函式。請留意，若多出 fetch(...)，程式還想另外發送請求。若多出 Math.random()，程式還會多抽一個亂數。兩者都超出這支函式的任務。遇到看不懂的動作，先請 AI 逐行說明，核對後再貼。</p>
 <p>檔案會以 JSON（JavaScript Object Notation）儲存。這是一種讓程式按欄名讀取數值的文字格式。請先看 AI 有沒有保留三個欄名，再對照範例。若仍然存平方，請直接追問「提供同向和反向兩份實際會寫出的資料。只看這兩份資料，下一步怎麼分出 2% 與 98%？」</p>
 <details>
@@ -584,5 +654,160 @@ details.predict34 > summary { cursor:pointer; color:#105657; font-weight:700; }
   });
 })();
 
-</script></body>
+</script>
+<style>
+  #predict4:not([open]) {
+    display: none;
+  }
+  button.openPredict4 {
+    display: inline;
+    padding: 0 .3em;
+    color: #005d59;
+    background: #fff;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    border: 1px solid #005d59;
+    border-radius: 4px;
+  }
+</style>
+<details id="predict4" style="position:fixed;right:14px;bottom:12px;z-index:40;
+  background:#fff;color:#12384b;max-width:min(380px,90vw);padding:8px;
+  border:1px solid #427484;border-radius:8px;box-shadow:0 3px 8px #0012">
+  <summary style="cursor:pointer;color:#12384b;font-weight:bold">上機預測　按此收合</summary>
+  <p style="font-size:15px;color:#12384b">先輸入預測，再操作網頁核對。這裡只暫存於本分頁，重整前請將要保留的內容複製到「本人紀錄」。</p>
+  <textarea rows="5" aria-label="我的預測" style="width:100%;background:#fff;color:#12384b"></textarea>
+  <a href="workshop.html#practice4" target="lesson_workshop" style="color:#00665f">工作臺互動目錄</a>
+</details>
+<script>
+  document.querySelectorAll('button.openPredict4').forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById('predict4');
+      panel.open = true;
+      panel.querySelector('textarea').focus({preventScroll: true});
+    });
+  });
+</script>
+
+
+<script>
+(() => {
+
+  'use strict';
+  const colors={
+    kw:['#7a107f','#f5a9ff'], name:['#06508e','#9ed8ff'],
+    constant:['#945100','#ffd38f'],ctor:['#005e54','#82efd0'],
+    method:['#934005','#ffbf7a'],literal:['#00703e','#a7ed9b'],
+    num:['#ad2051','#ffa7b7'],comment:['#436275','#c2cedc']
+  };
+  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_$][\w$]*/g;
+  const reserved=/^(?:function|new|const|let|var|while|do|class|if|else|of|in|for|try|catch|throw|switch|case|default|break|return|typeof|instanceof|continue|this|async|await)$/;
+  function colorize(el,source,dark){
+    const text=source??el.textContent;
+    const names=new Set(Array.from(text.matchAll(/\bconst\s+([\w$]+)/g),m=>m[1]));
+    const frag=document.createDocumentFragment();
+    let n=0;
+    for(const hit of text.matchAll(token)){
+      const word=hit[0],i=hit.index;
+      if(i>n)frag.append(text.slice(n,i));
+      n=i+word.length;
+      const kind=word.startsWith('/')?'comment':
+        /^['"`]/.test(word)?'literal':
+        /^[\d.]/.test(word)?'num':
+        reserved.test(word)?'kw':
+        names.has(word)||/^(?:true|false|null|undefined|NaN|Infinity|[A-Z_][A-Z_0-9]+)$/.test(word)?'constant':
+        /^[A-Z]/.test(word)?'ctor':
+        /^\s*\(/.test(text.slice(n))?'method':'name';
+      const span=document.createElement('span');
+      span.style.color=colors[kind][Number(dark)];
+      span.className='js4-'+kind;
+      span.textContent=word;frag.append(span);
+    }
+    frag.append(text.slice(n));
+    el.replaceChildren(frag);
+    el.dataset.colored4='true';
+  }
+  function darkBackground(el){
+    while(el){
+      const rgb=getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if(rgb&&(rgb.length<4||+rgb[3]>.45))return rgb[0]*.299+rgb[1]*.587+rgb[2]*.114<142;
+      el=el.parentElement;
+    }
+    return false;
+  }
+  const looksJS=/^(?:(?:const|let|function|if|for|return|while|class|new|throw|else|var)\b|[A-Za-z_$][\w$]*\s*(?:\.|\(|[+\-*/]?=)|(?:\/\/|\/\*))/;
+  function paint(el){
+    if(el.id==='codeR'){
+      for(const line of el.children){
+        if(!line.dataset.colored4)colorize(line,null,darkBackground(line));
+      }
+      return;
+    }
+    if(!el.matches('pre,code')||el.closest('.CodeMirror,[data-nocolor4]')||
+        (el.matches('pre')&&el.querySelector('code'))||
+        el.querySelector('math,button,input,label,a,svg,br,mark,em,strong'))return;
+    const s=el.textContent.trim();
+    if(!s||(!el.hasAttribute('data-js4')&&!looksJS.test(s))||
+      /(→|\.html|\.csv|\.zip|\.js(?:\b|\?))/.test(s)||
+      (!el.matches('code')&&/^[\u3400-\u9fff]/.test(s)))return;
+    if(el.dataset.colored4&&el.querySelector('[class^=js4-]'))return;
+    colorize(el,null,darkBackground(el));
+  }
+  function scan(el){
+    if(el.nodeType!==1)return;
+    paint(el);
+    el.querySelectorAll('code,pre').forEach(paint);
+  }
+  // 留用原 textarea，透明文字下方繪製等寬語法層，保留原生選取、貼上及復原。
+  function editable(input){
+    if(window.matchMedia('(forced-colors: active)').matches)return;
+    const wrap=document.createElement('div');
+    wrap.className='editor4';
+    const pre=document.createElement('pre');
+    pre.setAttribute('aria-hidden','true');
+    pre.dataset.nocolor4='';
+    input.before(wrap);wrap.append(pre,input);
+    function sync(){
+      const st=getComputedStyle(input);
+      pre.style.width=input.clientWidth+'px';
+      pre.style.height=input.clientHeight+'px';
+      pre.style.left=(input.offsetLeft+input.clientLeft)+'px';
+      pre.style.top=(input.offsetTop+input.clientTop)+'px';
+      pre.style.padding=st.padding;
+      pre.style.font=st.font;
+      pre.style.lineHeight=st.lineHeight;
+      pre.style.whiteSpace=st.whiteSpace;
+      pre.style.wordBreak=st.wordBreak;
+      pre.style.overflowWrap=st.overflowWrap;
+      pre.style.letterSpacing=st.letterSpacing;
+      pre.style.tabSize=st.tabSize;
+      colorize(pre,input.value,false);
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    }
+    input.addEventListener('input',sync);
+    input.addEventListener('scroll',()=>{
+      pre.scrollTop=input.scrollTop;pre.scrollLeft=input.scrollLeft;
+    });
+    input.closest('.ai7')?.addEventListener('click',()=>requestAnimationFrame(sync));
+    new ResizeObserver(sync).observe(input);
+    sync();
+  }
+  document.querySelectorAll('textarea.paste7').forEach(editable);
+  const observer=new MutationObserver(list=>{
+    observer.disconnect();
+    for(const r of list){
+      if(r.target.nodeType===1&&r.target.closest('code,pre')){
+        paint(r.target.closest('code,pre'));continue;
+      }
+      r.addedNodes.forEach(scan);
+    }
+    observer.observe(document.body,{subtree:true,childList:true});
+  });
+  scan(document.body);
+  observer.observe(document.body,{subtree:true,childList:true});
+
+})();
+
+</script>
+</body>
 </html>
